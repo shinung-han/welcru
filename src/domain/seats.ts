@@ -1,4 +1,5 @@
-import type { Hire, IsoDate, Shift, ShiftId, Staff } from "./types";
+import { isWeekend } from "./dates";
+import type { Hire, IsoDate, Shift, ShiftId, Staff, SwapCase, Workplace } from "./types";
 
 export type Seat = { shift: Shift; filled: number; gap: number };
 
@@ -34,10 +35,31 @@ export function totalGap(seats: Seat[]): number {
   return seats.reduce((sum, s) => sum + s.gap, 0);
 }
 
-/** 그날 그 시간대에 소속된 인원. 마지막 근무일과 입사일 당일을 포함한다. */
-export function countOn({ staff, hires }: People, shift: ShiftId, date: IsoDate): number {
-  return (
-    staff.filter((p) => p.shift === shift && (!p.lastDay || date <= p.lastDay)).length +
-    hires.filter((h) => h.shift === shift && h.startsOn <= date).length
-  );
+/** 자리 조정이 끝났을 때의 가정 */
+export function planOf(swaps: Pick<SwapCase, "staffId" | "from" | "to">[]): Plan {
+  return {
+    moves: swaps.map((s) => ({ staffId: s.staffId, to: s.to })),
+    joins: swaps.map((s) => s.from),
+  };
+}
+
+/** 근무표에서 그날 그 시간대에 일하는 근무자 */
+export function staffOn({ staff, roster }: Workplace, shift: ShiftId, date: IsoDate): Staff[] {
+  if (!date.startsWith(roster.month)) return [];
+  const day = Number(date.slice(8)) - 1;
+  return staff.filter((p) => {
+    if (p.lastDay && date > p.lastDay) return false;
+    const cell = roster.cells[p.id]?.[day];
+    return cell !== undefined && "shift" in cell && cell.shift === shift;
+  });
+}
+
+/** 근무표 기준 그날 인원과 부족한 인원. 새로 입사할 사람은 평일만 센다. */
+export function countDay(w: Workplace, shift: Shift, date: IsoDate): { have: number; gap: number } {
+  const weekend = isWeekend(date);
+  const joined = weekend
+    ? 0
+    : w.hires.filter((h) => h.shift === shift.id && h.startsOn <= date).length;
+  const have = staffOn(w, shift.id, date).length + joined;
+  return { have, gap: Math.max(0, (weekend ? shift.weekendNeed : shift.weekdayNeed) - have) };
 }

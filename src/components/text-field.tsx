@@ -1,10 +1,12 @@
 import type { ComponentProps } from "react";
 
+export const inputLook = "h-12 rounded-input border border-control bg-white px-4 text-body text-ink";
+
 export function TextField({ label, className = "", ...props }: ComponentProps<"input"> & { label: string }) {
   return (
     <label className={`flex flex-col gap-1.5 text-label text-sub ${className}`}>
       {label}
-      <input className="h-12 rounded-input border border-control bg-white px-4 text-body text-ink" {...props} />
+      <input className={inputLook} {...props} />
     </label>
   );
 }
