@@ -9,12 +9,13 @@ import { ChoiceGroup } from "@/components/choice-group";
 import { DateInput } from "@/components/date-input";
 import { PageTitle } from "@/components/page-title";
 import { ResetButton } from "@/components/reset-button";
+import { TimeInput } from "@/components/time-input";
 import { inputLook, TextField } from "@/components/text-field";
 import { saesol } from "@/data/saesol";
 import { addDays, formatDay, mondayOf } from "@/domain/dates";
 import { capacityOf, countDay, countSeats, totalGap } from "@/domain/seats";
 import { shiftName } from "@/domain/shift-name";
-import { finishTime, isTime, sortShifts, typeTime } from "@/domain/shift-time";
+import { finishTime, isTime, sortShifts } from "@/domain/shift-time";
 import type { Shift, Staff } from "@/domain/types";
 import { applySettings } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
@@ -140,18 +141,6 @@ function Stepper({ label, value, onChange }: { label: string; value: number; onC
       />
       <button type="button" aria-label={`${label} 늘리기`} className={look} onClick={() => onChange(value + 1)}>+</button>
     </span>
-  );
-}
-
-function TimeInput({ label, value, onChange }: { label: string; value: string; onChange: (time: string) => void }) {
-  return (
-    <input
-      aria-label={label} inputMode="numeric" placeholder="0930" value={value}
-      onFocus={(e) => e.target.select()}
-      onChange={(e) => onChange(typeTime(e.target.value))}
-      onBlur={() => { const done = finishTime(value); if (done !== value) onChange(done); }}
-      className={`${inputLook} w-20 px-3`}
-    />
   );
 }
 

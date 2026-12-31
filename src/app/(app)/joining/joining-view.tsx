@@ -113,8 +113,8 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
                   <li key={s.step} className="border-b border-line py-1.5">
                     <div className="flex items-center gap-3">
                       <button type="button" role="checkbox" aria-checked={Boolean(s.done)} aria-label={label(s.step)} disabled={isTalk || s.step === "서류" || Boolean(h.left)} onClick={() => updateWorkplace(setStep(h.id, s.step, !s.done), note(`${s.step}${s.done ? "을 다시 엶" : "을 마침"}`))} className="press flex size-11 shrink-0 items-center justify-center">
-                        <span className={`flex size-6 items-center justify-center rounded-pill border-[1.5px] transition-colors ${s.done ? "border-ink bg-ink text-white" : s.late ? "border-signal" : "border-control"}`}>
-                          {s.done && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }}><Check aria-hidden className="size-4" strokeWidth={3} /></motion.span>}
+                        <span className={`flex size-5 items-center justify-center rounded-[4px] border-[1.5px] transition-colors ${s.done ? "border-ink bg-ink text-white" : s.late ? "border-signal" : "border-control"}`}>
+                          {s.done && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }}><Check aria-hidden className="size-3.5" strokeWidth={3.6} /></motion.span>}
                         </span>
                       </button>
                       <span className="flex-1">{label(s.step)}</span>

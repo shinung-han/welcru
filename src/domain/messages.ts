@@ -26,8 +26,11 @@ export function writeMessage(kind: Message["kind"], a: Applicant, w: Workplace, 
   const when = a.interview ? `${formatDayFull(a.interview.on)} ${formatClock(a.interview.at)}` : "";
   switch (kind) {
     case "면접 시간 제안":
+      if (a.interview?.movedFrom) return `${a.name} 님, ${place(w)}입니다. 면접 시간을 ${when}로 바꾸려고 합니다. 장소는 ${PLACE}입니다. 오실 수 있는지 답장 부탁드립니다. 어려우시면 가능한 날짜와 시간을 알려 주세요.`;
       return `${a.name} 님, ${place(w)}입니다. ${when}에 ${work} 면접을 보려고 합니다. 장소는 ${PLACE}이고 20분 정도 걸립니다. 오실 수 있는지 답장 부탁드립니다. 어려우시면 가능한 날짜와 시간을 알려 주세요.`;
     case "면접 안내":
+      if (a.interview?.silentOn) return `${a.name} 님, ${place(w)}입니다. ${when} 면접에 오실 수 있는지 답장을 기다리고 있습니다. 다른 날이 편하시면 가능한 날짜와 시간을 알려 주세요.`;
+      if (a.interview?.movedFrom) return `${a.name} 님, ${place(w)}입니다. 말씀하신 대로 면접 시간을 ${when}로 바꾸었습니다. ${PLACE}에서 뵙겠습니다. 다시 바꿔야 하면 답장 주세요.`;
       return `${a.name} 님, ${when}에 ${place(w)} ${PLACE}에서 뵙겠습니다. 면접은 20분 정도입니다. 오실 수 있는지 답장으로 알려 주세요.`;
     case "답 부탁":
       return `${a.name} 님, ${place(w)}입니다. 지원해 주셔서 감사합니다. 맞는 근무 시간을 찾으려고 여쭤봅니다. ${REPLY}\n${questions(w)}`;
@@ -45,7 +48,8 @@ export function writeMessage(kind: Message["kind"], a: Applicant, w: Workplace, 
 function writeResult(a: Applicant, w: Workplace): string {
   const hello = `${a.name} 님, ${place(w)}${a.interview?.attended ? " 면접에 와" : "에 지원해"} 주셔서 감사합니다.`;
   // 서류는 알린 날부터 7일 안에 지운다.
-  const drop = `지원 서류는 ${formatDay(addDays(w.today, 7))}에 파기합니다.`;
+  const until = a.outcome?.againOn && a.outcome.againOn > w.today ? a.outcome.againOn : w.today;
+  const drop = `지원 서류는 ${formatDay(addDays(until, 7))}에 파기합니다.`;
   if (a.outcome?.result === "합격") {
     const hire = w.hires.find((h) => h.applicantId === a.id);
     const t = hire && trainingOf(hire);

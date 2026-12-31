@@ -20,9 +20,13 @@ export function eventsOf(w: Workplace): CalendarEvent[] {
       const text = i.attended === false ? "오지 않음" : a.outcome ? `참석, ${a.outcome.result}` : a.request ? "참석, 소장 확인 중" : i.attended ? "참석, 결정 필요" : "참석 여부 기록 필요";
       return { ...base, text, href: a.erased ? "/people" : `/people/${a.id}`, signal: Boolean(need) || i.attended === undefined };
     }
-    const text = { 참석: "온다고 답함", 기다림: "아직 답이 없음", "보내기 전": "문자를 아직 안 보냄" }[i.reply];
+    const text = { 참석: "온다고 답함", 기다림: i.silentOn ? "답이 없어 다시 확인" : "아직 답이 없음", "보내기 전": "문자를 아직 안 보냄" }[i.reply];
     return { ...base, text: `${shifts}${text}`, href: i.reply === "보내기 전" ? "/messages" : `/interview/${a.id}`, signal: i.reply !== "참석" };
   });
+  for (const a of w.applicants) {
+    if (a.later && !a.outcome) events.push({ on: a.later.from, kind: "기타", time: "", name: `${a.name} 면접 다시 잡기`, text: a.later.wish, href: `/people/${a.id}`, signal: a.later.from <= w.today });
+    if (a.outcome?.result === "보류" && a.outcome.againOn && !a.erased) events.push({ on: a.outcome.againOn, kind: "기타", time: "", name: `${a.name} 다시 보기`, text: `보류: ${a.outcome.reason}`, href: `/people/${a.id}`, signal: a.outcome.againOn <= w.today });
+  }
   for (const p of w.staff) {
     if (p.lastDay) events.push({ on: p.lastDay, kind: "퇴사", time: "", name: p.name, text: `${shiftName(w.shifts, p.shift)} 근무자, 마지막 근무일`, href: "/settings?tab=근무자", signal: p.lastDay >= w.today });
   }

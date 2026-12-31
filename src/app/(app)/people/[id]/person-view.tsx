@@ -7,10 +7,10 @@ import { ActButton } from "@/components/act-button";
 import { ActDialog } from "@/components/act-dialog";
 import { answerFacts } from "@/components/answer-facts";
 import { Button, ButtonLink } from "@/components/button";
-import { InterviewReply } from "@/components/interview-reply";
+import { interviewState } from "@/components/interview-panels";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
-import { formatDay, formatStamp } from "@/domain/dates";
+import { formatClock, formatDay, formatDayFull, formatStamp } from "@/domain/dates";
 import { daysSinceInterview } from "@/domain/interview";
 import { matchApplicant, unclearItems, type Match } from "@/domain/matching";
 import { wasAsked } from "@/domain/messages";
@@ -24,6 +24,7 @@ function titleOf(a: Applicant, m: Match, w: Workplace): string {
   if (a.outcome) return a.outcome.result === "합격" ? `${a.name} 님은 합격했습니다` : `${a.name} 님은 ${withRo(a.outcome.result)} 정리했습니다`;
   if (a.request) return a.request.status === "확인 요청" ? `${a.name} 님은 소장의 확인을 기다리고 있습니다` : `${a.name} 님은 다시 확인이 필요합니다`;
   if (a.interview?.attended) return `${a.name} 님은 결정을 기다리고 있습니다`;
+  if (a.later) return `${a.name} 님의 면접 일정을 다시 잡아야 합니다`;
   if (a.interview) return `${a.name} 님은 ${formatDay(a.interview.on)}에 면접을 봅니다`;
   switch (m.status) {
     case "바로 배치 가능": return `${a.name} 님은 ${shiftsWithHours(w.shifts, m.shifts)}에 바로 배치할 수 있습니다`;
@@ -46,24 +47,23 @@ export function PersonView({ id }: { id: string }) {
   const met = a.interview?.attended;
   const open = !a.outcome && !a.request;
   const asked = wasAsked(w, a.id);
-  const step = nextStep(a, w).action;
-  // 면접 답은 아래에 바로 적을 수 있어 버튼을 따로 두지 않는다.
-  const main = step && "mode" in step && step.mode === "면접" && a.interview ? undefined : step;
+  const main = nextStep(a, w).action;
+  const small = "min-h-11 px-4 text-label";
   const same = (x: Mode) => main && "mode" in main && main.mode === x;
   const goes = (href: string) => main && "href" in main && main.href === href;
   return (
     <>
       <PageTitle back={back} title={titleOf(a, m, w)}>
         {open && met && `${formatDay(a.interview!.on)}에 면접을 봤고 ${daysSinceInterview(a, w.today)}일이 지났습니다. `}
-        {open && !a.interview && m.status === "맞는 자리 없음" && explainNoSeat(m, w)}
-        {open && m.status === "답을 기다리는 중" && (asked ? "근무 조건을 묻는 문자를 보냈고 아직 답장이 없습니다. 답장이 오면 붙여 넣어 적습니다." : "아직 연락하지 않았습니다. 근무 조건을 묻거나, 바로 면접을 제안하거나, 여기서 정리할 수 있습니다.")}
+        {open && !a.interview && !a.later && m.status === "맞는 자리 없음" && explainNoSeat(m, w)}
+        {open && !a.interview && !a.later && m.status === "답을 기다리는 중" && (asked ? "근무 조건을 묻는 문자를 보냈고 아직 답장이 없습니다. 답장이 오면 붙여 넣어 적습니다." : "아직 연락하지 않았습니다. 근무 조건을 묻거나, 바로 면접을 제안하거나, 여기서 정리할 수 있습니다.")}
         {unclear.length > 0 && `통화로 ${unclear.join("과 ")}을 확인해 주세요.`}
         {a.outcome && !a.outcome.notifiedOn && met && "본인에게 아직 결과를 알리지 않았습니다."}
       </PageTitle>
       <div className="-mt-3 flex flex-wrap gap-2">
         {main && <ActButton action={main} onMode={setMode} tone="primary" />}
         {open && !met && <>
-          {!a.interview && !same("면접") && <Button tone="secondary" icon={CalendarClock} onClick={() => setMode("면접")}>면접 제안</Button>}
+          {!a.interview && !a.later && !same("면접") && <Button tone="secondary" icon={CalendarClock} onClick={() => setMode("면접")}>면접 제안</Button>}
           {!a.answers && !asked && !same("질문") && <Button tone="secondary" icon={MessageSquare} onClick={() => setMode("질문")}>질문 문자</Button>}
           {!goes(`/reply/${a.id}`) && <ButtonLink tone="secondary" icon={PenLine} href={`/reply/${a.id}`}>{a.answers ? "조건 고치기" : "근무 조건 적기"}</ButtonLink>}
         </>}
@@ -82,16 +82,30 @@ export function PersonView({ id }: { id: string }) {
       {mode && <ActDialog ids={[a.id]} mode={mode} onClose={() => setMode(undefined)} />}
       <div className="grid grid-cols-1 items-start gap-x-[72px] gap-y-10 lg:grid-cols-2">
         <div className="flex flex-col gap-9">
+          {open && a.interview && a.interview.attended === undefined && (
+            <section className="flex flex-col gap-3 rounded-panel bg-fill px-6 py-5">
+              <h2 className="flex items-center gap-2 text-label text-sub"><CalendarClock aria-hidden className="size-[18px]" />면접 일정</h2>
+              <div>
+                <p className="text-section font-bold">{formatDayFull(a.interview.on)} {formatClock(a.interview.at)}</p>
+                <p className="text-label">{interviewState(a)}{a.interview.movedFrom && <span className="block text-sub">원래 일정: {formatDay(a.interview.movedFrom.slice(0, 10))} {formatClock(a.interview.movedFrom.slice(11))}</span>}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {a.interview.reply !== "보내기 전" && !same("답") && <Button tone="inverse" className={small} onClick={() => setMode("답")}>답 기록</Button>}
+                <Button tone="inverse" className={small} onClick={() => setMode("면접")}>일정 바꾸기</Button>
+              </div>
+            </section>
+          )}
+          {open && a.later && (
+            <section className="flex flex-col gap-2 rounded-panel bg-fill px-6 py-5">
+              <h2 className="flex items-center gap-2 text-label text-sub"><CalendarClock aria-hidden className="size-[18px]" />일정 변경 요청</h2>
+              <p className="text-section font-bold">{a.later.wish}</p>
+              <p className="text-label">{formatDay(a.later.from)}에 다시 연락합니다.{a.later.before && <span className="block text-sub">원래 일정: {formatDay(a.later.before.slice(0, 10))} {formatClock(a.later.before.slice(11))}</span>}</p>
+            </section>
+          )}
           <section className="flex flex-col gap-2">
             <h2 className="text-section font-bold">근무 조건</h2>
             {a.answers ? <Facts items={answerFacts(a, w)} /> : <p className="text-sub">아직 답이 없습니다.</p>}
           </section>
-          {open && a.interview && a.interview.attended === undefined && (
-            <section className="flex flex-col gap-3">
-              <h2 className="flex items-center gap-2 text-section font-bold"><CalendarClock aria-hidden className="size-[19px]" />면접 답 적기</h2>
-              <InterviewReply a={a} w={w} />
-            </section>
-          )}
           {a.review && (
             <section className="flex flex-col gap-3">
               <h2 className="text-section font-bold">면접 메모</h2>

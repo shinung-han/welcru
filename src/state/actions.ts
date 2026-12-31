@@ -4,7 +4,8 @@ import { emptyReview, type Slot } from "@/domain/interview";
 import { pendingSwaps } from "@/domain/matching";
 import { messageLabel, shortPlace, writeMessage } from "@/domain/messages";
 import { ERASED_NAME, KEEP_MONTHS, purgeOn } from "@/domain/privacy";
-import { addMonths, isWeekend } from "@/domain/dates";
+import { addMonths, formatClock, formatDay, isWeekend } from "@/domain/dates";
+import { withRo } from "@/domain/josa";
 import { countSeats, planOf } from "@/domain/seats";
 import { sortShifts } from "@/domain/shift-time";
 import type {
@@ -171,22 +172,47 @@ export const saveReply = (id: string, answers: Answers, keepConsent: boolean | u
 
 /* 면접 */
 
-export const proposeInterview = (id: string, slot: Slot): Change => chain(
-  patchApplicant(id, { interview: { ...slot, reply: "보내기 전" } }),
-  draftMessage(id, "면접 시간 제안"),
-);
-export const answerInterview = (id: string, answer: "참석" | "지원 취소" | Slot, stamp: Stamp): Change => (w) => {
+const slotText = (s: string) => { const [on, at] = s.split(" "); return `${formatDay(on)} ${formatClock(at)}`; };
+/** 일정을 미뤘다가 다시 제안하면 전에 잡았던 시간을 함께 남긴다. */
+export const proposeInterview = (id: string, slot: Slot): Change => (w) => {
+  const movedFrom = w.applicants.find((x) => x.id === id)?.later?.before;
+  return chain(
+    patchApplicant(id, { interview: { ...slot, reply: "보내기 전", ...(movedFrom ? { movedFrom } : {}) }, later: undefined }),
+    draftMessage(id, "면접 시간 제안"),
+  )(w);
+};
+export const answerInterview = (id: string, answer: "참석" | "지원 취소" | "답 없음", stamp: Stamp): Change => (w) => {
   const a = w.applicants.find((x) => x.id === id);
   if (!a?.interview || a.interview.attended !== undefined) return w;
-  if (answer === "지원 취소") {
-    return chain(settle(id, { result: "지원 취소", reason: "본인이 취소함" }, stamp), dropPending(id))(w);
+  if (answer === "지원 취소") return chain(settle(id, { result: "지원 취소", reason: "본인이 취소함" }, stamp), dropPending(id))(w);
+  if (answer === "답 없음") {
+    return chain(patchApplicant(id, { interview: { ...a.interview, reply: "기다림", silentOn: w.today } }), addTrail(id, stamp, "면접 문자에 답이 없음"), dropPending(id, "면접"), draftMessage(id, "면접 안내"))(w);
   }
-  if (answer === "참석") return chain(patchApplicant(id, { interview: { ...a.interview, reply: "참석" }, outcome: undefined }), dropPending(id, "면접"), addTrail(id, stamp, "면접에 온다고 답함"))(w);
-  const movedFrom = `${a.interview.on} ${a.interview.at}`;
+  return chain(patchApplicant(id, { interview: { ...a.interview, reply: "참석", silentOn: undefined }, outcome: undefined }), dropPending(id, "면접"), addTrail(id, stamp, "면접에 온다고 답함"))(w);
+};
+/** 면접 일정을 바꾸고 바뀐 일정의 문자를 준비한다. agreed는 지원자와 이미 정한 시간이라는 뜻이다. */
+export const moveInterview = (id: string, slot: Slot, agreed: boolean, stamp: Stamp): Change => (w) => {
+  const a = w.applicants.find((x) => x.id === id);
+  if (!a?.interview || a.interview.attended !== undefined) return w;
+  const before = `${a.interview.on} ${a.interview.at}`;
+  // 아직 알리지 않은 시간은 지원자가 모르므로 "바뀐 일정"으로 쓰지 않는다.
+  const movedFrom = a.interview.reply === "보내기 전" ? a.interview.movedFrom : before;
   return chain(
-    patchApplicant(id, { interview: { ...answer, reply: "참석", movedFrom }, outcome: undefined }),
+    patchApplicant(id, { interview: { ...slot, reply: agreed ? "참석" : "보내기 전", ...(movedFrom ? { movedFrom } : {}) }, outcome: undefined }),
     dropPending(id, "면접"),
-    addTrail(id, stamp, "면접 시간을 바꿈"),
+    draftMessage(id, agreed ? "면접 안내" : "면접 시간 제안"),
+    addTrail(id, stamp, `면접 일정을 바꿈: ${slotText(before)}에서 ${withRo(slotText(`${slot.on} ${slot.at}`))}`),
+  )(w);
+};
+/** 새 날짜를 아직 정하지 못했다. 잡아 둔 시간은 비우고, from이 되면 할 일에 다시 올린다. */
+export const postponeInterview = (id: string, later: { from: IsoDate; wish: string }, stamp: Stamp): Change => (w) => {
+  const a = w.applicants.find((x) => x.id === id);
+  if (!a || a.outcome || a.interview?.attended !== undefined) return w;
+  const before = a.interview ? `${a.interview.on} ${a.interview.at}` : a.later?.before;
+  return chain(
+    patchApplicant(id, { interview: undefined, later: { ...later, ...(before ? { before } : {}) } }),
+    dropPending(id, "면접"),
+    addTrail(id, stamp, `면접 일정 변경 요청: ${later.wish}${a.interview ? `. 원래 일정은 ${slotText(before!)}` : ""}. ${formatDay(later.from)}에 다시 연락`),
   )(w);
 };
 const dropPending = (applicantId: string, kind = ""): Change => (w) => ({ ...w, messages: w.messages.filter((m) => m.sentAt || m.applicantId !== applicantId || !m.kind.startsWith(kind)) });
@@ -219,10 +245,10 @@ export const saveCall = (id: string, patch: Partial<Answers>, memo: string, stam
 
 /* 결정 */
 
-const settle = (id: string, o: Pick<Outcome, "result" | "reason">, stamp: Stamp): Change => (w) => {
+const settle = (id: string, o: Pick<Outcome, "result" | "reason" | "againOn">, stamp: Stamp): Change => (w) => {
   const next = chain(
-    patchApplicant(id, { outcome: { ...o, by: stamp.who, on: w.today }, request: undefined, waiting: false }),
-    addTrail(id, stamp, `${o.result}: ${o.reason}`),
+    patchApplicant(id, { outcome: { ...o, by: stamp.who, on: w.today }, request: undefined, waiting: false, later: undefined }),
+    addTrail(id, stamp, `${o.result}: ${o.reason}${o.againOn ? `. ${formatDay(o.againOn)}에 다시 봄` : ""}`),
   )(w);
   // 합격하지 않은 사람 때문에 잡아 둔 근무자와 자리를 풀어 준다.
   return o.result === "합격" ? next : { ...next, swaps: next.swaps.filter((c) => c.applicantId !== id || c.status === "완료") };
@@ -246,7 +272,7 @@ export const accept = (id: string, r: { shift: ShiftId; trainOn?: IsoDate; start
   const next = settle(id, { result: "합격", reason: r.reason }, stamp)(w);
   return { ...next, hires: [...next.hires.filter((h) => h.id !== hire.id), hire] };
 };
-export const decline = (id: string, result: "보류" | "불합격", reason: string, stamp: Stamp) => chain(settle(id, { result, reason }, stamp), dropPending(id));
+export const decline = (id: string, result: "보류" | "불합격", reason: string, stamp: Stamp, againOn?: IsoDate) => chain(settle(id, { result, reason, ...(againOn ? { againOn } : {}) }, stamp), dropPending(id));
 /** 정한 결과를 거두고 다시 검토한다. 면접을 보지 않은 사람은 약속도 비운다. 합격은 입사 준비에서 다룬다. */
 export const reopen = (id: string, stamp: Stamp): Change => (w) => {
   const a = w.applicants.find((x) => x.id === id);
@@ -419,6 +445,11 @@ function scrub(w: Workplace, name: string, id: string): Workplace {
   };
 }
 
+/** 면접을 볼 수 없는 날로 정하거나 푼다. why가 null이면 푼다. */
+export const setDayOff = (on: IsoDate, why: string | null): Change => (w) => {
+  const rest = (w.interviewTimes.daysOff ?? []).filter((d) => d.on !== on);
+  return { ...w, interviewTimes: { ...w.interviewTimes, daysOff: why === null ? rest : [...rest, { on, why }].sort((a, b) => a.on.localeCompare(b.on)) } };
+};
 export const setInterviewTimes = (interviewTimes: Workplace["interviewTimes"]): Change => (w) => ({ ...w, interviewTimes });
 export const saveReport = (r: Workplace["reports"][number]): Change => (w) => ({ ...w, reports: [r, ...w.reports.filter((x) => x.id !== r.id)] });
 /** 정한 날이 지난 정보를 모두 지운다. */

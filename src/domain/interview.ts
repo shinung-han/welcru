@@ -1,4 +1,5 @@
 import { addDays, daysBetween, formatClock, formatDay, isWeekend, weekdayOf } from "./dates";
+import { holidayOf } from "./holidays";
 import { REVIEW_ITEMS, type Applicant, type IsoDate, type Review, type Workplace } from "./types";
 
 export type Slot = { on: IsoDate; at: string };
@@ -9,15 +10,27 @@ export const interviewsOf = (w: Workplace) =>
     .flatMap((a) => (a.interview && (!a.outcome || a.interview.attended !== undefined) ? [{ a, i: a.interview }] : []))
     .sort((x, y) => `${x.i.on} ${x.i.at}`.localeCompare(`${y.i.on} ${y.i.at}`));
 
-/** 내일부터 열려 있고 비어 있는 면접 시간 */
+/** 관리자가 면접을 볼 수 없다고 정한 날 */
+export const dayOffOf = (w: Workplace, on: IsoDate) => w.interviewTimes.daysOff?.find((d) => d.on === on);
+/** 한 사람에 잡는 시간(분) */
+export const INTERVIEW_MINUTES = 20;
+const minutes = (at: string) => Number(at.slice(0, 2)) * 60 + Number(at.slice(3));
+/** 그날 면접이 잡힌 사람 */
+export const bookedOn = (w: Workplace, on: IsoDate) => interviewsOf(w).filter(({ i }) => i.on === on);
+/** 시간이 겹치는 사람. 본인은 뺀다. */
+export const clashesWith = (w: Workplace, slot: Slot, applicantId?: string) =>
+  bookedOn(w, slot.on).filter(({ a, i }) => a.id !== applicantId && Math.abs(minutes(i.at) - minutes(slot.at)) < INTERVIEW_MINUTES).map(({ a }) => a);
+/** 그날 비어 있는 시간. 주말과 공휴일도 보여 주고, 볼 수 없는 날은 비운다. */
+export const freeTimes = (w: Workplace, on: IsoDate, applicantId?: string) =>
+  dayOffOf(w, on) ? [] : w.interviewTimes.times.filter((at) => !w.interviewTimes.closed.includes(`${weekdayOf(on)} ${at}`) && !clashesWith(w, { on, at }, applicantId).length);
+
+/** 여러 명을 한꺼번에 잡을 때 차례로 쓰는 시간. 주말, 공휴일, 볼 수 없는 날은 건너뛰고 4주까지 찾는다. */
 export function openSlots(w: Workplace, limit = Infinity, from = addDays(w.today, 1)): Slot[] {
-  const taken = new Set(interviewsOf(w).map(({ i }) => `${i.on} ${i.at}`));
   const slots: Slot[] = [];
-  for (let d = 0; d < 14; d += 1) {
+  for (let d = 0; d < 28; d += 1) {
     const on = addDays(from, d);
-    if (isWeekend(on)) continue;
-    for (const at of w.interviewTimes.times) {
-      if (w.interviewTimes.closed.includes(`${weekdayOf(on)} ${at}`) || taken.has(`${on} ${at}`)) continue;
+    if (isWeekend(on) || holidayOf(on)) continue;
+    for (const at of freeTimes(w, on)) {
       slots.push({ on, at });
       if (slots.length >= limit) return slots;
     }
@@ -26,12 +39,17 @@ export function openSlots(w: Workplace, limit = Infinity, from = addDays(w.today
 }
 export const formatSlot = (s: Slot) => `${formatDay(s.on)} ${formatClock(s.at)}`;
 
-/** 다음 평일. 금요일이면 월요일이다. */
+/** 다음 평일. 금요일이면 월요일이고, 공휴일은 건너뛴다. */
 export function nextWorkday(date: IsoDate): IsoDate {
   let d = addDays(date, 1);
-  while (isWeekend(d)) d = addDays(d, 1);
+  while (isWeekend(d) || holidayOf(d)) d = addDays(d, 1);
   return d;
 }
+/** 다음에 확인할 면접 날. 주말이나 공휴일에 잡은 면접이 먼저 있으면 그날이다. */
+export const nextInterviewDay = (w: Workplace): IsoDate => {
+  const day = nextWorkday(w.today);
+  return interviewsOf(w).find(({ i }) => i.on > w.today && i.on < day && i.attended === undefined)?.i.on ?? day;
+};
 
 /** 면접을 봤는데 결정하지 않은 사람 */
 export const undecided = (w: Workplace) =>

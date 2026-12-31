@@ -3,6 +3,7 @@
 import { CheckCheck, PenLine, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { ActDialog } from "@/components/act-dialog";
 import { Button, ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { PageTitle } from "@/components/page-title";
@@ -81,14 +82,19 @@ function Sent({ m, w }: { m: Message; w: Workplace }) {
   const a = w.applicants.find((x) => x.id === m.applicantId);
   const talk = a && !a.outcome;
   const interview = m.kind.startsWith("면접");
+  const [replying, setReplying] = useState(false);
+  // 지금 잡힌 면접에 온 답만 적는다. 이미 본 면접이나 미룬 일정은 지원자 화면에서 본다.
+  const canReply = talk && a.interview && a.interview.attended === undefined && a.interview.reply !== "보내기 전";
   return (
     <section className="flex flex-col gap-4">
       <p className="flex flex-wrap items-baseline justify-between gap-x-3"><strong className="text-section font-bold">{m.name} 님에게 보낸 문자</strong><span className="text-label text-sub">{formatStamp(m.sentAt!, w.today)}</span></p>
       <p className="rounded-panel bg-fill px-6 py-5 whitespace-pre-line">{m.text}</p>
       <div className="flex flex-wrap items-center gap-3">
-        {talk && m.kind !== "결과 안내" && <ButtonLink icon={PenLine} href={interview ? `/people/${a.id}` : m.kind === "통화 부탁" ? `/call/${a.id}` : `/reply/${a.id}`}>받은 답 적기</ButtonLink>}
+        {interview && canReply && <Button icon={PenLine} onClick={() => setReplying(true)}>받은 답 적기</Button>}
+        {talk && !interview && m.kind !== "결과 안내" && <ButtonLink icon={PenLine} href={m.kind === "통화 부탁" ? `/call/${a.id}` : `/reply/${a.id}`}>받은 답 적기</ButtonLink>}
         {a && !a.erased && <Link href={`/people/${a.id}`} className="flex min-h-11 items-center underline">지원자 정보 보기</Link>}
       </div>
+      {replying && a && <ActDialog ids={[a.id]} mode="답" onClose={() => setReplying(false)} />}
     </section>
   );
 }

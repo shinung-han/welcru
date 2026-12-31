@@ -9,7 +9,8 @@ import { DateInput } from "@/components/date-input";
 import { PageTitle } from "@/components/page-title";
 import { dayTitle, describeTime, EVENT_KINDS, eventsOf, monthCells, type CalendarEvent } from "@/domain/calendar";
 import { addMonths, formatDay } from "@/domain/dates";
-import { interviewsOf, nextWorkday } from "@/domain/interview";
+import { dayOffOf, interviewsOf, nextInterviewDay } from "@/domain/interview";
+import { holidayOf } from "@/domain/holidays";
 import { inputLook } from "@/components/text-field";
 import { useWorkplace } from "@/state/store";
 
@@ -30,7 +31,7 @@ export function CalendarView() {
   const w = useWorkplace();
   const [month, setMonth] = useState(w.today.slice(0, 7));
   const [way, setWay] = useState(1);
-  const [day, setDay] = useState(() => (interviewsOf(w).some(({ i }) => i.on === nextWorkday(w.today)) ? nextWorkday(w.today) : w.today));
+  const [day, setDay] = useState(() => (interviewsOf(w).some(({ i }) => i.on === nextInterviewDay(w)) ? nextInterviewDay(w) : w.today));
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("전체");
   const events = useMemo(() => Map.groupBy(eventsOf(w).filter((e) => filter === "전체" || e.kind === filter), (e) => e.on), [w, filter]);
   const picked = events.get(day) ?? [];
@@ -39,6 +40,8 @@ export function CalendarView() {
   const move = (n: number) => { setWay(n); setMonth(addMonths(`${month}-01`, n).slice(0, 7)); };
   const show = (next: string) => { if (next !== month) { setWay(next > month ? 1 : -1); setMonth(next); } };
   const goTo = (d: string) => { show(d.slice(0, 7)); setDay(d); };
+  const off = dayOffOf(w, day);
+  const note = [holidayOf(day), off && `면접을 볼 수 없는 날${off.why && ` (${off.why})`}`].filter(Boolean).join(", ");
   const care = picked.filter((e) => e.signal).length;
   return (
     <>
@@ -63,12 +66,14 @@ export function CalendarView() {
                   const list = events.get(d) ?? [];
                   const on = d === day;
                   const today = d === w.today;
+                  const mark = [holidayOf(d), dayOffOf(w, d) && "면접 쉼"].filter(Boolean).join(", ");
                   return (
                     <button
-                      key={d} type="button" aria-pressed={on} aria-label={`${formatDay(d)}${list.length ? `, ${list.map((e) => `${e.name} ${e.text}`).join(", ")}` : ""}`} onClick={() => setDay(d)}
+                      key={d} type="button" aria-pressed={on} aria-label={`${formatDay(d)}${mark && `, ${mark}`}${list.length ? `, ${list.map((e) => `${e.name} ${e.text}`).join(", ")}` : ""}`} onClick={() => setDay(d)}
                       className={`flex h-[74px] min-w-0 flex-col items-center gap-0.5 border-r border-b border-line px-0.5 py-1.5 transition-colors -outline-offset-2 nth-[7n]:border-r-0 nth-last-[-n+7]:border-b-0 sm:h-[112px] sm:items-start sm:px-2.5 sm:py-2 ${on ? "bg-fill shadow-[inset_0_0_0_1.5px_var(--color-ink)]" : "hover:bg-hover"} ${d.startsWith(month) ? "" : "bg-hover text-sub"}`}
                     >
                       <span className={`flex h-7 items-center justify-center rounded-pill text-label ${today ? "w-7 bg-ink font-semibold text-white" : ""}`}>{Number(d.slice(8))}</span>
+                      {mark && <span className="w-full truncate text-center text-[11px] leading-tight text-sub sm:text-left sm:text-[12.5px]">{mark}</span>}
                       <span className="hidden w-full flex-col text-left text-[12.5px] leading-[1.45] sm:flex">
                         {linesOf(list).map((l) => <span key={l.text} className={`truncate ${l.kind === "면접" ? "font-semibold" : l.kind === "퇴사" ? "text-signal" : ""}`}>{l.text}</span>)}
                       </span>
@@ -82,7 +87,7 @@ export function CalendarView() {
         </section>
         <section className="w-full lg:max-w-[340px] lg:flex-[1_1_300px]" aria-live="polite">
           <h2 className="text-title font-bold">{dayTitle(day)}</h2>
-          <p className="pb-3 text-sub">{!picked.length ? "예정된 일이 없습니다." : care ? `챙겨야 할 일이 ${care}건 있습니다.` : `일정 ${picked.length}건`}</p>
+          <p className="pb-3 text-sub">{note && `${note}. `}{!picked.length ? "예정된 일이 없습니다." : care ? `챙겨야 할 일이 ${care}건 있습니다.` : `일정 ${picked.length}건`}</p>
           <ul key={`${day}${filter}`} className="rise">
             {picked.map((e, i) => (
               <li key={`${e.kind}${e.name}${e.text}${i}`}>

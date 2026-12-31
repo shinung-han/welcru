@@ -67,11 +67,11 @@ function interviewsUntil(w: Workplace, last: IsoDate): Workplace {
   }
   // 시간을 정하지 못한 사람에게 빈 시간을 잡아 준다.
   const invite = [...["서라온", "차은결", "고은솔", "주하늬"].flatMap((n) => byName(x, n) ?? [])];
-  const extra = x.applicants.find((a) => !a.interview && !a.outcome && a.answers && !invite.includes(a) && matchApplicant(a, x).status === "바로 배치 가능" && a.answers.shifts.includes("A"));
+  const extra = x.applicants.find((a) => !a.interview && !a.later && !a.outcome && a.answers && !invite.includes(a) && matchApplicant(a, x).status === "바로 배치 가능" && a.answers.shifts.includes("A"));
   for (const a of [...invite, ...(extra ? [extra] : [])]) {
     const now = x.applicants.find((y) => y.id === a.id)!;
     const slot = openSlots(x, 1, "2027-01-19")[0];
-    if (!now.interview && !now.outcome && slot && slot.on <= last) {
+    if (!now.interview && !now.later && !now.outcome && slot && slot.on <= last) {
       x = { ...x, applicants: x.applicants.map((y) => (y.id === a.id ? { ...y, interview: { ...slot, reply: "참석" } } : y)) };
     }
   }

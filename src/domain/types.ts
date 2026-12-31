@@ -81,6 +81,8 @@ export type Applicant = {
   /** 이번에 자리가 없으면 정보를 보관해도 되는지 */
   keepConsent?: boolean;
   interview?: Interview;
+  /** 면접 날을 미루고 싶다고 해서 다시 정해야 한다. from부터 할 일에 나온다. */
+  later?: { from: IsoDate; wish: string; before?: string };
   review?: Review;
   /** 소장에게 올린 합격 의견. 정해지면 outcome으로 바뀐다. */
   request?: { shift: ShiftId; trainOn?: IsoDate; startsOn: IsoDate | null; reason: string; status: "확인 요청" | "다시 확인" };
@@ -98,7 +100,10 @@ export type Interview = {
   on: IsoDate;
   at: string;
   reply: "보내기 전" | "기다림" | "참석";
+  /** 바꾸기 전 일정("2027-01-18 11:00") */
   movedFrom?: string;
+  /** 답이 없다고 적은 날 */
+  silentOn?: IsoDate;
   /** 면접이 끝난 뒤에만 있다. */
   attended?: boolean;
 };
@@ -118,6 +123,8 @@ export type Outcome = {
   reason: string;
   by: string;
   on: IsoDate;
+  /** 보류한 사람을 다시 볼 날 */
+  againOn?: IsoDate;
   /** 본인에게 결과를 알린 날 */
   notifiedOn?: IsoDate;
 };
@@ -194,7 +201,7 @@ export type Workplace = {
   roster: Roster;
   swaps: SwapCase[];
   /** 면접할 수 있는 시각과 닫아 둔 칸("월 10:00") */
-  interviewTimes: { times: string[]; closed: string[] };
+  interviewTimes: { times: string[]; closed: string[]; daysOff?: { on: IsoDate; why: string }[] };
   messages: Message[];
   reports: Report[];
   log: LogEntry[];

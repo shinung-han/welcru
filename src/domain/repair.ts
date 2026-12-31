@@ -30,7 +30,12 @@ export function repair(w: Workplace): Workplace {
       const a = !m.sentAt && /아래에서|2분 정도 걸리고/.test(m.text) && w.applicants.find((x) => x.id === m.applicantId);
       return a ? { ...m, text: writeMessage(m.kind, a, w) } : m;
     }),
-    applicants: w.applicants.map((a) =>
+    interviewTimes: w.interviewTimes.daysOff ? { ...w.interviewTimes, daysOff: w.interviewTimes.daysOff.filter((d) => isDate(d.on)) } : w.interviewTimes,
+    applicants: w.applicants.map((a) => ({
+      ...a,
+      ...(a.later && !isDate(a.later.from) ? { later: { ...a.later, from: w.today } } : {}),
+      ...(a.outcome?.againOn && !isDate(a.outcome.againOn) ? { outcome: { ...a.outcome, againOn: undefined } } : {}),
+    })).map((a) =>
       a.request && (orNull(a.request.startsOn) !== a.request.startsOn || orNone(a.request.trainOn) !== a.request.trainOn)
         ? { ...a, request: { ...a.request, startsOn: orNull(a.request.startsOn), trainOn: orNone(a.request.trainOn) } } : a),
   };

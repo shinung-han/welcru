@@ -3,10 +3,10 @@ import { saesol } from "@/data/saesol";
 import { toggleEntry, record } from "@/domain/history";
 import { smsLink, waitingFor, wasAsked, writeMessage } from "@/domain/messages";
 import { nextStep } from "@/domain/next-step";
-import { openSlots } from "@/domain/interview";
+import { clashesWith, freeTimes, nextWorkday, openSlots } from "@/domain/interview";
 import { repair } from "@/domain/repair";
-import { isFresh } from "@/domain/today";
-import { answerInterview, decline, draftMessage, forEach, markSent, proposeInterview, reopen, saveReply } from "./actions";
+import { isFresh, tasksOf } from "@/domain/today";
+import { answerInterview, decline, draftMessage, forEach, markSent, moveInterview, postponeInterview, proposeInterview, reopen, saveReply, setDayOff } from "./actions";
 
 const stamp = { at: "2027-01-14 10:00", who: "부소장" };
 const fresh = saesol.applicants.filter((a) => isFresh(a, saesol));
@@ -60,4 +60,56 @@ it("문자는 답장을 받는 문구이고, 문자 앱 주소에 번호와 문�
 it("전에 저장한 링크용 문구는 답장용으로 바꾼다", () => {
   const old = { ...saesol, messages: saesol.messages.map((m) => (m.sentAt ? m : { ...m, text: "아래에서 알려 주세요." })) };
   expect(repair(old).messages.some((m) => m.text.includes("아래에서"))).toBe(false);
+});
+
+describe("면접 일정", () => {
+  const { id } = fresh[0];
+  const other = fresh[1].id;
+  const slot = { on: "2027-01-23", at: "11:00" };
+  const booked = proposeInterview(id, slot)(saesol);
+  const sent = markSent(waitingFor(booked, id)!.id, "문구", stamp)(booked);
+
+  it("20분 안에 겹치는 사람을 알려 주고, 본인은 빼고 센다", () => {
+    expect(clashesWith(booked, { ...slot, at: "11:10" }, other).map((a) => a.id)).toEqual([id]);
+    expect(clashesWith(booked, { ...slot, at: "11:20" }, other)).toEqual([]);
+    expect(clashesWith(booked, slot, id)).toEqual([]);
+  });
+
+  it("한꺼번에 잡을 때 설 연휴와 볼 수 없는 날은 건너뛴다", () => {
+    expect(nextWorkday("2027-02-05")).toBe("2027-02-10");
+    const closed = setDayOff("2027-02-10", "휴가")(saesol);
+    expect(openSlots(closed, 1, "2027-02-06")[0].on).toBe("2027-02-11");
+    expect(freeTimes(closed, "2027-02-10")).toEqual([]);
+    expect(freeTimes(setDayOff("2027-02-10", null)(closed), "2027-02-10").length).toBeGreaterThan(0);
+  });
+
+  it("새 날짜로 옮기면 바뀐 문구가 준비되고 원래 일정이 남는다", () => {
+    const moved = moveInterview(id, { on: "2027-01-27", at: "14:00" }, true, stamp)(sent);
+    expect(find(moved, id).interview).toMatchObject({ on: "2027-01-27", reply: "참석", movedFrom: "2027-01-23 11:00" });
+    expect(waitingFor(moved, id)?.text).toContain("1월 27일");
+    // 아직 보내지 않은 시간은 지원자가 모르므로 바뀐 일정이 아니다.
+    expect(find(moveInterview(id, { on: "2027-01-27", at: "14:00" }, false, stamp)(booked), id).interview?.movedFrom).toBeUndefined();
+  });
+
+  it("미정이면 시간을 비우고 정한 날에 할 일로 나오며, 다시 제안하면 이어진다", () => {
+    const later = postponeInterview(id, { from: "2027-01-25", wish: "다다음 주 이후" }, stamp)(sent);
+    expect(clashesWith(later, slot)).toEqual([]);
+    const inGroup = (w: typeof saesol) => tasksOf(w, "부소장").some((t) => t.group === "면접 일정 다시 잡기" && t.name === find(w, id).name);
+    expect(inGroup(later)).toBe(false);
+    expect(inGroup({ ...later, today: "2027-01-25" })).toBe(true);
+    const again = proposeInterview(id, { on: "2027-01-28", at: "11:00" })(later);
+    expect(find(again, id)).toMatchObject({ later: undefined, interview: { movedFrom: "2027-01-23 11:00" } });
+  });
+
+  it("답이 없으면 다시 묻는 문자를 준비한다", () => {
+    const silent = answerInterview(id, "답 없음", stamp)(sent);
+    expect(find(silent, id).interview).toMatchObject({ reply: "기다림", silentOn: saesol.today });
+    expect(waitingFor(silent, id)).toBeDefined();
+  });
+
+  it("보류하며 정한 날이 되면 다시 볼 지원자로 나온다", () => {
+    const held = decline(id, "보류", "빈자리가 없음", stamp, "2027-01-28")(saesol);
+    expect(tasksOf(held, "부소장").some((t) => t.group === "다시 볼 지원자")).toBe(false);
+    expect(tasksOf({ ...held, today: "2027-01-28" }, "부소장").some((t) => t.group === "다시 볼 지원자")).toBe(true);
+  });
 });

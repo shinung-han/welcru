@@ -87,7 +87,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
       </div>
       <div>
         <div className="flex min-h-11 items-center gap-4 border-b border-line pb-1 text-note text-sub">
-          <CheckBox checked={able.length > 0 && able.every((x) => picked.includes(x))} onChange={(on) => setPicked(on ? able : [])}>{able.length ? `보이는 ${able.length}명 모두 고르기` : "고를 수 있는 사람이 없습니다"}</CheckBox>
+          <CheckBox checked={able.length > 0 && going.length === able.length} some={going.length > 0} disabled={!able.length} onChange={(on) => setPicked(on ? able : [])}>{able.length ? `전체 선택 (${able.length}명)` : "선택할 수 있는 사람이 없습니다"}</CheckBox>
         </div>
         <ul>
           {shown.map(({ a, status }) => {
@@ -95,21 +95,26 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
             const can = selectable(a);
             const on = picked.includes(a.id);
             const small = "min-h-11 px-4 text-label";
+            const act = (mode: Mode) => setActing({ ids: [a.id], mode });
+            const proposing = next.action && "mode" in next.action && next.action.mode === "면접";
             const facts = a.erased ? [] : !a.answers ? [a.note || "적은 내용 없음"] : [
               shiftNames(w.shifts, a.answers.shifts),
               a.answers.weekend ? `주말 ${a.answers.weekend}` : "주말 확인 필요",
               a.answers.canStartOn ? (a.answers.canStartOn <= w.today ? "바로 시작" : `${formatDay(a.answers.canStartOn)}부터`) : "시작일 확인 필요",
             ];
             return (
-              <li key={a.id} className={`grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-b border-line py-3 row-hover lg:grid-cols-[28px_84px_128px_minmax(0,1.15fr)_minmax(0,1fr)_242px] lg:gap-x-4 lg:py-2 ${on ? "before:opacity-100" : ""}`}>
-                {can ? <input type="checkbox" aria-label={`${a.name} 님 고르기`} checked={on} onChange={() => setPicked(on ? picked.filter((x) => x !== a.id) : [...picked, a.id])} className="size-5 cursor-pointer accent-ink" /> : <span />}
-                <Link href={`/people/${a.id}`} className="flex min-h-11 items-center gap-2 font-semibold hover:underline">{a.name}<span className="text-label font-normal text-sub lg:hidden">{status}</span></Link>
-                <span className="hidden text-label lg:block">{status}{a.pastId && <span className="block text-note text-sub">전에도 지원함</span>}</span>
-                <span className="col-start-2 text-label text-sub lg:col-start-auto">{facts.join(", ")}</span>
-                <span className={`col-start-2 text-label lg:col-start-auto ${next.signal ? "text-signal" : ""}`}>{next.text}</span>
-                <span className="col-start-2 flex flex-wrap gap-1.5 lg:col-start-auto lg:justify-end">
-                  {next.action && <ActButton action={next.action} tone="secondary" onMode={(mode) => setActing({ ids: [a.id], mode })} className={small} />}
-                  {can && <button type="button" aria-label={`${a.name} 님 보류하거나 불합격으로 정하기`} className="press min-h-11 rounded-pill px-3 text-label font-medium text-sub hover:bg-line hover:text-ink" onClick={() => setActing({ ids: [a.id], mode: "불합격" })}>보류·불합격</button>}
+              <li key={a.id} className={`grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-b border-line py-3 row-hover lg:grid-cols-[28px_minmax(0,1fr)_auto] xl:grid-cols-[28px_76px_116px_minmax(0,1.1fr)_minmax(0,1fr)_356px] xl:gap-x-4 xl:py-2 ${on ? "before:opacity-100" : ""}`}>
+                {can ? <input type="checkbox" aria-label={`${a.name} 님 선택`} checked={on} onChange={() => setPicked(on ? picked.filter((x) => x !== a.id) : [...picked, a.id])} /> : <span />}
+                <Link href={`/people/${a.id}`} className="flex min-h-11 items-center gap-2 font-semibold hover:underline">{a.name}<span className="text-label font-normal text-sub xl:hidden">{status}</span></Link>
+                <span className="hidden text-label xl:block">{status}{a.pastId && <span className="block text-note text-sub">전에도 지원함</span>}</span>
+                <span className="col-start-2 text-label text-sub xl:col-start-auto">{facts.join(", ")}</span>
+                <span className={`col-start-2 text-label xl:col-start-auto ${next.signal ? "text-signal" : ""}`}>{next.text}</span>
+                <span className="col-start-2 flex flex-wrap gap-1.5 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:justify-end xl:col-start-auto xl:row-span-1 xl:row-start-auto">
+                  {next.action && <ActButton action={next.action} tone={on ? "inverse" : "secondary"} onMode={act} className={small} />}
+                  {can && !a.interview && !a.later && !a.request && !proposing && <Button tone={on ? "inverse" : "secondary"} className={small} onClick={() => act("면접")}>면접 제안</Button>}
+                  {can && !a.request && (["보류", "불합격"] as const).map((m) => (
+                    <button key={m} type="button" aria-label={`${a.name} 님 ${m}`} onClick={() => act(m)} className="press min-h-11 rounded-pill border border-line bg-white px-3.5 text-label font-medium hover:border-ink">{m}</button>
+                  ))}
                 </span>
               </li>
             );
@@ -118,11 +123,11 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
       </div>
       {going.length > 0 && (
         <div role="region" aria-label="고른 지원자 처리" className="slide-in sticky bottom-4 z-30 flex flex-wrap items-center gap-2 rounded-panel bg-ink px-5 py-4 text-white sm:px-6">
-          <strong className="pr-2 font-semibold">{going.length}명을 골랐습니다</strong>
+          <strong className="pr-2 font-semibold">{going.length}명 선택</strong>
           {([["질문", "질문 문자"], ["면접", "면접 제안"], ["보류", "보류"], ["불합격", "불합격"]] as const).map(([mode, label]) => (
             <Button key={mode} tone="inverse" className="min-h-11 px-4 text-label" onClick={() => setActing({ ids: going, mode })}>{label}</Button>
           ))}
-          <button type="button" onClick={() => setPicked([])} className="min-h-11 px-3 text-label text-on-ink-sub underline">고르기 취소</button>
+          <button type="button" onClick={() => setPicked([])} className="min-h-11 px-3 text-label text-on-ink-sub underline">선택 취소</button>
         </div>
       )}
       {acting && <ActDialog ids={acting.ids} mode={acting.mode} onClose={() => setActing(null)} onDone={() => setPicked([])} />}

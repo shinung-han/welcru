@@ -3,6 +3,7 @@ import { unreadCells } from "./import-roster";
 import { LATE_DAYS, daysSinceInterview, undecided } from "./interview";
 import { activeSwapOf, MATCH_STATUSES, matchApplicant, unclearItems } from "./matching";
 import { messageLabel, toNotify, waitingFor, waitingMessages, wasAsked } from "./messages";
+import { isDueAgain } from "./next-step";
 import { dueHires, missingPapers } from "./onboarding";
 import { shiftName, shiftNames } from "./shift-name";
 import type { Applicant, Workplace } from "./types";
@@ -16,7 +17,7 @@ const MESSAGE_TEXT = {
 
 /** 명단에 올린 뒤 아직 묻지도 정하지도 않은 사람 */
 export const isFresh = (a: Applicant, w: Workplace) =>
-  !a.answers && !a.outcome && !a.interview && !a.erased && !wasAsked(w, a.id) && !waitingFor(w, a.id);
+  !a.answers && !a.outcome && !a.interview && !a.later && !a.erased && !wasAsked(w, a.id) && !waitingFor(w, a.id);
 
 export const PEOPLE_STATUSES = ["새 지원자", ...MATCH_STATUSES] as const;
 /** 목록과 배치판에서 지원자를 나누는 이름 */
@@ -78,9 +79,14 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
   const newcomers: Task[] = fresh.length
     ? [{ id: "fresh", group: "새 지원자", name: `${fresh.length}명`, text: "질문을 보낼지, 면접을 제안할지, 보류할지 정합니다", tag: "처리 전", href: "/people?status=새+지원자", action: "목록 보기" }]
     : [];
+  const again = w.applicants.flatMap((a): Task[] => {
+    if (a.later && !a.outcome && a.later.from <= w.today) return [{ id: `later-${a.id}`, group: "면접 일정 다시 잡기", name: a.name, text: `일정을 바꾸고 싶다고 했습니다: ${a.later.wish}`, tag: `${formatDay(a.later.from)}부터`, href: `/people/${a.id}`, action: "일정 잡기" }];
+    if (isDueAgain(a, w)) return [{ id: `again-${a.id}`, group: "다시 볼 지원자", name: a.name, text: `보류한 이유: ${a.outcome!.reason}`, tag: `${formatDay(a.outcome!.againOn!)}에 다시 보기로 함`, href: `/people/${a.id}`, action: "다시 보기" }];
+    return [];
+  });
   const unread = unreadCells(w).map(({ staff, day, raw }): Task => ({
     id: `roster-${staff.id}-${day}`, group: "근무표에서 읽지 못한 칸", name: staff.name, tag: raw, href: "/roster", action: "칸 채우기",
     text: `${formatDay(`${w.roster.month}-${String(day + 1).padStart(2, "0")}`)} 근무가 무엇인지 정합니다`,
   }));
-  return [...rechecks, ...swaps, ...newcomers, ...messages, ...calls, ...late, ...notify, ...hires, ...unread];
+  return [...rechecks, ...swaps, ...newcomers, ...again, ...messages, ...calls, ...late, ...notify, ...hires, ...unread];
 }

@@ -10,7 +10,9 @@ export const ERASED_NAME = "지운 지원자";
 export function purgeOn(a: Applicant): IsoDate | null {
   if (!a.outcome || a.erased || a.outcome.result === "합격") return null;
   const from = ["보류", "불합격"].includes(a.outcome.result) && a.interview?.attended ? a.outcome.notifiedOn : a.outcome.on;
-  return from ? addDays(from, PURGE_DAYS) : null;
+  // 다시 볼 날을 정한 사람은 그날까지 둔다.
+  const until = a.outcome.againOn && from && a.outcome.againOn > from ? a.outcome.againOn : from;
+  return until ? addDays(until, PURGE_DAYS) : null;
 }
 
 export type KeepRow = { type: "applicant" | "past"; id: string; name: string; what: string; why: string; on: IsoDate; soon: boolean };
