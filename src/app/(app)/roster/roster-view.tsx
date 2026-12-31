@@ -15,6 +15,7 @@ import { parseRosterRows, unreadCells, type ReadRoster } from "@/domain/import-r
 import { deptName } from "@/domain/department";
 import type { Department } from "@/domain/types";
 import { workingStaff } from "@/domain/staff";
+import { placeOn } from "@/domain/transfer";
 import { countDay, staffOn } from "@/domain/seats";
 import { applyRoster, setRosterCell } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
@@ -236,7 +237,7 @@ function DayPanel({ date, shiftId, find, dept }: { date: string; shiftId: string
           const value = "shift" in cell ? cell.shift : "off" in cell ? OFF : "";
           return (
             <li key={p.id} className="flex min-h-[60px] items-center justify-between gap-3 border-b border-line">
-              <span><strong className="font-semibold">{p.name}</strong><span className="block text-note text-sub">{deptName(w.departments, p.dept)}</span></span>
+              <span><strong className="font-semibold">{p.name}</strong><span className="block text-note text-sub">{deptName(w.departments, placeOn(p, date).dept)}</span></span>
               <select
                 aria-label={`${p.name} 님의 이날 근무`}
                 value={value}
@@ -256,7 +257,7 @@ function DayPanel({ date, shiftId, find, dept }: { date: string; shiftId: string
       </ul>
       {people.length === 0 && <p className="text-sub">{word ? "찾는 이름이 없습니다." : "일하는 사람이 없습니다."}</p>}
       <p className="text-note text-sub">
-        바꾸면 이날 인원에만 바로 반영됩니다. 고정 시간대와 퇴사 예정은 직원 메뉴에서 바꿉니다.
+        바꾸면 이날 인원에만 바로 반영됩니다. 고정 시간대, 부서 이동, 퇴사 예정은 직원 메뉴에서 바꿉니다.
       </p>
     </section>
   );

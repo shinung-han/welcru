@@ -31,6 +31,7 @@ export function eventsOf(w: Workplace): CalendarEvent[] {
   for (const p of w.staff) {
     if (p.lastDay) events.push({ on: p.lastDay, kind: "퇴사", time: "", name: p.name, text: `${placeName(w, p.dept, p.shift)}, 마지막 근무일`, href: `/staff/${p.id}`, signal: p.lastDay >= w.today });
   }
+  for (const p of w.staff) for (const t of p.transfers ?? []) events.push({ on: t.on, kind: "교육과 발령", time: "", name: p.name, text: `${t.fromName}에서 ${t.toName}로 부서 이동`, href: `/staff/${p.id}` });
   for (const h of w.hires) {
     const href = `/joining?who=${h.id}`;
     trainingDays(h).forEach((on, i, all) => events.push({ on, kind: "교육과 발령", time: "", name: h.name, text: `교육 ${i + 1}일째${i === all.length - 1 ? ", 마지막 날" : ""}`, href }));

@@ -34,7 +34,8 @@ export function fitNeeds(shift: Shift, departments: Department[]): Shift {
 /** 그 부서에 딸린 것. 하나라도 있으면 지우기 전에 옮길 부서를 골라야 한다. */
 export function usesOf(w: Workplace, id: DeptId) {
   const staff = w.staff.filter((p) => p.dept === id).length;
-  const others = w.hires.filter((h) => h.dept === id && !h.staffId).length + w.applicants.filter((a) => a.dept === id || a.request?.dept === id).length;
+  const others = w.hires.filter((h) => h.dept === id && !h.staffId).length + w.applicants.filter((a) => a.dept === id || a.request?.dept === id).length
+    + w.staff.filter((p) => p.dept !== id && (p.wish?.dept === id || p.transfers?.some((t) => !t.done && t.to.dept === id))).length;
   const need = w.shifts.reduce((n, s) => n + needOf(s, id).weekday, 0);
   const weekend = w.shifts.reduce((n, s) => n + needOf(s, id).weekend, 0);
   const posts = w.postings.filter((p) => p.seats.some((s) => s.dept === id)).length;

@@ -1,13 +1,13 @@
 import { interviewsOf, openSlots } from "@/domain/interview";
 import { formatDay } from "@/domain/dates";
-import { activeSwapOf, matchApplicant } from "@/domain/matching";
+import { activeSwapOf, matchApplicant, swapDraft } from "@/domain/matching";
 import { toNotify, waitingMessages } from "@/domain/messages";
 import { defaultStart, dueOf, PHASES } from "@/domain/onboarding";
 import { isFresh } from "@/domain/today";
 import { type Applicant, type IsoDate, type OnboardingStep, type Workplace } from "@/domain/types";
 import {
   accept, answerMove, approveSwap, askToMove, decline, draftMessage, eraseDue, hasSeat, leaveJob, saveCall,
-  saveReview, saveTalk, sendMessages, setAttended, setPapers, setTraining, startHires, type Change, type Stamp,
+  saveReview, saveTalk, sendMessages, settleTransfers, withPlannedMoves, setAttended, setPapers, setTraining, startHires, type Change, type Stamp,
 } from "@/state/actions";
 import { buildRoster } from "./saesol";
 import { record } from "@/domain/history";
@@ -26,7 +26,7 @@ export const nextScene = (w: Workplace) => SCENES.find((s) => s.to > w.today);
 const DEPUTY = "권이안 부소장";
 const DIRECTOR = "도하진 소장";
 const stamp = (day: IsoDate, time: string, who = DEPUTY): Stamp => ({ at: `${day} ${time}`, who });
-const on = (w: Workplace, day: IsoDate): Workplace => ({ ...w, today: day });
+const on = (w: Workplace, day: IsoDate): Workplace => settleTransfers({ ...w, today: day });
 const byName = (w: Workplace, name: string) => w.applicants.find((a) => a.name === name);
 const hireOf = (w: Workplace, name: string) => w.hires.find((h) => h.name === name);
 
@@ -104,7 +104,7 @@ function decideAll(w: Workplace, day: IsoDate): Workplace {
     if (v.result !== "합격") { x = decline(id, v.result, v.reason, stamp(day, "14:00"))(x); continue; }
     // 자리를 옮겨야 받을 수 있으면 가상 근무자가 동의한 것으로 한다.
     const m = matchApplicant(a, x);
-    if (m.status === "자리 조정 필요" && !activeSwapOf(id, x)) x = askToMove({ applicantId: id, staffId: m.swaps[0].staff.id, from: m.swaps[0].from, to: m.swaps[0].to })(x);
+    if (m.status === "자리 조정 필요" && !activeSwapOf(id, x)) x = askToMove({ applicantId: id, ...swapDraft(m.swaps[0]) })(x);
     const c = activeSwapOf(id, x);
     if (c && c.status !== "승인") x = approveSwap(c.id)(answerMove(c.id, "동의")(x));
     const shift = a.request?.shift ?? a.answers?.shifts.find((s) => hasSeat(x, id, s));
@@ -190,7 +190,7 @@ function toFeb8(w: Workplace): Workplace {
   const leaving = hireOf(x, "서라온");
   if (leaving?.staffId && !leaving.left) x = leaveJob(leaving.id, "2027-02-07", "첫차 시간이 맞지 않음")(x);
   // 새 달 근무표를 올린 것으로 한다.
-  x = { ...x, roster: buildRoster(x.staff, "2027-02") };
+  x = withPlannedMoves({ ...x, roster: buildRoster(x.staff, "2027-02") });
   x = finish(startHires(on(x, "2027-02-08")), "문하람", APPOINTED);
   return eraseDue(x);
 }

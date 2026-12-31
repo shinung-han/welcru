@@ -1,5 +1,6 @@
 import { isWeekend } from "./dates";
 import { needOf } from "./department";
+import { placeAhead, placeOn } from "./transfer";
 import type { Department, DeptId, Hire, IsoDate, Shift, ShiftId, Staff, SwapCase, Workplace } from "./types";
 
 /** filled와 need, gap은 부서를 고르면 그 부서만, 아니면 모든 부서를 더한 수다. */
@@ -13,7 +14,7 @@ export const confirmedSwaps = ({ swaps = [], hires }: Pick<People, "swaps" | "hi
 
 /** 배치판을 미리 볼 때 쓰는 가정. 원래 데이터는 바꾸지 않는다. */
 export type Plan = {
-  moves?: { staffId: string; to: ShiftId }[];
+  moves?: { staffId: string; to: ShiftId; toDept?: DeptId }[];
   /** 새로 들어올 사람. 부서 대신 옮기는 근무자를 주면 그 사람의 부서로 센다. */
   joins?: { shift: ShiftId; dept?: DeptId; staffId?: string }[];
 };
@@ -21,13 +22,16 @@ export type Plan = {
 /**
  * 시간대별 평일 빈자리. 부서마다 따로 세어 더한다. 한 부서가 넘쳐도 다른 부서의 빈자리는 채워지지 않는다.
  * 채워질 인원 = 현재 인원 - 퇴사 예정 + 입사 예정, 빈자리 = 정원 - 채워질 인원
- * 합격자와 함께 옮기기로 정해진 근무자는 옮긴 자리로 센다.
+ * 부서 이동 예정은 옮긴 자리로 센다. 합격자와 함께 옮기기로 정해진 근무자는 옮긴 자리로 센다.
  */
 export function countSeats({ departments, shifts, staff, hires, swaps }: People, plan: Plan = {}, dept?: DeptId): Seat[] {
-  const moved = new Map([...confirmedSwaps({ swaps, hires }), ...(plan.moves ?? [])].map((m) => [m.staffId, m.to]));
+  const moved = new Map([...confirmedSwaps({ swaps, hires }), ...(plan.moves ?? [])].map((m) => [m.staffId, m]));
   const deptOf = new Map(staff.map((p) => [p.id, p.dept]));
   const places = [
-    ...staff.filter((p) => !p.lastDay).map((p) => ({ dept: p.dept, shift: moved.get(p.id) ?? p.shift })),
+    ...staff.filter((p) => !p.lastDay).map((p) => {
+      const m = moved.get(p.id);
+      return m ? { dept: m.toDept ?? p.dept, shift: m.to } : placeAhead(p);
+    }),
     ...hires.filter((h) => !h.staffId).map((h) => ({ dept: h.dept, shift: h.shift })),
     ...(plan.joins ?? []).map((j) => ({ dept: j.dept ?? deptOf.get(j.staffId ?? "") ?? departments[0].id, shift: j.shift })),
   ];
@@ -57,9 +61,9 @@ export function totalGap(seats: Seat[]): number {
 }
 
 /** 자리 조정이 끝났을 때의 가정. 지원자는 옮기는 근무자의 부서로 들어간다. */
-export function planOf(swaps: Pick<SwapCase, "staffId" | "from" | "to">[]): Plan {
+export function planOf(swaps: Pick<SwapCase, "staffId" | "from" | "to" | "toDept">[]): Plan {
   return {
-    moves: swaps.map((s) => ({ staffId: s.staffId, to: s.to })),
+    moves: swaps.map((s) => ({ staffId: s.staffId, to: s.to, toDept: s.toDept })),
     joins: swaps.map((s) => ({ shift: s.from, staffId: s.staffId })),
   };
 }
@@ -69,7 +73,7 @@ export function staffOn({ staff, roster }: Workplace, shift: ShiftId, date: IsoD
   if (!date.startsWith(roster.month)) return [];
   const day = Number(date.slice(8)) - 1;
   return staff.filter((p) => {
-    if (dept !== undefined && p.dept !== dept) return false;
+    if (dept !== undefined && placeOn(p, date).dept !== dept) return false;
     if (p.lastDay && date > p.lastDay) return false;
     const cell = roster.cells[p.id]?.[day];
     return cell !== undefined && "shift" in cell && cell.shift === shift;

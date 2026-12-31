@@ -9,8 +9,9 @@ import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
 import { formatDay } from "@/domain/dates";
 import { deptName } from "@/domain/department";
+import { plannedMove } from "@/domain/transfer";
 import { shiftName, shiftsWithHours } from "@/domain/shift-name";
-import { listStaff, pageOf, STAFF_PAGE, STAFF_SORTS, STAFF_STATES, staffState, workingStaff, type StaffQuery, type StaffSort } from "@/domain/staff";
+import { listStaff, pageOf, STAFF_PAGE, STAFF_SORTS, STAFF_STATES, staffState, wishText, workingStaff, type StaffQuery, type StaffSort } from "@/domain/staff";
 import { downloadSheet } from "@/state/download";
 import { useWorkplace } from "@/state/store";
 
@@ -37,8 +38,8 @@ export function StaffView() {
   const filtered = query.text.trim() || query.dept || query.shift;
   const columns = "lg:grid-cols-[88px_minmax(96px,1fr)_72px_72px_140px_120px_minmax(170px,1.4fr)_20px]";
 
-  const download = () => downloadSheet(`직원-${w.today}`, ["이름", "상태", "부서", "시간대", "주말", "연락처", "입사일", "옮기고 싶은 시간대", "마지막 근무일", "퇴사 이유"], list.map((p) => [
-    p.name, staffState(p, w.today), deptName(w.departments, p.dept), shiftName(w.shifts, p.shift), p.weekend, p.phone ?? "", p.joinedOn ?? "", p.wish ? shiftName(w.shifts, p.wish.shift) : "", p.lastDay ?? "", p.leftReason ?? "",
+  const download = () => downloadSheet(`직원-${w.today}`, ["이름", "상태", "부서", "시간대", "주말", "연락처", "입사일", "희망 자리", "마지막 근무일", "퇴사 이유"], list.map((p) => [
+    p.name, staffState(p, w.today), deptName(w.departments, p.dept), shiftName(w.shifts, p.shift), p.weekend, p.phone ?? "", p.joinedOn ?? "", p.wish ? wishText(w, p) : "", p.lastDay ?? "", p.leftReason ?? "",
   ]));
   return (
     <>
@@ -72,7 +73,7 @@ export function StaffView() {
         <ul>
           {items.map((p) => {
             const state = staffState(p, w.today);
-            const note = state !== "재직" ? `${formatDay(p.lastDay!)}${state === "퇴사" ? ` 퇴사${p.leftReason ? `, ${p.leftReason}` : ""}` : "까지 근무"}` : p.wish ? `${shiftName(w.shifts, p.wish.shift)} 희망` : "";
+            const note = state !== "재직" ? `${formatDay(p.lastDay!)}${state === "퇴사" ? ` 퇴사${p.leftReason ? `, ${p.leftReason}` : ""}` : "까지 근무"}` : plannedMove(p) ? `${formatDay(plannedMove(p)!.on)} ${plannedMove(p)!.toName}로 이동` : p.wish ? `${wishText(w, p)} 희망` : "";
             return (
               <li key={p.id}>
                 <Link href={`/staff/${p.id}`} className={`grid min-h-16 grid-cols-[minmax(0,1fr)_20px] items-center gap-x-4 border-b border-line py-2.5 row-hover ${columns} ${state === "퇴사" ? "text-sub" : ""}`}>

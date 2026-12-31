@@ -10,12 +10,13 @@ import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
 import { StaffForm } from "@/components/staff-form";
 import { inputLook } from "@/components/text-field";
+import { TransferPanel } from "@/components/transfer-panel";
 import { daysBetween, formatDay } from "@/domain/dates";
 import { deptName, placeName } from "@/domain/department";
 import { stepsOf, TALK_STEPS } from "@/domain/onboarding";
 import { openPlaces } from "@/domain/seats";
-import { shiftName, shiftsWithHours } from "@/domain/shift-name";
-import { staffState } from "@/domain/staff";
+import { shiftsWithHours } from "@/domain/shift-name";
+import { staffState, wishText } from "@/domain/staff";
 import type { Staff } from "@/domain/types";
 import { cancelLeaving, editStaff, setLeaving } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
@@ -54,7 +55,7 @@ export function StaffPersonView({ id }: { id: string }) {
               { label: "주말 근무", value: p.weekend },
               { label: "연락처", value: p.phone ? <a href={`tel:${p.phone}`} className="underline">{p.phone}</a> : "없음" },
               { label: "입사일", value: p.joinedOn ? fullDay(p.joinedOn) : "모름" },
-              ...(state === "재직" ? [{ label: "희망 시간대", value: p.wish ? `${shiftName(w.shifts, p.wish.shift)}, ${formatDay(p.wish.saidOn)}에 말함` : "없음" }] : []),
+              ...(state === "재직" ? [{ label: "희망 자리", value: p.wish ? `${wishText(w, p)}, ${formatDay(p.wish.saidOn)}에 말함` : "없음" }] : []),
             ]} />
           )}
           {mode === "고치기" && hire && <p className="text-note text-sub">입사일은 <Link href={`/joining?who=${hire.id}`} className="text-ink underline">입사와 30일</Link>의 발령일에서 고칩니다.</p>}
@@ -66,6 +67,7 @@ export function StaffPersonView({ id }: { id: string }) {
               <WeekStrip w={w} person={p} />
             </section>
           )}
+          <TransferPanel p={p} canMove={state === "재직"} />
           {hire && (
             <section>
               <div className="flex items-center justify-between gap-3">

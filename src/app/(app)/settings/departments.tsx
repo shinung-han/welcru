@@ -84,7 +84,7 @@ function Remove({ d, onClose }: { d: Department; onClose: () => void }) {
   const target = others.find((x) => x.id === to);
   return (
     <div className="slide-in mt-3 flex flex-col gap-3 rounded-panel bg-fill p-6">
-      <p>{uses.any ? `${d.name}에 직원 ${uses.staff}명, 지원자와 입사 예정 ${uses.others}명, 평일 정원 ${uses.need}명이 있습니다. 지우기 전에 옮길 부서를 골라 주세요. 정원도 함께 옮깁니다.` : `${d.name}에는 사람과 정원이 없어 바로 지울 수 있습니다.`}</p>
+      <p>{uses.any ? `${d.name}에 직원 ${uses.staff}명, 지원자와 입사, 이동 예정이나 희망 ${uses.others}명, 평일 정원 ${uses.need}명이 있습니다. 지우기 전에 옮길 부서를 골라 주세요. 정원도 함께 옮깁니다.` : `${d.name}에는 사람과 정원이 없어 바로 지울 수 있습니다.`}</p>
       <div className="flex flex-wrap gap-2">
         {uses.any && (
           <select aria-label="옮길 부서" value={to} onChange={(e) => setTo(e.target.value)} className={inputLook}>

@@ -22,7 +22,11 @@ function repairDepts(w: Workplace): Workplace {
   return {
     ...w,
     shifts: w.shifts.map((s) => (s.needs && Object.keys(s.needs).length === ids.size && Object.keys(s.needs).every((d) => ids.has(d)) ? s : fitNeeds(s, w.departments))),
-    staff: w.staff.map((p) => (ids.has(p.dept) ? p : { ...p, dept: first })),
+    staff: w.staff.map((p) => {
+      if (!lost(p.dept) && !lost(p.wish?.dept) && !p.transfers?.some((t) => !t.done && lost(t.to.dept))) return p;
+      return { ...p, dept: lost(p.dept) ? first : p.dept, wish: lost(p.wish?.dept) ? undefined : p.wish, transfers: p.transfers?.filter((t) => t.done || !lost(t.to.dept)) };
+    }),
+    swaps: w.swaps.filter((c) => c.status === "완료" || !lost(c.toDept)),
     hires: w.hires.map((h) => (ids.has(h.dept) ? h : { ...h, dept: first })),
     postings: w.postings.map((p) => (p.seats.some((s) => lost(s.dept)) ? { ...p, seats: p.seats.map((s) => (lost(s.dept) ? { ...s, dept: undefined } : s)) } : p)),
     applicants: w.applicants.map((a) => (lost(a.dept) || lost(a.request?.dept)

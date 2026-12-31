@@ -1,4 +1,5 @@
 import { workingStaff } from "./staff";
+import { plannedMove } from "./transfer";
 import { daysInMonth, isWeekend } from "./dates";
 import type { RosterCell, Shift, ShiftId, Staff, Workplace } from "./types";
 
@@ -64,7 +65,8 @@ export function parseRosterRows(rows: unknown[][], w: Workplace): ReadRoster | {
     if (!known) added.push(name);
     const dept = w.departments.find((d) => d.name === text(row[deptAt]))?.id ?? known?.dept ?? w.departments[0].id;
     const person: Staff = known
-      ? { ...known, dept, shift, wish: known.wish?.shift === shift ? undefined : known.wish }
+      // 옮길 날이 정해진 사람은 그날까지 지금 자리를 지킨다.
+      ? plannedMove(known) ? known : { ...known, dept, shift, wish: known.wish?.shift === shift && (known.wish.dept ?? dept) === dept ? undefined : known.wish }
       : { id: newId(name), name, dept, shift, weekend: worksWeekend(month, w.roster.month) };
     staff.push(person);
     cells[person.id] = month;

@@ -9,7 +9,7 @@ import { RollText } from "@/components/roll";
 import { SendBox } from "@/components/send-box";
 import { formatHours } from "@/domain/dates";
 import { deptName, placeName } from "@/domain/department";
-import { activeSwapOf, matchApplicant, pendingSwaps, type Swap } from "@/domain/matching";
+import { activeSwapOf, matchApplicant, pendingSwaps, swapDraft, type Swap } from "@/domain/matching";
 import { explainNoSeat } from "@/domain/next-step";
 import { countSeats, openPlaces, planOf, totalGap } from "@/domain/seats";
 import { shiftName, shiftsWithHours } from "@/domain/shift-name";
@@ -56,20 +56,21 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
   const [i, setI] = useState(0);
   const [sentTo, setSentTo] = useState(false);
   const name = (id: string) => shiftName(w.shifts, id);
+  const goal = (s: Swap) => (s.toDept ? placeName(w, s.toDept, s.to) : name(s.to));
   const from = name(swaps[0].from);
   const others = pendingSwaps(w).filter((c) => c.applicantId !== a.id);
   const open = openPlaces(w, planOf(others)).filter((p) => !a.dept || p.dept.id === a.dept);
   const gapAfter = (s: Swap) =>
-    countSeats(w, planOf([...others, { staffId: s.staff.id, from: s.from, to: s.to }]), s.staff.dept).find((x) => x.shift.id === s.to)!;
+    countSeats(w, planOf([...others, { staffId: s.staff.id, from: s.from, to: s.to, toDept: s.toDept }]), s.toDept ?? s.staff.dept).find((x) => x.shift.id === s.to)!;
   const hours = (id: string) => formatHours(w.shifts.find((s) => s.id === id)!);
 
   const choices: Choice[] = [
     ...swaps.map((s): Choice => ({
-      title: `${s.staff.name} 님에게 ${name(s.to)}로 옮길지 물어보기`,
-      result: `${Number(s.staff.wish!.saidOn.slice(5, 7))}월에 희망을 말했습니다. 함께 배치하면 ${name(s.to)} 빈자리는 ${gapAfter(s).gap}명이 되고, ${name(s.from)} 인원은 그대로입니다.`,
+      title: `${s.staff.name} 님에게 ${goal(s)}로 옮길지 물어보기`,
+      result: `${Number(s.staff.wish!.saidOn.slice(5, 7))}월에 희망을 말했습니다. 함께 배치하면 ${goal(s)} 빈자리는 ${gapAfter(s).gap}명이 되고, ${name(s.from)} 인원은 그대로입니다.`,
       to: s.staff.name,
-      message: `${s.staff.name} 님, 전에 ${name(s.to)} 근무(${hours(s.to)})를 희망한다고 말씀해 주셨는데 지금도 같은 생각이신가요? 아직 확정된 것은 아니며, 답을 주시면 자세히 상의드리겠습니다. 답장이나 전화로 편하게 알려 주세요.`,
-      run: () => updateWorkplace(askToMove({ applicantId: a.id, staffId: s.staff.id, from: s.from, to: s.to }), { kind: "배치", text: `${s.staff.name} 님에게 ${name(s.to)}로 옮길지 물어봄` }),
+      message: `${s.staff.name} 님, 전에 ${goal(s)} 근무(${hours(s.to)})를 희망한다고 말씀해 주셨는데 지금도 같은 생각이신가요? 아직 확정된 것은 아니며, 답을 주시면 자세히 상의드리겠습니다. 답장이나 전화로 편하게 알려 주세요.`,
+      run: () => updateWorkplace(askToMove({ applicantId: a.id, ...swapDraft(s) }), { kind: "배치", text: `${s.staff.name} 님에게 ${goal(s)}로 옮길지 물어봄` }),
     })),
     {
       title: `${a.name} 님에게 다른 시간대를 물어보기`,
@@ -97,16 +98,16 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
   ];
   const cur = choices[i];
   const first = swaps[0];
-  const target = countSeats(w, planOf(others), first.staff.dept).find((s) => s.shift.id === first.to)!;
+  const target = countSeats(w, planOf(others), first.toDept ?? first.staff.dept).find((s) => s.shift.id === first.to)!;
   const dept = deptName(w.departments, first.staff.dept);
 
   return (
     <>
       <PageTitle back={back} title={`${a.name} 님은 ${shiftsWithHours(w.shifts, a.answers!.shifts)} 근무만 가능한데, 지금 ${from}에는 빈자리가 없습니다`}>
         <p className="pt-2">
-          {dept} {from}에서 일하는 {first.staff.name} 님이 {name(first.to)}({hours(first.to)})로 옮기고 싶다고 했습니다. {dept} {name(first.to)}는 {target.gap}명이 부족해서,{" "}
+          {dept} {from}에서 일하는 {first.staff.name} 님이 {goal(first)}({hours(first.to)})로 옮기고 싶다고 했습니다. {placeName(w, first.toDept ?? first.staff.dept, first.to)}는 {target.gap}명이 부족해서,{" "}
           {first.staff.name} 님이 옮기면 {a.name} 님이 {from}에 들어갈 수 있습니다.
-          <span className="block text-label">자리는 같은 부서 안에서만 맞춥니다.</span>
+          <span className="block text-label">{first.toDept ? "본인이 다른 부서를 희망한다고 말해 부서를 넘어 찾았습니다." : "부서를 넘는 이동은 본인이 희망한 경우에만 찾습니다."}</span>
         </p>
       </PageTitle>
       <fieldset>
@@ -137,7 +138,7 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
 
 function Progress({ a, c, w }: { a: Applicant; c: SwapCase; w: Workplace }) {
   const staff = w.staff.find((p) => p.id === c.staffId)?.name ?? "근무자";
-  const [from, to] = [shiftName(w.shifts, c.from), shiftName(w.shifts, c.to)];
+  const [from, to] = c.toDept ? [placeName(w, c.fromDept, c.from), placeName(w, c.toDept, c.to)] : [shiftName(w.shifts, c.from), shiftName(w.shifts, c.to)];
   const [title, text] = {
     "묻는 중": [`${staff} 님의 답을 기다리고 있습니다`, `${to}로 옮길지 물어봤습니다. 답을 들으면 아래에서 골라 주세요. 동의해도 관리자가 승인하기 전에는 아무것도 바뀌지 않습니다.`],
     동의: [`${staff} 님이 ${to}로 옮기는 데 동의했습니다`, `승인하면 ${a.name} 님이 합격할 때 ${staff} 님은 ${to}로, ${a.name} 님은 ${from}로 함께 배치합니다.`],

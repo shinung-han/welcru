@@ -18,6 +18,7 @@ import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import { buildTimeline } from "@/domain/timeline";
 import type { SwapCase, Workplace } from "@/domain/types";
 import { PEOPLE_STATUSES, statusOf, tasksOf } from "@/domain/today";
+import { plannedMove } from "@/domain/transfer";
 import { Roll } from "@/components/roll";
 import { useDemo } from "@/state/store";
 
@@ -30,7 +31,7 @@ function nextSwap(w: Workplace) {
   if (open) {
     const applicant = w.applicants.find((a) => a.id === open.applicantId);
     const staff = w.staff.find((p) => p.id === open.staffId);
-    if (applicant && !applicant.outcome && staff) return { applicant, staff, from: open.from, to: open.to, status: open.status };
+    if (applicant && !applicant.outcome && staff) return { applicant, staff, from: open.from, to: open.to, toDept: open.toDept, status: open.status };
   }
   for (const applicant of w.applicants) {
     if (activeSwapOf(applicant.id, w) || applicant.waiting || applicant.outcome) continue;
@@ -47,7 +48,7 @@ export function BoardView() {
   const dept = w.departments.some((d) => d.id === picked) ? picked : undefined;
   const swap = nextSwap(w);
   const showAfter = after && swap !== null;
-  const plan = swap ? planOf([{ staffId: swap.staff.id, from: swap.from, to: swap.to }]) : {};
+  const plan = swap ? planOf([{ staffId: swap.staff.id, from: swap.from, to: swap.to, toDept: swap.toDept }]) : {};
   const seats = countSeats(w, showAfter ? plan : {}, dept);
   const byDept = w.departments.map((d) => ({ d, seats: countSeats(w, showAfter ? plan : {}, d.id) }));
   const gap = totalGap(seats);
@@ -56,6 +57,8 @@ export function BoardView() {
   const need = dept ? seats.reduce((n, s) => n + s.need, 0) : total;
   const filled = seats.reduce((n, s) => n + s.filled, 0);
   const leaving = w.staff.filter((p) => staffState(p, w.today) === "퇴사 예정" && (!dept || p.dept === dept)).length;
+  const going = w.staff.filter((p) => { const t = plannedMove(p); return t && !p.lastDay && (!dept || p.dept === dept || t.to.dept === dept); }).length;
+  const goal = swap ? placeName(w, swap.toDept ?? swap.staff.dept, swap.to) : "";
   const nameOf = (id: string) => shiftName(w.shifts, id);
   const matches = w.applicants.map((a) => statusOf(a, w));
   const coming = w.hires.filter((h) => !h.staffId && (!dept || h.dept === dept)).length;
@@ -65,9 +68,11 @@ export function BoardView() {
     ? `옮기면 빈자리가 ${totalGap(countSeats(w, {}, dept))}명에서 ${gap}명으로 줄어듭니다`
     : gap ? `지금 ${dept ? `${deptName(w.departments, dept)} ` : ""}빈자리는 ${gap}명입니다` : `지금${dept ? ` ${deptName(w.departments, dept)}에` : ""}는 빈자리가 없습니다`.replace("지금는", "지금은");
   const tag = (id: string) => {
-    if (!swap || (dept && dept !== swap.staff.dept)) return null;
-    if (showAfter) return id === swap.to ? `${swap.staff.name} 이동` : id === swap.from ? `${swap.applicant.name} 입사` : null;
-    return id === swap.from ? `${swap.staff.name}, ${nameOf(swap.to)} 희망` : null;
+    if (!swap) return null;
+    const leaves = id === swap.from && (!dept || dept === swap.staff.dept);
+    const arrives = id === swap.to && (!dept || dept === (swap.toDept ?? swap.staff.dept));
+    if (showAfter) return [arrives && `${swap.staff.name} 이동`, leaves && `${swap.applicant.name} 입사`].filter(Boolean).join(", ") || null;
+    return leaves ? `${swap.staff.name}, ${swap.toDept ? goal : nameOf(swap.to)} 희망` : null;
   };
 
   return (
@@ -75,18 +80,18 @@ export function BoardView() {
       <PageTitle
         title={title}
         actions={swap && (
-          <Button tone="secondary" icon={showAfter ? Undo2 : Eye} onClick={() => { setAfter(!showAfter); if (dept !== swap.staff.dept) setPicked(""); }}>
+          <Button tone="secondary" icon={showAfter ? Undo2 : Eye} onClick={() => { setAfter(!showAfter); if (dept !== swap.staff.dept || swap.toDept) setPicked(""); }}>
             {showAfter ? "미리보기 끝내기" : `${swap.staff.name} 님을 옮기면? 미리보기`}
           </Button>
         )}
       >
         {showAfter ? (
           <p>
-            {deptName(w.departments, swap.staff.dept)} {shiftsWithHours(w.shifts, [swap.from])}에서 일하는 {swap.staff.name} 님이 {shiftsWithHours(w.shifts, [swap.to])}로 옮기고, 비는 자리에 지원자 {swap.applicant.name} 님이 들어온 모습입니다.{" "}
+            {deptName(w.departments, swap.staff.dept)} {shiftsWithHours(w.shifts, [swap.from])}에서 일하는 {swap.staff.name} 님이 {swap.toDept && `${deptName(w.departments, swap.toDept)} `}{shiftsWithHours(w.shifts, [swap.to])}로 옮기고, 비는 자리에 지원자 {swap.applicant.name} 님이 들어온 모습입니다.{" "}
             <strong className="font-semibold text-ink">미리보기일 뿐, 실제 배치는 바뀌지 않았습니다.</strong>
           </p>
         ) : <><p>
-          정원 {need}명 중 {filled}명이 채워집니다. 퇴사 예정 {leaving}명과 입사 예정 {coming}명을 반영한 평일 기준입니다.</p><p>
+          정원 {need}명 중 {filled}명이 채워집니다. 퇴사 예정 {leaving}명, 입사 예정 {coming}명{going > 0 && `, 부서 이동 예정 ${going}명`}을 반영한 평일 기준입니다.</p><p>
           <Link href="/roster" className="mr-2 inline-block py-1 text-ink underline">근무표 보기</Link>{" "}
           <FindStaff className="mr-2 inline-block py-1 text-ink underline">근무자 찾기</FindStaff>{" "}
           <Link href="/postings" className="inline-block py-1 text-ink underline">공고 보기</Link>
@@ -122,8 +127,8 @@ export function BoardView() {
           {seats.map(({ shift, need: quota, filled: have, gap: empty }, i) => {
             const person = tag(shift.id);
             // 전체를 볼 때는 어느 부서의 빈자리인지 글로 적고, 글이 들어갈 만큼 동그라미를 줄인다.
-            const split = dept ? "" : byDept.flatMap((x) => { const g = x.seats[i].gap; return g ? [`${x.d.name} ${g}`] : []; }).join(", ");
-            const dots = Math.min(empty, dept ? 5 : 3);
+            const split = dept || person ? "" : byDept.flatMap((x) => { const g = x.seats[i].gap; return g ? [`${x.d.name} ${g}`] : []; }).join(", ");
+            const dots = Math.min(empty, person ? 2 : dept ? 5 : 3);
             return (
               <li key={shift.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 border-t border-line py-3 md:h-20 md:grid-cols-[56px_minmax(0,1fr)_132px] md:py-0">
                 <strong className="truncate text-[24px] font-bold" title={shift.name}>{shift.name}</strong>
@@ -175,7 +180,7 @@ export function BoardView() {
       </section>
 
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
-        {swap ? <SwapCard swap={swap} nameOf={(id) => placeName(w, swap.staff.dept, id)} /> : (
+        {swap ? <SwapCard swap={swap} from={placeName(w, swap.staff.dept, swap.from)} to={goal} /> : (
           <section className="rounded-panel bg-fill p-7">
             <h2 className="text-title font-bold">지금 결정할 자리 조정이 없습니다</h2>
           </section>
@@ -197,16 +202,16 @@ export function BoardView() {
   );
 }
 
-function SwapCard({ swap, nameOf }: { swap: NonNullable<ReturnType<typeof nextSwap>>; nameOf: (id: string) => string }) {
-  const { applicant, staff, from, to, status } = swap;
+function SwapCard({ swap, from, to }: { swap: NonNullable<ReturnType<typeof nextSwap>>; from: string; to: string }) {
+  const { applicant, staff, status } = swap;
   const [title, text, action] =
     status === "동의"
-      ? [`${staff.name} 님이 ${nameOf(to)}로 옮기는 데 동의했습니다`, `승인하면 ${applicant.name} 님을 ${nameOf(from)}에 맞출 수 있습니다.`, "승인하러 가기"]
+      ? [`${staff.name} 님이 ${to}로 옮기는 데 동의했습니다`, `승인하면 ${applicant.name} 님을 ${from}에 맞출 수 있습니다.`, "승인하러 가기"]
       : status === "상담 원함"
         ? [`${staff.name} 님이 먼저 이야기하고 싶어 합니다`, "통화한 뒤 다시 물어보거나 다른 방법을 고를 수 있습니다.", "내용 보기"]
         : status === "묻는 중"
-          ? [`${staff.name} 님의 답을 기다리고 있습니다`, `동의하면 ${applicant.name} 님이 ${nameOf(from)}에 들어갈 수 있습니다.`, "진행 상황 보기"]
-          : [`${staff.name} 님이 ${nameOf(to)}로 옮기면 ${applicant.name} 님이 ${nameOf(from)}에 들어갈 수 있습니다`, `${staff.name} 님의 동의와 관리자 승인이 있어야 시작합니다.`, "내용 보고 결정하기"];
+          ? [`${staff.name} 님의 답을 기다리고 있습니다`, `동의하면 ${applicant.name} 님이 ${from}에 들어갈 수 있습니다.`, "진행 상황 보기"]
+          : [`${staff.name} 님이 ${to}로 옮기면 ${applicant.name} 님이 ${from}에 들어갈 수 있습니다`, `${staff.name} 님의 동의와 관리자 승인이 있어야 시작합니다.`, "내용 보고 결정하기"];
   return (
     <section className="flex flex-col justify-between gap-4 rounded-panel bg-ink p-7 text-white">
       <div className="flex flex-col gap-2">

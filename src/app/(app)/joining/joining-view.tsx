@@ -210,8 +210,9 @@ const PLANS = ["계속", "옮기고 싶음", "그만두고 싶음"] as const;
 function Talk({ h, w, step }: { h: Hire; w: Workplace; step: OnboardingStep }) {
   const [plan, setPlan] = useState<(typeof PLANS)[number] | "">("");
   const [wish, setWish] = useState("");
+  const [wishDept, setWishDept] = useState("");
   const [note, setNote] = useState("");
-  const ready = plan && (plan !== "옮기고 싶음" || wish);
+  const ready = plan && (plan !== "옮기고 싶음" || wish || wishDept);
   return (
     <section className="flex flex-col gap-3 rounded-panel bg-fill p-6">
       <h2 className="text-section font-bold">{step}에 물어볼 것</h2>
@@ -220,14 +221,20 @@ function Talk({ h, w, step }: { h: Hire; w: Workplace; step: OnboardingStep }) {
         {PLANS.map((p) => <button key={p} type="button" aria-pressed={plan === p} onClick={() => setPlan(p)} className={`press min-h-11 rounded-pill px-4 text-label font-semibold ${plan === p ? "bg-ink text-white" : "bg-white"}`}>{p}</button>)}
       </div>
       {plan === "옮기고 싶음" && (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <select aria-label="옮기고 싶은 부서" value={wishDept} onChange={(e) => setWishDept(e.target.value)} className={inputLook}>
+          <option value="">지금 부서 그대로</option>
+          {w.departments.filter((d) => d.id !== h.dept).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
         <select aria-label="옮기고 싶은 시간대" value={wish} onChange={(e) => setWish(e.target.value)} className={inputLook}>
-          <option value="">어느 시간대인가요?</option>
+          <option value="">{wishDept ? "지금 시간대 그대로" : "어느 시간대인가요?"}</option>
           {w.shifts.filter((s) => s.id !== h.shift).map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}
         </select>
+        </div>
       )}
       <input aria-label="들은 말" placeholder="들은 말을 적어 주세요" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} className={inputLook} />
-      <div><Button disabled={!ready || !note.trim()} onClick={() => plan && updateWorkplace(saveTalk(h.id, { step, plan, note: note.trim() }, wish || undefined), { kind: "입사", text: `${h.name} 님과 ${step} 이야기를 나눔` })}>이야기 기록하기</Button></div>
-      <p className="text-note text-sub">시간대를 옮기고 싶다는 답은 배치판에 희망으로 기록됩니다.</p>
+      <div><Button disabled={!ready || !note.trim()} onClick={() => plan && updateWorkplace(saveTalk(h.id, { step, plan, note: note.trim() }, wish || wishDept ? { shift: wish || h.shift, ...(wishDept ? { dept: wishDept } : {}) } : undefined), { kind: "입사", text: `${h.name} 님과 ${step} 이야기를 나눔` })}>이야기 기록하기</Button></div>
+      <p className="text-note text-sub">부서나 시간대를 옮기고 싶다는 답은 배치판에 희망으로 기록됩니다.</p>
     </section>
   );
 }

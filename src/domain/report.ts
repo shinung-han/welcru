@@ -57,8 +57,12 @@ export function draftReport(w: Workplace) {
   const moved = w.swaps.filter((c) => c.status === "완료").flatMap((c) => {
     const joined = started.some((h) => h.applicantId === c.applicantId);
     const staff = w.staff.find((p) => p.id === c.staffId);
-    return joined && staff ? [`${staff.name} 님은 본인 희망과 관리자 승인에 따라 ${name(c.from)}에서 ${name(c.to)}로 옮겼습니다.`] : [];
+    return joined && staff ? [`${staff.name} 님은 본인 희망과 관리자 승인에 따라 ${c.fromDept ? placeName(w, c.fromDept, c.from) : name(c.from)}에서 ${c.toDept ? placeName(w, c.toDept, c.to) : name(c.to)}로 옮겼습니다.`] : [];
   });
+  const transfers = w.staff.flatMap((p) => (p.transfers ?? []).map((t) => ({ p, t })));
+  // 자리 맞추기로 옮긴 사람은 위에서 이미 적었다. 이동 사유는 보고서에 넣지 않는다.
+  const crossed = transfers.filter(({ t }) => t.done && during(t.on) && !t.id.startsWith("transfer-swap"))
+    .map(({ p, t }) => `${p.name} 님이 ${t.fromName}에서 ${t.toName}로 부서를 옮겼습니다.`);
   const met = interviewsOf(w).filter(({ i }) => during(i.on) && i.attended !== undefined);
   const decided = w.applicants.filter((a) => a.outcome?.result === "합격" && during(a.outcome.on));
   const gaveUp = w.applicants.filter((a) => a.outcome?.result === "입사 포기" && during(a.outcome.on));
@@ -67,6 +71,7 @@ export function draftReport(w: Workplace) {
     started.length ? `${started.map((h) => `${h.name} 님이 ${placeName(w, h.dept, h.shift)}에`).join(", ")} 발령받아 일을 시작했습니다.` : "",
     training.length ? `${training.map((h) => `${h.name} 님`).join(", ")}이 교육을 시작했습니다.` : "",
     ...moved,
+    ...crossed,
     met.length ? `면접 ${met.length}건 중 ${met.filter(({ i }) => i.attended).length}명이 참석했습니다.` : "",
     decided.length ? `${decided.map((a) => `${a.name} 님`).join(", ")}의 합격이 정해졌습니다.` : "",
     gaveUp.length ? `${gaveUp.map((a) => `${a.name} 님`).join(", ")}은 합격 후 입사하지 않기로 했습니다.` : "",
@@ -85,6 +90,7 @@ export function draftReport(w: Workplace) {
     ...papers.map((h) => `${h.name} 님의 ${missingPapers(h).join(", ")}을 받은 뒤 고객사 등록과 사원증 발급`),
     plan("교육 시작", (h) => trainingOf(h)?.from),
     plan("발령", (h) => h.startsOn),
+    ...transfers.filter(({ p, t }) => !t.done && !p.lastDay && soon(t.on)).map(({ p, t }) => `${p.name} 님(${formatDay(t.on)})의 ${t.toName} 이동`),
     open.length ? `면접을 본 ${open.length}명의 결정` : "",
   ].filter(Boolean);
   const gap = totalGap(countSeats(w));

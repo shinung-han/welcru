@@ -1,3 +1,4 @@
+import { placeName } from "./department";
 import { shiftName } from "./shift-name";
 import type { IsoDate, Staff, Workplace } from "./types";
 
@@ -40,4 +41,4 @@ export function pageOf<T>(list: T[], page: number, size = STAFF_PAGE) {
   return { items: list.slice((now - 1) * size, now * size), page: now, pages };
 }
 
-export const wishText = (w: Workplace, p: Staff) => (p.wish ? shiftName(w.shifts, p.wish.shift) : "없음");
+export const wishText = (w: Workplace, p: Staff) => (!p.wish ? "없음" : p.wish.dept ? placeName(w, p.wish.dept, p.wish.shift) : shiftName(w.shifts, p.wish.shift));

@@ -9,7 +9,8 @@ import { formatDay, weekdayOf } from "@/domain/dates";
 import { findStaff, weekOf } from "@/domain/find-staff";
 import { shiftName } from "@/domain/shift-name";
 import { placeName } from "@/domain/department";
-import { workingStaff } from "@/domain/staff";
+import { wishText, workingStaff } from "@/domain/staff";
+import { plannedMove } from "@/domain/transfer";
 import type { Staff, Workplace } from "@/domain/types";
 import { useWorkplace } from "@/state/store";
 import { inputLook } from "./text-field";
@@ -77,7 +78,8 @@ function Finder({ onClose }: { onClose: () => void }) {
 function PersonWeek({ w, person, onGo }: { w: Workplace; person: Staff; onGo: () => void }) {
   const facts = [
     person.weekend === "없음" ? "주말에는 일하지 않습니다." : `주말 근무는 ${person.weekend}입니다.`,
-    person.wish && `${shiftName(w.shifts, person.wish.shift)}로 옮기고 싶어 합니다.`,
+    person.wish && !plannedMove(person) && `${wishText(w, person)}로 옮기고 싶어 합니다.`,
+    plannedMove(person) && `${formatDay(plannedMove(person)!.on)}에 ${plannedMove(person)!.toName}로 옮깁니다.`,
     person.lastDay && `${formatDay(person.lastDay)}까지 일하고 퇴사합니다.`,
   ].filter(Boolean);
   return (

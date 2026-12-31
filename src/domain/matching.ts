@@ -1,4 +1,5 @@
 import { confirmedSwaps, openPlaces, planOf } from "./seats";
+import { plannedMove, wishPlace } from "./transfer";
 import type { Applicant, DeptId, ShiftId, Staff, SwapCase, Workplace } from "./types";
 
 export type Match =
@@ -16,8 +17,11 @@ export const MATCH_STATUSES = [
   "결과 정해짐",
 ] as const satisfies Match["status"][];
 
-/** 근무자가 같은 부서 안에서 from에서 to로 옮기고, 비게 된 from에 지원자가 들어간다. */
-export type Swap = { staff: Staff; from: ShiftId; to: ShiftId };
+/** 근무자가 from에서 to로 옮기고, 비게 된 from에 지원자가 들어간다. 본인이 다른 부서를 희망한 경우에만 toDept가 있다. */
+export type Swap = { staff: Staff; from: ShiftId; to: ShiftId; toDept?: DeptId };
+
+/** 자리 조정으로 저장할 값 */
+export const swapDraft = (s: Swap) => ({ staffId: s.staff.id, from: s.from, to: s.to, ...(s.toDept ? { fromDept: s.staff.dept, toDept: s.toDept } : {}) });
 
 export const isActive = (c: SwapCase) => c.status !== "거절" && c.status !== "완료";
 
@@ -59,20 +63,22 @@ export function matchApplicant(applicant: Applicant, workplace: Workplace): Matc
 }
 
 /**
+ * 희망을 말한 사람만 찾는다. 희망하지 않은 사람을 옮기자고 하지 않는다.
  * 희망을 먼저 말한 근무자부터 보여 준다. 누구를 옮길지는 관리자가 정한다.
  * 다른 지원자의 자리 조정에 들어간 근무자는 뺀다.
  */
 function findSwaps(wanted: ShiftId[], depts: DeptId[], w: Workplace, open: Set<string>, others: SwapCase[]): Swap[] {
   const busy = new Set(others.map((c) => c.staffId));
   return w.staff
-    .flatMap((staff) =>
-      staff.wish && !staff.lastDay && !busy.has(staff.id) &&
-      wanted.includes(staff.shift) && depts.includes(staff.dept) && open.has(`${staff.dept} ${staff.wish.shift}`)
-        ? [{ staff, from: staff.shift, to: staff.wish.shift, saidOn: staff.wish.saidOn }]
-        : [],
-    )
+    .flatMap((staff) => {
+      const goal = wishPlace(staff);
+      return goal && !staff.lastDay && !plannedMove(staff) && !busy.has(staff.id) &&
+        wanted.includes(staff.shift) && depts.includes(staff.dept) && open.has(`${goal.dept} ${goal.shift}`)
+        ? [{ staff, from: staff.shift, to: goal.shift, ...(goal.dept === staff.dept ? {} : { toDept: goal.dept }), saidOn: staff.wish!.saidOn }]
+        : [];
+    })
     .sort((a, b) => a.saidOn.localeCompare(b.saidOn))
-    .map(({ staff, from, to }) => ({ staff, from, to }));
+    .map(({ staff, from, to, toDept }) => ({ staff, from, to, ...(toDept ? { toDept } : {}) }));
 }
 
 /** 빈자리가 있는 "부서 시간대" */

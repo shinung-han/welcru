@@ -87,7 +87,7 @@ export function SettingsView({ start }: { start: Tab }) {
                 </span>
                 {rest !== 0 && <button type="button" onClick={() => edit({ capacity: split })} className="min-h-11 underline">총원을 {split}명으로 맞추기</button>}
               </div>
-              <ShiftTable shifts={draft.shifts} departments={w.departments} used={[...w.staff.flatMap((p) => [p.shift, p.wish?.shift ?? ""]), ...w.hires.map((h) => h.shift)]} onChange={(shifts) => edit({ shifts })} />
+              <ShiftTable shifts={draft.shifts} departments={w.departments} used={[...w.staff.flatMap((p) => [p.shift, p.wish?.shift ?? "", ...(p.transfers ?? []).filter((t) => !t.done).map((t) => t.to.shift)]), ...w.hires.map((h) => h.shift)]} onChange={(shifts) => edit({ shifts })} />
               <QuotaTable shifts={draft.shifts} departments={w.departments} onChange={(shifts) => edit({ shifts })} />
             </>
             : tab === "부서" ? <Departments locked={edits !== null} onGo={() => setTab("시간대와 정원")} />

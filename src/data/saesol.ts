@@ -1,10 +1,11 @@
 import { addDays, addMonths, daysBetween, daysInMonth, isWeekend, weekdayOf } from "@/domain/dates";
+import { deptName } from "@/domain/department";
 import { nextWorkday } from "@/domain/interview";
 import { writeMessage } from "@/domain/messages";
 import { KEEP_MONTHS } from "@/domain/privacy";
 import {
-  REVIEW_ITEMS, type Answers, type Applicant, type Department, type DeptId, type Hire, type LogEntry, type Message, type Need, type PastRecord, type Posting, type Review,
-  type Roster, type RosterCell, type Shift, type Staff, type Workplace,
+  REVIEW_ITEMS, type Answers, type Applicant, type Department, type DeptId, type Hire, type LogEntry, type Message, type Need, type PastRecord, type Posting, type Place, type Review,
+  type Roster, type RosterCell, type Shift, type Staff, type Transfer, type Workplace,
 } from "@/domain/types";
 import { makeNames } from "./names";
 
@@ -181,9 +182,19 @@ function buildStaff(names: string[]): Staff[] {
     const dept = DEPT_BLOCKS[p.shift][p.weekend].find(([, n]) => (nth -= n) < 0)![0];
     // 입사일은 2019년 3월부터 고르게 흩어 놓는다.
     const joinedOn = p.name === "민아람" ? "2026-12-21" : nextWorkday(addDays("2019-03-03", (i * 1013) % 2750));
-    return { id: `staff-${i + 1}`, ...p, dept, phone: phoneOf(i + 301), joinedOn };
+    return { id: `staff-${i + 1}`, ...p, dept, phone: phoneOf(i + 301), joinedOn, ...historyOf(p.name, { dept, shift: p.shift }) };
   });
 }
+
+/** 전에 부서를 옮긴 직원 */
+const MOVED: Record<string, Pick<Transfer, "on" | "from" | "why" | "note">> = {
+  강가람: { on: "2024-05-13", from: { dept: CALL, shift: "E" }, why: "본인 요청", note: "집안 사정으로 낮 근무를 요청함" },
+  권지음: { on: "2025-09-01", from: { dept: MOVE, shift: "D" }, why: "회사 조치", note: "안내 관련 민원이 있어 면담 뒤 옮김" },
+};
+const historyOf = (name: string, to: Place): Pick<Staff, "transfers"> => {
+  const m = MOVED[name];
+  return m ? { transfers: [{ ...m, id: "transfer-1", to, fromName: `${deptName(DEFAULT_DEPARTMENTS, m.from.dept)} ${m.from.shift}`, toName: `${deptName(DEFAULT_DEPARTMENTS, to.dept)} ${to.shift}`, done: true }] } : {};
+};
 
 /** 이미 퇴사한 직원 */
 const former: Staff[] = ([

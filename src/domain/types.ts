@@ -20,6 +20,24 @@ export type Shift = {
   needs?: Record<DeptId, Need>;
 };
 
+export type Place = { dept: DeptId; shift: ShiftId };
+export const TRANSFER_WHYS = ["본인 요청", "회사 조치"] as const;
+/** 부서 이동 한 건 */
+export type Transfer = {
+  id: string;
+  /** 새 부서에서 일하는 첫날 */
+  on: IsoDate;
+  from: Place;
+  to: Place;
+  /** 옮길 때의 이름. 뒤에 부서를 지우거나 이름을 바꿔도 이력은 그대로 읽힌다. */
+  fromName: string;
+  toName: string;
+  why: (typeof TRANSFER_WHYS)[number];
+  note: string;
+  /** 이동일이 되어 명단에 반영했는지 */
+  done: boolean;
+};
+
 export type Staff = {
   id: string;
   name: string;
@@ -30,8 +48,9 @@ export type Staff = {
   /** 평일에 고정으로 일하는 시간대 */
   shift: ShiftId;
   weekend: "없음" | "격주" | "고정";
-  /** 옮기고 싶은 시간대. 본인이 말한 경우에만 적는다. */
-  wish?: { shift: ShiftId; saidOn: IsoDate };
+  /** 옮기고 싶은 자리. 본인이 말한 경우에만 적는다. 다른 부서를 원할 때만 dept가 있다. */
+  wish?: { shift: ShiftId; dept?: DeptId; saidOn: IsoDate };
+  transfers?: Transfer[];
   /** 마지막 근무일. 오늘이거나 앞날이면 퇴사 예정, 지났으면 퇴사한 직원이다. */
   lastDay?: IsoDate;
   /** 본인이 말한 퇴사 이유 */
@@ -201,6 +220,9 @@ export type SwapCase = {
   staffId: string;
   from: ShiftId;
   to: ShiftId;
+  /** 부서까지 옮기는 경우에만 있다. */
+  fromDept?: DeptId;
+  toDept?: DeptId;
   status: "묻는 중" | "동의" | "상담 원함" | "거절" | "승인" | "완료";
 };
 
