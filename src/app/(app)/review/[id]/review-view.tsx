@@ -10,7 +10,8 @@ import { DateInput } from "@/components/date-input";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
 import { inputLook } from "@/components/text-field";
-import { formatDay, formatStamp } from "@/domain/dates";
+import { formatDay, formatDayFull, formatStamp } from "@/domain/dates";
+import { defaultStart } from "@/domain/onboarding";
 import { missingItems } from "@/domain/interview";
 import { activeSwapOf } from "@/domain/matching";
 import { findUnfair } from "@/domain/memo";
@@ -53,7 +54,7 @@ export function ReviewView({ id }: { id: string }) {
           <section className="rounded-panel bg-fill px-7 py-6">
             <h2 className="pb-1 text-section font-bold">정리한 내용</h2>
             <Facts items={[
-              ...(r ? [{ label: "의견", value: `합격, ${shiftName(w.shifts, r.shift)} 근무${r.startsOn ? `, ${formatDay(r.startsOn)} 시작` : ", 시작일은 상의"}` }, { label: "이유", value: r.reason }] : []),
+              ...(r ? [{ label: "의견", value: `합격, ${shiftName(w.shifts, r.shift)} 근무${r.trainOn ? `, ${formatDay(r.trainOn)} 교육 시작` : ""}${r.startsOn ? `, ${formatDay(r.startsOn)} 발령` : r.trainOn ? "" : ", 교육 날짜는 상의"}` }, { label: "이유", value: r.reason }] : []),
               { label: "근무 조건", value: a.answers ? `${shiftsWithHours(w.shifts, a.answers.shifts)} 가능, 주말 ${a.answers.weekend ?? "확인 필요"}` : "확인 필요" },
               { label: "지난 지원", value: (() => { const p = w.pastRecords.find((x) => x.id === a.pastId); return p ? `${formatDay(p.appliedOn)}, ${p.result}. ${p.reason}` : "없음"; })() },
               { label: "모르는 것", value: missing.length ? <span className="text-signal">{missing.join(", ")}은 묻지 못했습니다</span> : "없습니다" },
@@ -99,7 +100,8 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
   const options = w.shifts.filter((s) => a.answers?.shifts.includes(s.id) && !a.answers.cannotReach.includes(s.id));
   const [result, setResult] = useState<"합격" | "보류" | "불합격" | "">(again ? "합격" : "");
   const [shift, setShift] = useState(a.request?.shift ?? options.find((s) => hasSeat(w, a.id, s.id))?.id ?? options[0]?.id ?? "");
-  const [startsOn, setStartsOn] = useState(a.request?.startsOn ?? "");
+  const [trainOn, setTrainOn] = useState(a.request?.trainOn ?? "");
+  const startsOn = trainOn ? (trainOn === a.request?.trainOn && a.request.startsOn) || defaultStart(trainOn, w.today) : a.request?.startsOn ?? null;
   const [reason, setReason] = useState("");
   const swap = activeSwapOf(a.id, w);
   const seat = shift !== "" && hasSeat(w, a.id, shift);
@@ -108,7 +110,7 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
     const stamp = stampNow();
     const text = reason.trim();
     if (result === "합격") {
-      const r = { shift, startsOn: startsOn || null, reason: text };
+      const r = { shift, trainOn: trainOn || undefined, startsOn, reason: text };
       if (boss) updateWorkplace(accept(a.id, r, stamp), { kind: "결정", text: `${a.name} 님의 합격을 정함` });
       else updateWorkplace(askDirector(a.id, r, stamp), { kind: "결정", text: `${a.name} 님의 합격을 소장에게 확인 요청` });
     } else if (result) updateWorkplace(decline(a.id, result, text, stamp), { kind: "결정", text: `${a.name} 님을 ${result}로 정함` });
@@ -124,10 +126,11 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
             <label className="flex flex-col gap-1.5 text-label text-sub">시간대
               <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}>{options.map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}</select>
             </label>
-            <label className="flex flex-col gap-1.5 text-label text-sub">시작일 (비워 두면 나중에 정합니다)
-              <DateInput min={w.today} value={startsOn} onDate={setStartsOn} className={inputLook} />
+            <label className="flex flex-col gap-1.5 text-label text-sub">교육 첫날 (비워 두면 나중에 정합니다)
+              <DateInput value={trainOn} onDate={setTrainOn} className={inputLook} />
             </label>
           </div>
+          {trainOn && <p className="text-label text-sub">교육은 평일 5일입니다. {startsOn ? `발령일은 ${formatDayFull(startsOn)}로 잡힙니다.` : "발령일은 나중에 정합니다."} 연휴나 개인 사유가 있으면 &ldquo;입사와 30일&rdquo;에서 고칠 수 있습니다.</p>}
           {!seat && (
             <p className="text-label text-signal">
               지금 {shiftName(w.shifts, shift)}에는 빈자리가 없습니다. {swap?.status === "승인" ? "" : "먼저 자리를 맞추거나 보류할 수 있습니다. "}
@@ -183,7 +186,7 @@ function Decided({ a }: { a: Applicant }) {
         <h2 className="flex items-center gap-2 text-title font-bold"><Check aria-hidden className="size-6" />{o.result}</h2>
         <p className="text-on-ink-sub">{o.reason}</p>
       </div>
-      <p>{o.result === "합격" && hire ? `${shiftName(w.shifts, hire.shift)} 빈자리에 배치하고 입사 준비를 시작합니다.` : o.notifiedOn ? `${formatDay(o.notifiedOn)}에 결과를 알렸습니다.` : "결과를 알린 뒤 7일 안에 지원 서류를 지웁니다."}</p>
+      <p>{o.result === "합격" && hire ? `${shiftName(w.shifts, hire.shift)} 빈자리에 배치하고 교육과 발령을 준비합니다.` : o.notifiedOn ? `${formatDay(o.notifiedOn)}에 결과를 알렸습니다.` : "결과를 알린 뒤 7일 안에 지원 서류를 지웁니다."}</p>
       <div className="flex flex-wrap gap-2">
         {hire && <ButtonLink tone="inverse" icon={Sprout} href={`/joining?who=${hire.id}`}>입사 준비 보기</ButtonLink>}
         {!o.notifiedOn && a.interview?.attended && ["합격", "보류", "불합격"].includes(o.result) && <ButtonLink tone="inverse" icon={MessageSquare} href="/results">결과 알리기</ButtonLink>}

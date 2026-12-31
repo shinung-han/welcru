@@ -1,12 +1,12 @@
 import { addDays, daysInMonth, formatDayFull } from "./dates";
 import { formatClock } from "./dates";
 import { interviewsOf } from "./interview";
-import { dueOf, TALK_STEPS } from "./onboarding";
+import { dueOf, TALK_STEPS, trainingDays } from "./onboarding";
 import { shiftName, shiftNames } from "./shift-name";
 import { tasksOf } from "./today";
 import type { IsoDate, Workplace } from "./types";
 
-export const EVENT_KINDS = ["면접", "입사와 교육", "퇴사", "30일 점검"] as const;
+export const EVENT_KINDS = ["면접", "교육과 발령", "퇴사", "30일 점검"] as const;
 export type CalendarEvent = {
   on: IsoDate; kind: (typeof EVENT_KINDS)[number] | "기타"; time: string; name: string; text: string; href: string; signal?: boolean;
 };
@@ -28,10 +28,9 @@ export function eventsOf(w: Workplace): CalendarEvent[] {
   }
   for (const h of w.hires) {
     const href = `/joining?who=${h.id}`;
+    trainingDays(h).forEach((on, i, all) => events.push({ on, kind: "교육과 발령", time: "", name: h.name, text: `교육 ${i + 1}일째${i === all.length - 1 ? ", 마지막 날" : ""}`, href }));
     if (!h.startsOn) continue;
-    events.push({ on: h.startsOn, kind: "입사와 교육", time: "", name: h.name, text: `${shiftName(w.shifts, h.shift)} 근무 시작`, href });
-    events.push({ on: h.startsOn, kind: "입사와 교육", time: "", name: h.name, text: "업무 교육", href });
-    events.push({ on: dueOf(h, "위치 교육")!, kind: "입사와 교육", time: "", name: h.name, text: "위치 교육", href });
+    events.push({ on: h.startsOn, kind: "교육과 발령", time: "", name: h.name, text: `${shiftName(w.shifts, h.shift)} 발령일`, href });
     if (h.left) continue;
     for (const step of TALK_STEPS) {
       const on = dueOf(h, step)!;

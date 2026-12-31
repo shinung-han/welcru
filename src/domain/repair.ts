@@ -1,20 +1,31 @@
 import { isDate } from "./dates";
-import type { IsoDate, Workplace } from "./types";
+import { trainingOf } from "./onboarding";
+import type { Hire, IsoDate, OnboardingStep, Workplace } from "./types";
 
 const orNull = (d: IsoDate | null) => (d === null || isDate(d) ? d : null);
+const orNone = (d?: IsoDate) => (isDate(d) ? d : undefined);
+/** 교육과 발령을 나누면서 새로 생긴 일 */
+const ADDED: OnboardingStep[] = ["사원증 발급", "교육비 지급", "결격사유 확인", "사원증 전달", "근로계약서 작성"];
 
-/** 저장된 자료에 달력에 없는 날짜가 있으면 그 날짜만 비운다. 나머지 기록은 그대로 둔다. */
-export function repairDates(w: Workplace): Workplace {
+function repairHire(h: Hire, today: IsoDate): Hire {
+  // 이미 일을 시작한 사람은 발령일을 비울 수 없어 오늘로 둔다.
+  const next: Hire = {
+    ...h, trainOn: orNone(h.trainOn), trainEnd: orNone(h.trainEnd), startsOn: orNull(h.startsOn) ?? (h.staffId ? today : null),
+    left: h.left && !isDate(h.left.lastDay) ? { ...h.left, lastDay: today } : h.left,
+  };
+  // 교육 기간이 없던 때에 이미 일을 시작한 사람은 새로 생긴 일을 끝낸 것으로 본다.
+  if (!next.staffId || next.trainOn || !next.startsOn) return next;
+  return { ...next, trainOn: trainingOf(next)!.from, done: { ...Object.fromEntries(ADDED.map((s) => [s, next.startsOn])), ...next.done } };
+}
+
+/** 저장된 자료를 지금 모양에 맞춘다. 달력에 없는 날짜는 그 날짜만 비우고 나머지 기록은 그대로 둔다. */
+export function repair(w: Workplace): Workplace {
   return {
     ...w,
     staff: w.staff.map((p) => (p.lastDay && !isDate(p.lastDay) ? { ...p, lastDay: undefined } : p)),
-    hires: w.hires.map((h) => ({
-      ...h,
-      // 이미 일을 시작한 사람은 시작일을 비울 수 없어 오늘로 둔다.
-      startsOn: orNull(h.startsOn) ?? (h.staffId ? w.today : null),
-      left: h.left && !isDate(h.left.lastDay) ? { ...h.left, lastDay: w.today } : h.left,
-    })),
+    hires: w.hires.map((h) => repairHire(h, w.today)),
     applicants: w.applicants.map((a) =>
-      a.request && orNull(a.request.startsOn) !== a.request.startsOn ? { ...a, request: { ...a.request, startsOn: null } } : a),
+      a.request && (orNull(a.request.startsOn) !== a.request.startsOn || orNone(a.request.trainOn) !== a.request.trainOn)
+        ? { ...a, request: { ...a.request, startsOn: orNull(a.request.startsOn), trainOn: orNone(a.request.trainOn) } } : a),
   };
 }

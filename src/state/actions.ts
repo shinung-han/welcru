@@ -1,3 +1,4 @@
+import { defaultStart, trainingOf } from "@/domain/onboarding";
 import type { ReadRoster } from "@/domain/import-roster";
 import { emptyReview, type Slot } from "@/domain/interview";
 import { pendingSwaps } from "@/domain/matching";
@@ -213,7 +214,7 @@ const settle = (id: string, o: Pick<Outcome, "result" | "reason">, stamp: Stamp)
   return o.result === "합격" ? next : { ...next, swaps: next.swaps.filter((c) => c.applicantId !== id || c.status === "완료") };
 };
 
-export const askDirector = (id: string, r: { shift: ShiftId; startsOn: IsoDate | null; reason: string }, stamp: Stamp): Change => chain(
+export const askDirector = (id: string, r: { shift: ShiftId; trainOn?: IsoDate; startsOn: IsoDate | null; reason: string }, stamp: Stamp): Change => chain(
   patchApplicant(id, { request: { ...r, status: "확인 요청" } }),
   addTrail(id, stamp, `확인 요청: 합격. ${r.reason}`),
 );
@@ -224,10 +225,10 @@ export const askRecheck = (id: string, note: string, stamp: Stamp): Change => (w
 export const cancelRequest = (id: string, stamp: Stamp): Change => chain(patchApplicant(id, { request: undefined }), addTrail(id, stamp, "확인 요청을 거둠"));
 
 /** 합격을 정하고 입사 준비를 시작한다. */
-export const accept = (id: string, r: { shift: ShiftId; startsOn: IsoDate | null; reason: string }, stamp: Stamp): Change => (w) => {
+export const accept = (id: string, r: { shift: ShiftId; trainOn?: IsoDate; startsOn: IsoDate | null; reason: string }, stamp: Stamp): Change => (w) => {
   const a = w.applicants.find((x) => x.id === id);
   if (!a) return w;
-  const hire: Hire = { id: `hire-${id}`, name: a.name, shift: r.shift, startsOn: r.startsOn, applicantId: id, done: {}, papers: [], talks: [] };
+  const hire: Hire = { id: `hire-${id}`, name: a.name, shift: r.shift, trainOn: r.trainOn, startsOn: r.startsOn, applicantId: id, done: {}, papers: [], talks: [] };
   const next = settle(id, { result: "합격", reason: r.reason }, stamp)(w);
   return { ...next, hires: [...next.hires.filter((h) => h.id !== hire.id), hire] };
 };
@@ -245,7 +246,52 @@ export function hasSeat(w: Workplace, applicantId: string, shift: ShiftId): bool
 const patchHire = (id: string, patch: (h: Hire) => Partial<Hire>): Change => (w) => ({
   ...w, hires: w.hires.map((h) => (h.id === id ? { ...h, ...patch(h) } : h)),
 });
-export const setStartDate = (id: string, startsOn: IsoDate) => patchHire(id, (h) => (h.staffId ? {} : { startsOn }));
+/** 교육 날짜를 정한다. 발령일이 비었거나 교육과 겹치면 교육 다음 평일로 잡는다. */
+export const setTraining = (id: string, trainOn: IsoDate, trainEnd?: IsoDate): Change => (w) =>
+  patchHire(id, (h) => {
+    const to = trainingOf({ trainOn, trainEnd, startsOn: null })!.to;
+    const keep = h.staffId || (h.startsOn && h.startsOn > to);
+    return { trainOn, trainEnd, startsOn: keep ? h.startsOn : defaultStart(trainOn, w.today, trainEnd) ?? h.startsOn };
+  })(w);
+
+/**
+ * 발령일을 정하거나 고친다. 지난 날짜도 된다.
+ * 오늘이거나 지났으면 근무자 명단에 넣고, 일하던 사람을 앞날로 미루면 명단에서 뺀다.
+ */
+export const setStartDate = (id: string, startsOn: IsoDate): Change => (w) => {
+  const h = w.hires.find((x) => x.id === id);
+  if (!h || h.left) return w;
+  const next = patchHire(id, () => ({ startsOn }))(w);
+  if (!h.staffId) return startHires(next);
+  return startsOn > w.today ? undoStart(h)(next) : { ...next, roster: { ...next.roster, cells: moveStart(next, h, startsOn) } };
+};
+const dateOfCell = (w: Workplace, i: number) => `${w.roster.month}-${String(i + 1).padStart(2, "0")}`;
+/** 발령일이 바뀐 만큼만 근무표를 고친다. 그 밖의 날에 직접 고친 근무는 그대로 둔다. */
+function moveStart(w: Workplace, h: Hire, to: IsoDate) {
+  const row = w.roster.cells[h.staffId!];
+  if (!row) return w.roster.cells;
+  const from = h.startsOn ?? to;
+  return { ...w.roster.cells, [h.staffId!]: row.map((c, i): RosterCell => {
+    const date = dateOfCell(w, i);
+    if (date < to) return date >= from ? { off: true } : c;
+    return date < from && !isWeekend(date) ? { shift: h.shift } : c;
+  }) };
+}
+/** 일을 시작한 것을 거둔다. 함께 옮긴 근무자도 원래 시간대로 돌린다. */
+const undoStart = (h: Hire): Change => (w) => {
+  const swap = h.applicantId ? w.swaps.find((c) => c.status === "완료" && c.applicantId === h.applicantId) : undefined;
+  const cells = { ...w.roster.cells };
+  delete cells[h.staffId!];
+  if (swap && cells[swap.staffId]) {
+    cells[swap.staffId] = cells[swap.staffId].map((c, i) => (h.startsOn && dateOfCell(w, i) >= h.startsOn && "shift" in c && c.shift === swap.to ? { ...c, shift: swap.from } : c));
+  }
+  return {
+    ...patchHire(h.id, () => ({ staffId: undefined }))(w),
+    staff: w.staff.filter((p) => p.id !== h.staffId).map((p) => (p.id === swap?.staffId ? { ...p, shift: swap.from } : p)),
+    roster: { ...w.roster, cells },
+    swaps: w.swaps.map((c) => (c.id === swap?.id ? { ...c, status: "승인" } : c)),
+  };
+};
 export const setPapers = (id: string, papers: string[]): Change => (w) =>
   patchHire(id, (h) => ({ papers, done: { ...h.done, 서류: papers.length === 3 ? h.done.서류 ?? w.today : undefined } }))(w);
 export const setStep = (id: string, step: OnboardingStep, done: boolean): Change => (w) =>
@@ -280,7 +326,7 @@ export const giveUpJoining = (hireId: string, reason: string, stamp: Stamp): Cha
   return h.applicantId ? settle(h.applicantId, { result: "입사 포기", reason }, stamp)(next) : next;
 };
 
-/** 시작일이 된 사람을 근무자로 옮긴다. 함께 옮기기로 한 근무자도 이때 시간대를 바꾼다. */
+/** 발령일이 된 사람을 근무자로 옮긴다. 함께 옮기기로 한 근무자도 이때 시간대를 바꾼다. */
 export const startHires: Change = (w) =>
   w.hires.filter((h) => !h.staffId && h.startsOn && h.startsOn <= w.today).reduce((x, h): Workplace => {
     const id = `staff-${Math.max(...x.staff.map((p) => Number(p.id.split("-")[1]) || 0)) + 1}`;
@@ -298,7 +344,7 @@ export const startHires: Change = (w) =>
       ...x,
       staff: [...x.staff.map((p) => (p.id === swap?.staffId ? { ...p, shift: swap.to, wish: undefined } : p)), person],
       roster: { ...x.roster, cells },
-      hires: x.hires.map((y) => (y.id === h.id ? { ...y, staffId: id } : y)),
+      hires: x.hires.map((y) => (y.id === h.id ? { ...y, staffId: id, trainOn: y.trainOn ?? trainingOf(y)?.from } : y)),
       swaps: x.swaps.map((c) => (c.id === swap?.id ? { ...c, status: "완료" } : c)),
     };
   }, w);

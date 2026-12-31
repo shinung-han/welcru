@@ -26,7 +26,11 @@ export type Staff = {
   lastDay?: IsoDate;
 };
 
-export const ONBOARDING_STEPS = ["서류", "고객사 등록", "본사 등록", "업무 교육", "위치 교육", "7일째", "14일째", "30일째"] as const;
+/** 합격한 뒤 할 일. 교육 기간, 발령일, 발령 뒤 30일의 순서다. */
+export const ONBOARDING_STEPS = [
+  "위치 교육", "서류", "고객사 등록", "업무 교육", "사원증 발급", "교육비 지급", "결격사유 확인",
+  "사원증 전달", "근로계약서 작성", "본사 등록", "7일째", "14일째", "30일째",
+] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
 /** 합격해서 입사를 준비하거나, 일을 시작한 지 얼마 안 된 사람 */
@@ -34,7 +38,11 @@ export type Hire = {
   id: string;
   name: string;
   shift: ShiftId;
-  /** 아직 시작일을 정하지 않았으면 null */
+  /** 교육 첫날. 없으면 발령일 바로 앞 5일을 교육으로 본다. */
+  trainOn?: IsoDate;
+  /** 교육 마지막 날. 없으면 첫날부터 평일 5일째 */
+  trainEnd?: IsoDate;
+  /** 발령일. 아직 정하지 않았으면 null */
   startsOn: IsoDate | null;
   applicantId?: string;
   /** 일을 시작하면 근무자 명단의 id가 붙고, 그때부터 빈자리는 근무자로 센다. */
@@ -75,7 +83,7 @@ export type Applicant = {
   interview?: Interview;
   review?: Review;
   /** 소장에게 올린 합격 의견. 정해지면 outcome으로 바뀐다. */
-  request?: { shift: ShiftId; startsOn: IsoDate | null; reason: string; status: "확인 요청" | "다시 확인" };
+  request?: { shift: ShiftId; trainOn?: IsoDate; startsOn: IsoDate | null; reason: string; status: "확인 요청" | "다시 확인" };
   outcome?: Outcome;
   /** 통화, 면접, 결정이 쌓이는 기록. 최근 것이 앞에 온다. */
   trail?: Stamped[];

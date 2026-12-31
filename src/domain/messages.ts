@@ -1,4 +1,5 @@
 import { addDays, formatClock, formatDay, formatDayFull, formatHours } from "./dates";
+import { trainingOf } from "./onboarding";
 import type { Applicant, Message, ShiftId, Workplace } from "./types";
 
 export const PLACE = "1층 안내 데스크";
@@ -36,10 +37,10 @@ function writeResult(a: Applicant, w: Workplace): string {
   const drop = `지원 서류는 ${formatDay(addDays(w.today, 7))}에 파기합니다.`;
   if (a.outcome?.result === "합격") {
     const hire = w.hires.find((h) => h.applicantId === a.id);
-    const start = hire?.startsOn
-      ? `${formatDay(hire.startsOn)}부터 함께 일하게 되어 기쁩니다.`
-      : "함께 일하게 되어 기쁩니다. 시작 날짜를 정하려고 하니 가능한 날을 답해 주세요.";
-    return `${hello} ${start} 등본, 사진, 통장사본은 시작 전에 준비해 주시면 됩니다.`;
+    const t = hire && trainingOf(hire);
+    const start = !t ? "함께 일하게 되어 기쁩니다. 교육 날짜를 정하려고 하니 가능한 날을 답해 주세요."
+      : `함께 일하게 되어 기쁩니다. ${formatDay(t.from)}부터 ${formatDay(t.to)}까지 위치와 업무 교육을 받고${hire.startsOn ? `, ${formatDay(hire.startsOn)}부터 근무합니다` : " 근무를 시작합니다"}. 교육 기간에는 교육비를 드립니다.`;
+    return `${hello} ${start} 등본, 사진, 통장사본은 교육 때 가져와 주세요.`;
   }
   if (a.outcome?.result === "보류") {
     const again = a.keepConsent ? " 맞는 자리가 나면 다시 연락드리겠습니다." : "";

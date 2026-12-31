@@ -2,10 +2,11 @@ import { interviewsOf, openSlots } from "@/domain/interview";
 import { formatDay } from "@/domain/dates";
 import { activeSwapOf, matchApplicant } from "@/domain/matching";
 import { toNotify, waitingMessages } from "@/domain/messages";
-import { ONBOARDING_STEPS, type Applicant, type IsoDate, type OnboardingStep, type Workplace } from "@/domain/types";
+import { defaultStart, PHASES } from "@/domain/onboarding";
+import { type Applicant, type IsoDate, type OnboardingStep, type Workplace } from "@/domain/types";
 import {
   accept, answerMove, approveSwap, askToMove, decline, draftMessage, eraseDue, hasSeat, leaveJob, saveCall,
-  saveReview, saveTalk, sendMessages, setAttended, setPapers, setStartDate, startHires, type Change, type Stamp,
+  saveReview, saveTalk, sendMessages, setAttended, setPapers, setTraining, startHires, type Change, type Stamp,
 } from "@/state/actions";
 import { buildRoster } from "./saesol";
 import { record } from "@/domain/history";
@@ -16,7 +17,7 @@ import { record } from "@/domain/history";
  */
 export const SCENES: { to: IsoDate; title: string; text: string }[] = [
   { to: "2027-01-22", title: "면접이 모두 끝난 날", text: "결과를 알리고 지원 서류를 정리합니다" },
-  { to: "2027-01-29", title: "새 사람이 일을 시작한 주", text: "입사 준비와 주간 보고를 봅니다" },
+  { to: "2027-01-29", title: "새 사람을 교육하고 발령한 주", text: "교육 기간과 발령일, 주간 보고를 봅니다" },
   { to: "2027-02-08", title: "한 사람이 그만둔 뒤", text: "7일째 이야기와 그만둔 자리를 다시 채우는 화면을 봅니다" },
 ];
 export const nextScene = (w: Workplace) => SCENES.find((s) => s.to > w.today);
@@ -30,14 +31,14 @@ const hireOf = (w: Workplace, name: string) => w.hires.find((h) => h.name === na
 
 /** 약속했지만 오지 않는 사람 */
 const ABSENT = ["고은솔", "주하늬"];
-type Verdict = { result: "합격" | "보류" | "불합격"; reason: string; startsOn?: IsoDate | null };
+type Verdict = { result: "합격" | "보류" | "불합격"; reason: string; trainOn?: IsoDate; startsOn?: IsoDate };
 const VERDICT: Record<string, Verdict> = {
-  윤가온: { result: "합격", reason: "늦은 시간 응대 경험이 있고 E 근무가 맞습니다.", startsOn: "2027-01-25" },
-  서라온: { result: "합격", reason: "주말까지 가능하고 D 빈자리와 조건이 맞습니다.", startsOn: "2027-01-25" },
-  문하람: { result: "합격", reason: "A 근무와 시작일이 맞고 하는 일을 잘 이해했습니다.", startsOn: "2027-02-01" },
-  노다온: { result: "합격", reason: "야간 근무 경험이 1년 있고 매주 주말이 가능합니다.", startsOn: "2027-02-01" },
-  류새봄: { result: "합격", reason: "불만 고객 응대를 순서대로 설명했고 D 근무가 맞습니다.", startsOn: null },
-  차은결: { result: "합격", reason: "야간 출근에 문제가 없고 격주 주말이 가능합니다.", startsOn: null },
+  윤가온: { result: "합격", reason: "늦은 시간 응대 경험이 있고 E 근무가 맞습니다.", trainOn: "2027-01-22" },
+  서라온: { result: "합격", reason: "주말까지 가능하고 D 빈자리와 조건이 맞습니다.", trainOn: "2027-01-25" },
+  문하람: { result: "합격", reason: "A 근무와 시작일이 맞고 하는 일을 잘 이해했습니다.", trainOn: "2027-02-01" },
+  노다온: { result: "합격", reason: "야간 근무 경험이 1년 있고 매주 주말이 가능합니다.", trainOn: "2027-02-01", startsOn: "2027-02-10" },
+  류새봄: { result: "합격", reason: "불만 고객 응대를 순서대로 설명했고 D 근무가 맞습니다." },
+  차은결: { result: "합격", reason: "야간 출근에 문제가 없고 격주 주말이 가능합니다." },
   임도담: { result: "보류", reason: "D와 A 자리가 먼저 채워졌음" },
   강여름: { result: "보류", reason: "A 자리가 먼저 채워졌음" },
   정마루: { result: "보류", reason: "D 자리가 먼저 채워졌음" },
@@ -107,7 +108,7 @@ function decideAll(w: Workplace, day: IsoDate): Workplace {
     if (c && c.status !== "승인") x = approveSwap(c.id)(answerMove(c.id, "동의")(x));
     const shift = a.request?.shift ?? a.answers?.shifts.find((s) => hasSeat(x, id, s));
     x = shift && hasSeat(x, id, shift)
-      ? accept(id, { shift, startsOn: v.startsOn ?? null, reason: v.reason }, stamp(day, "14:00", DIRECTOR))(x)
+      ? accept(id, { shift, trainOn: v.trainOn, startsOn: v.startsOn ?? (v.trainOn ? defaultStart(v.trainOn, day) : null), reason: v.reason }, stamp(day, "14:00", DIRECTOR))(x)
       : decline(id, "보류", "자리가 먼저 채워졌음", stamp(day, "14:00"))(x);
   }
   return x;
@@ -127,20 +128,18 @@ const finish = (w: Workplace, name: string, steps: readonly OnboardingStep[]): W
   for (const s of steps) done[s] ??= w.today;
   return { ...w, hires: w.hires.map((y) => (y.id === h.id ? { ...y, done, papers: steps.includes("서류") ? ["등본", "사진", "통장사본"] : y.papers } : y)) };
 };
-const UNTIL_WORK = ONBOARDING_STEPS.slice(0, 4);
-const UNTIL_PLACE = ONBOARDING_STEPS.slice(0, 5);
+const TRAINED = PHASES[0].steps;
+const APPOINTED = PHASES[1].steps;
 
 function toJan22(w: Workplace): Workplace {
   let x = send("2027-01-14", "17:30")(w);
   x = { ...x, applicants: x.applicants.map((a) => (a.interview && !a.outcome && a.interview.attended === undefined ? { ...a, interview: { ...a.interview, reply: "참석" as const } } : a)) };
   x = interviewsUntil(x, "2027-01-20");
+  x = finish(on(x, "2027-01-15"), "구해솔", TRAINED);
   x = startHires(on(x, "2027-01-18"));
-  x = finish(x, "구해솔", UNTIL_WORK);
+  x = finish(x, "구해솔", APPOINTED);
   x = decideAll(x, "2027-01-20");
   x = notify(["윤가온", "서라온", "문하람", "노다온"], "2027-01-21")(on(x, "2027-01-21"));
-  x = finish(x, "윤가온", ["서류", "고객사 등록"]);
-  x = finish(x, "서라온", ["서류", "고객사 등록"]);
-  x = finish(x, "구해솔", UNTIL_PLACE);
   const talk = hireOf(x, "민아람");
   if (talk && !talk.done["30일째"]) x = saveTalk(talk.id, { step: "30일째", plan: "계속", note: "계속 일하고 싶다고 함" })(x);
   return eraseDue(on(x, "2027-01-22"));
@@ -149,33 +148,35 @@ function toJan22(w: Workplace): Workplace {
 function toJan29(w: Workplace): Workplace {
   let x = send("2027-01-22", "15:00")(w);
   x = notify(null, "2027-01-22")(x);
-  x = finish(x, "윤가온", UNTIL_WORK.slice(0, 3));
-  x = startHires(on(x, "2027-01-25"));
-  x = finish(finish(x, "윤가온", UNTIL_PLACE), "서라온", ["업무 교육"]);
+  x = finish(on(x, "2027-01-25"), "윤가온", TRAINED.slice(0, 2));
   x = on(x, "2027-01-26");
+  x = finish(finish(x, "윤가온", ["고객사 등록"]), "서라온", ["위치 교육"]);
   // 통장사본을 아직 받지 못했다.
-  const h = hireOf(x, "문하람");
+  const h = hireOf(x, "서라온");
   if (h && !h.papers.length) x = setPapers(h.id, ["등본", "사진"])(x);
-  x = finish(x, "노다온", UNTIL_WORK.slice(0, 3));
-  x = finish(x, "구해솔", UNTIL_PLACE);
   const talk = hireOf(x, "구해솔");
   if (talk && !talk.done["7일째"]) x = saveTalk(talk.id, { step: "7일째", plan: "계속", note: "점심 교대 시간이 헷갈린다고 함" })(x);
-  return eraseDue(on(x, "2027-01-29"));
+  x = finish(on(x, "2027-01-28"), "윤가온", TRAINED);
+  x = startHires(on(x, "2027-01-29"));
+  x = finish(x, "윤가온", APPOINTED);
+  return eraseDue(x);
 }
 
 function toFeb8(w: Workplace): Workplace {
   let x = send("2027-01-29", "15:00")(w);
   x = notify(null, "2027-01-29")(x);
-  // 새 달 근무표를 올린 것으로 한다.
+  x = finish(x, "서라온", TRAINED);
   x = on(x, "2027-02-01");
-  for (const [name, date] of [["류새봄", "2027-02-08"], ["차은결", "2027-02-08"]] as const) {
+  for (const name of ["류새봄", "차은결"]) {
     const h = hireOf(x, name);
-    if (h && !h.startsOn) x = setStartDate(h.id, date)(x);
+    if (h && !h.startsOn) x = setTraining(h.id, "2027-02-08")(x);
   }
-  for (const name of ["문하람", "노다온", "서라온", "윤가온", "류새봄", "차은결"]) x = finish(x, name, UNTIL_WORK.slice(0, 3));
   x = startHires(x);
+  x = finish(x, "서라온", APPOINTED);
+  // 새 달 근무표를 올린 것으로 한다.
   x = { ...x, staff: x.staff.filter((p) => !p.lastDay || p.lastDay >= "2027-02-01") };
-  for (const name of ["문하람", "노다온", "서라온"]) x = finish(x, name, UNTIL_PLACE);
+  for (const name of ["문하람", "노다온"]) x = finish(on(x, "2027-02-05"), name, TRAINED);
+  x = on(x, "2027-02-07");
   for (const [name, plan, note] of [
     ["윤가온", "계속", "마감 정리 순서를 더 알고 싶다고 함"], ["서라온", "그만두고 싶음", "출근 시간이 힘들다고 말함"], ["구해솔", "계속", "이제 익숙하다고 함"],
   ] as const) {
@@ -183,11 +184,10 @@ function toFeb8(w: Workplace): Workplace {
     const step = name === "구해솔" ? "14일째" : "7일째";
     if (h?.staffId && !h.done[step]) x = saveTalk(h.id, { step, plan, note })(x);
   }
-  x = on(x, "2027-02-07");
   const leaving = hireOf(x, "서라온");
   if (leaving?.staffId && !leaving.left) x = leaveJob(leaving.id, "2027-02-07", "첫차 시간이 맞지 않음")(x);
   x = { ...x, roster: buildRoster(x.staff, "2027-02") };
-  x = startHires(on(x, "2027-02-08"));
+  x = finish(startHires(on(x, "2027-02-08")), "문하람", APPOINTED);
   return eraseDue(x);
 }
 

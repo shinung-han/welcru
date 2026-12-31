@@ -1,6 +1,6 @@
 import { addDays, formatDay, mondayOf } from "./dates";
 import { interviewsOf, undecided } from "./interview";
-import { missingPapers, stepsOf } from "./onboarding";
+import { missingPapers, trainingOf } from "./onboarding";
 import { countSeats, totalGap } from "./seats";
 import { shiftName } from "./shift-name";
 import type { Applicant, Workplace } from "./types";
@@ -44,6 +44,7 @@ export function draftReport(w: Workplace) {
   const during = (d?: string | null) => Boolean(d && d >= from && d <= to);
   const name = (id: string) => shiftName(w.shifts, id);
   const started = w.hires.filter((h) => during(h.startsOn) && h.startsOn! <= w.today);
+  const training = w.hires.filter((h) => during(trainingOf(h)?.from) && trainingOf(h)!.from <= w.today && !started.includes(h));
   const moved = w.swaps.filter((c) => c.status === "완료").flatMap((c) => {
     const joined = started.some((h) => h.applicantId === c.applicantId);
     const staff = w.staff.find((p) => p.id === c.staffId);
@@ -54,7 +55,8 @@ export function draftReport(w: Workplace) {
   const gaveUp = w.applicants.filter((a) => a.outcome?.result === "입사 포기" && during(a.outcome.on));
   const left = w.hires.filter((h) => during(h.left?.lastDay));
   const changes = [
-    started.length ? `${started.map((h) => `${h.name} 님이 ${name(h.shift)}에`).join(", ")} 입사했습니다.` : "",
+    started.length ? `${started.map((h) => `${h.name} 님이 ${name(h.shift)}에`).join(", ")} 발령받아 일을 시작했습니다.` : "",
+    training.length ? `${training.map((h) => `${h.name} 님`).join(", ")}이 교육을 시작했습니다.` : "",
     ...moved,
     met.length ? `면접 ${met.length}건 중 ${met.filter(({ i }) => i.attended).length}명이 참석했습니다.` : "",
     decided.length ? `${decided.map((a) => `${a.name} 님`).join(", ")}의 합격이 정해졌습니다.` : "",
@@ -63,10 +65,17 @@ export function draftReport(w: Workplace) {
   ].filter(Boolean);
   const open = undecided(w);
   const noDate = w.hires.filter((h) => !h.left && !h.startsOn);
-  const papers = w.hires.filter((h) => !h.left && missingPapers(h).length && stepsOf(h, addDays(w.today, 7))[0].late);
+  const papers = w.hires.filter((h) => !h.left && missingPapers(h).length && (trainingOf(h)?.from ?? "9") <= w.today);
+  const soon = (d?: string | null) => Boolean(d && d > w.today && d <= addDays(to, 7));
+  const plan = (label: string, dateOf: (h: Workplace["hires"][number]) => string | null | undefined) => {
+    const list = w.hires.filter((h) => !h.left && soon(dateOf(h)));
+    return list.length ? `${list.map((h) => `${h.name} 님(${formatDay(dateOf(h)!)})`).join(", ")}의 ${label}` : "";
+  };
   const next = [
-    noDate.length ? `${noDate.map((h) => `${h.name} 님`).join("과 ")}의 시작일` : "",
-    ...papers.map((h) => `${h.name} 님의 ${missingPapers(h).join(", ")}을 받은 뒤 고객사와 본사 등록`),
+    noDate.length ? `${noDate.map((h) => `${h.name} 님`).join("과 ")}의 교육 날짜와 발령일` : "",
+    ...papers.map((h) => `${h.name} 님의 ${missingPapers(h).join(", ")}을 받은 뒤 고객사 등록과 사원증 발급`),
+    plan("교육 시작", (h) => trainingOf(h)?.from),
+    plan("발령", (h) => h.startsOn),
     open.length ? `면접을 본 ${open.length}명의 결정` : "",
   ].filter(Boolean);
   const gap = totalGap(countSeats(w));
@@ -77,7 +86,7 @@ export function draftReport(w: Workplace) {
     : `빈자리는 ${gap}명 남았습니다`;
   const text = [
     changes.length ? changes.join(" ") : "이번 주에 기록된 변화가 없습니다.",
-    ...(next.length ? ["", "다음 주에 정할 것", ...next.map((n) => `- ${n}`)] : []),
+    ...(next.length ? ["", "다음 주에 할 일", ...next.map((n) => `- ${n}`)] : []),
   ].join("\n");
   return { id: `report-${from}`, from, to, title, text, label: `${formatDay(from)}부터 ${formatDay(to)}까지` };
 }

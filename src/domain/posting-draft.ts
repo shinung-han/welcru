@@ -23,7 +23,7 @@ export function writePosting({ place, seats, weekend, pay }: DraftInput): string
   return [
     `${place} 시설 안내·지원 직원을 모집합니다`,
     "",
-    "방문객을 안내하고, 물품을 옮기고, 맡은 구역을 살피는 일입니다. 처음이어도 업무와 위치 교육을 받고 시작합니다.",
+    "방문객을 안내하고, 물품을 옮기고, 맡은 구역을 살피는 일입니다. 처음이어도 위치와 업무 교육을 5일 받고 시작하며, 교육비를 드립니다.",
     "",
     "근무 시간",
     ...hours,

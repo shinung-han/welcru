@@ -134,8 +134,8 @@ function Welcome() {
   }, [left]);
   const done = EMPTY - left;
   return (
-    <div className="hidden p-4 lg:flex">
-      <section className="flex w-full flex-col justify-between gap-10 rounded-panel bg-ink p-12 text-white">
+    <div className="hidden bg-ink lg:flex">
+      <section className="flex w-full flex-col justify-between gap-10 p-12 text-white xl:p-16">
         <span className="flex items-center gap-2.5 text-[20px] font-bold"><LogoMark animated className="size-9" />Welcru</span>
         <div aria-hidden className="mx-auto w-full max-w-[600px]">
           <p className="mb-5 flex items-baseline justify-between text-label text-on-ink-sub">

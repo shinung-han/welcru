@@ -59,6 +59,8 @@
     background: var(--color-fill);
   }
   body {
+    /* 안쪽 스크롤은 바탕 없이 얇은 손잡이만 보인다. */
+    scrollbar-color: #c4c4ca transparent;
     background: var(--color-white);
     color: var(--color-ink);
     font-size: 16px;
