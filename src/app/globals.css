@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+/* 디자인 규칙. 값은 확정 시안(C)에서 가져왔다. 설명은 DESIGN.md */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ink: #1d1d1f;
+  --color-sub: #5f5f66;
+  --color-control: #8e8e95;
+  --color-line: #e6e6e9;
+  --color-fill: #f4f4f6;
+  --color-hover: #f8f8f9;
+  --color-on-ink-sub: #c9c9ce;
+  --color-signal: #ad3f0b;
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system,
+    "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+  --text-*: initial;
+  --text-note: 14px;
+  --text-note--line-height: 1.6;
+  --text-label: 15px;
+  --text-label--line-height: 1.6;
+  --text-body: 16px;
+  --text-body--line-height: 1.6;
+  --text-section: 18px;
+  --text-section--line-height: 1.5;
+  --text-section--letter-spacing: -0.02em;
+  --text-figure: 20px;
+  --text-figure--line-height: 1.4;
+  --text-title: 22px;
+  --text-title--line-height: 1.4;
+  --text-title--letter-spacing: -0.03em;
+  --text-phone: 28px;
+  --text-phone--line-height: 1.35;
+  --text-phone--letter-spacing: -0.035em;
+  --text-page: 34px;
+  --text-page--line-height: 1.35;
+  --text-page--letter-spacing: -0.035em;
+
+  --radius-*: initial;
+  --radius-input: 14px;
+  --radius-item: 16px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+
+  --container-page: 1120px;
+}
+
+@layer base {
+  body {
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-size: 16px;
+    line-height: 1.6;
+    letter-spacing: -0.015em;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    letter-spacing: inherit;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
