@@ -1,0 +1,69 @@
+import { formatDay } from "./dates";
+import { LATE_DAYS, daysSinceInterview, undecided } from "./interview";
+import { activeSwapOf, matchApplicant, unclearItems } from "./matching";
+import { toNotify, waitingMessages } from "./messages";
+import { dueHires, missingPapers } from "./onboarding";
+import { shiftName, shiftNames } from "./shift-name";
+import type { Workplace } from "./types";
+
+export type Task = { id: string; group: string; name: string; text: string; tag: string; href: string; action: string };
+
+const MESSAGE_TEXT = {
+  "면접 시간 제안": "면접 시간을 제안합니다", "면접 안내": "면접 시간과 장소를 안내합니다", "답 부탁": "질문에 답해 달라고 한 번 더 부탁합니다",
+  "조건 다시 묻기": "다시 일할 수 있는지 묻습니다", "결과 안내": "면접 결과를 알립니다", "통화 부탁": "통화할 시간을 묻습니다", "다른 시간대 묻기": "다른 시간대도 되는지 묻습니다",
+} as const;
+
+/** 오늘 할 일. 기록에서 계산하므로 일을 끝내면 저절로 사라진다. */
+export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
+  if (role === "소장") {
+    return w.applicants.filter((a) => a.request?.status === "확인 요청").map((a) => ({
+      id: `request-${a.id}`, group: "확인할 합격 의견", name: a.name, text: a.request!.reason,
+      tag: `${shiftName(w.shifts, a.request!.shift)} 근무`, href: `/review/${a.id}`, action: "결정하기",
+    }));
+  }
+  const shiftsOf = (a: Workplace["applicants"][number]) => (a.answers ? `${shiftNames(w.shifts, a.answers.shifts)} 가능` : "");
+  const swaps = w.applicants.flatMap((a): Task[] => {
+    if (a.outcome || a.waiting) return [];
+    const c = activeSwapOf(a.id, w);
+    const staff = w.staff.find((p) => p.id === c?.staffId)?.name;
+    if (c?.status === "동의" || c?.status === "상담 원함") {
+      return [{ id: `swap-${a.id}`, group: "자리 조정", name: a.name, tag: shiftsOf(a), href: `/match/${a.id}`,
+        text: c.status === "동의" ? `${staff} 님이 옮기는 데 동의했습니다` : `${staff} 님이 먼저 이야기하고 싶어 합니다`,
+        action: c.status === "동의" ? "승인하기" : "내용 보기" }];
+    }
+    // 면접을 본 사람부터 자리를 맞춘다. 나머지는 배치판에서 하나씩 제안한다.
+    if (!c && a.interview?.attended && matchApplicant(a, w).status === "자리 조정 필요") {
+      return [{ id: `swap-${a.id}`, group: "자리 조정", name: a.name, tag: shiftsOf(a), href: `/match/${a.id}`,
+        text: "옮기고 싶어 하는 근무자가 있어 함께 배치할 수 있습니다", action: "결정하기" }];
+    }
+    return [];
+  });
+  const blocked = new Set(swaps.map((t) => t.id));
+  const rechecks = w.applicants.filter((a) => a.request?.status === "다시 확인").map((a): Task => ({
+    id: `recheck-${a.id}`, group: "소장이 다시 확인해 달라고 한 일", name: a.name, text: a.trail?.[0]?.text ?? "", tag: "다시 확인",
+    href: `/review/${a.id}`, action: "확인하기",
+  }));
+  const messages = waitingMessages(w).map((m): Task => ({
+    id: m.id, group: "보내기 전 확인할 문자", name: m.name, text: MESSAGE_TEXT[m.kind], tag: m.kind, href: `/messages?open=${m.id}`, action: "문자 보기",
+  }));
+  const calls = w.applicants.filter((a) => unclearItems(a).length > 0).map((a): Task => ({
+    id: `call-${a.id}`, group: "전화할 사람", name: a.name, text: `${unclearItems(a).join("과 ")} 답을 확인합니다`, tag: shiftsOf(a),
+    href: `/call/${a.id}`, action: "질문 보기",
+  }));
+  const late = undecided(w).filter((a) => daysSinceInterview(a, w.today) >= LATE_DAYS && !blocked.has(`swap-${a.id}`)).map((a): Task => ({
+    id: `late-${a.id}`, group: "결정이 늦어진 지원자", name: a.name, text: a.review ? "면접 메모는 있고 결정 기록이 없습니다" : "면접 메모와 결정 기록이 없습니다",
+    tag: `면접 후 ${daysSinceInterview(a, w.today)}일`, href: a.review ? `/review/${a.id}` : `/interview/${a.id}`, action: a.review ? "결정하기" : "메모 적기",
+  }));
+  // 합격은 바로 알리고, 보류와 불합격은 면접이 모두 끝난 뒤 한 번에 알린다.
+  const meeting = w.applicants.some((a) => a.interview && a.interview.attended === undefined && !a.outcome);
+  const results = toNotify(w).filter((a) => a.outcome!.result === "합격" || !meeting);
+  const notify: Task[] = results.length
+    ? [{ id: "notify", group: "결과 안내", name: `${results.length}명`, text: "정해진 결과를 아직 알리지 않았습니다", tag: "면접 참석자", href: "/results", action: "문자 보기" }]
+    : [];
+  const hires = dueHires(w).map(({ h, step }): Task => ({
+    id: `hire-${h.id}`, group: "입사와 30일", name: h.name, tag: step.due ? `${formatDay(step.due)}까지` : "",
+    text: step.step === "서류" ? `${missingPapers(h).join(", ")}이 필요합니다` : step.step.endsWith("째") ? `${step.step} 이야기를 나눌 때입니다` : `${step.step}이 남았습니다`,
+    href: `/joining?who=${h.id}`, action: "열기",
+  }));
+  return [...rechecks, ...swaps, ...messages, ...calls, ...late, ...notify, ...hires];
+}

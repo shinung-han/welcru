@@ -53,8 +53,9 @@ export function QuestionsView({ id }: { id: string }) {
           : <span>{w.name}</span>}
         <span>{step + 1} / {questions.length}</span>
       </div>
-      <div aria-live="polite"><PhoneTitle title={q.title} help={q.help} /></div>
-      <div role="group" aria-label={q.title} className="flex flex-col gap-2.5">
+      <div aria-hidden className="-mt-4 h-1 rounded-pill bg-fill"><div className="h-1 origin-left rounded-pill bg-ink transition-transform duration-500" style={{ transform: `scaleX(${(step + 1) / questions.length})` }} /></div>
+      <div key={q.key} aria-live="polite" className="slide-in"><PhoneTitle title={q.title} help={q.help} /></div>
+      <div key={`${q.key}-options`} role="group" aria-label={q.title} className="rise flex flex-col gap-2.5">
         {q.options.map((o) => {
           const on = draft[q.key].includes(o.value);
           return (
@@ -63,7 +64,7 @@ export function QuestionsView({ id }: { id: string }) {
               type="button"
               aria-pressed={on}
               onClick={() => setDraft(toggleAnswer(draft, q, o.value))}
-              className={`flex min-h-[66px] items-center justify-between gap-3 rounded-item px-5 text-left text-[17px] font-semibold ${on ? "bg-ink text-white" : "bg-fill"}`}
+              className={`press flex min-h-[66px] items-center justify-between gap-3 rounded-item px-5 text-left text-[17px] font-semibold ${on ? "bg-ink text-white" : "bg-fill"}`}
             >
               <span>{o.label}</span>
               {o.sub && <span className="text-label font-normal">{o.sub}</span>}
@@ -75,7 +76,7 @@ export function QuestionsView({ id }: { id: string }) {
         <PhoneButton
           disabled={draft[q.key].length === 0}
           onClick={() => {
-            if (last) updateWorkplace(answerQuestions(a.id, toAnswers(draft, w)));
+            if (last) updateWorkplace(answerQuestions(a.id, toAnswers(draft, w)), { kind: "지원자", text: `${a.name} 님이 질문에 답함`, who: "본인이 휴대폰에서 답함", final: true });
             setStep(step + 1);
           }}
         >

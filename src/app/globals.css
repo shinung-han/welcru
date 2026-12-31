@@ -5,6 +5,7 @@
   --color-*: initial;
   --color-white: #ffffff;
   --color-ink: #1d1d1f;
+  --color-ink-hover: #3a3a3d;
   --color-sub: #5f5f66;
   --color-control: #8e8e95;
   --color-line: #e6e6e9;
@@ -12,6 +13,7 @@
   --color-hover: #f8f8f9;
   --color-on-ink-sub: #c9c9ce;
   --color-signal: #ad3f0b;
+  --color-signal-dot: #f0641e;
 
   --font-sans: "Pretendard Variable", Pretendard, -apple-system,
     "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -78,4 +80,62 @@
     outline: 2px solid var(--color-ink);
     outline-offset: 3px;
   }
+}
+
+/* 움직임. 자리를 밀지 않도록 위치(transform)와 투명도만 바꾼다. */
+@utility press {
+  transition: background-color 0.18s, color 0.18s, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+}
+/* 바로 아래 항목이 위에서부터 차례로 떠오른다. */
+@utility rise {
+  & > * {
+    animation: rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  & > :nth-child(2) { animation-delay: 0.05s; }
+  & > :nth-child(3) { animation-delay: 0.1s; }
+  & > :nth-child(4) { animation-delay: 0.15s; }
+  & > :nth-child(5) { animation-delay: 0.2s; }
+  & > :nth-child(6) { animation-delay: 0.25s; }
+  & > :nth-child(7) { animation-delay: 0.3s; }
+  & > :nth-child(n + 8) { animation-delay: 0.35s; }
+}
+/* 왼쪽에서 자라나는 막대 */
+@utility grow-x {
+  transform-origin: left;
+  animation: grow-x 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+}
+@keyframes draw {
+  from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+@keyframes sit {
+  from { opacity: 0; transform: translateY(-9px); }
+}
+.logo-in .logo-seat { animation: draw 0.7s cubic-bezier(0.6, 0, 0.2, 1) backwards; }
+.logo-in .logo-seat + .logo-seat { animation-delay: 0.25s; }
+.logo-in .logo-person { animation: sit 0.5s 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+.logo-in .logo-new { animation: sit 0.5s 1s cubic-bezier(0.3, 1.5, 0.5, 1) backwards; }
+a:hover .logo-new { animation: sit 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
+
+[data-calm] *, [data-calm] *::before, [data-calm] *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+/* 옆으로 넘기는 메뉴의 스크롤바는 숨긴다. */
+.no-bar { scrollbar-width: none; }
+.no-bar::-webkit-scrollbar { display: none; }
+@utility slide-in {
+  animation: slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(24px); }
 }

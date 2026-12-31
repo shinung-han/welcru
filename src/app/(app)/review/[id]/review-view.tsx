@@ -1,0 +1,192 @@
+"use client";
+
+import { Check, MessageSquare, RotateCcw, Send, Sprout } from "lucide-react";
+import { motion } from "motion/react";
+import Link from "next/link";
+import { useState } from "react";
+import { Button, ButtonLink } from "@/components/button";
+import { ChoiceGroup } from "@/components/choice-group";
+import { PageTitle } from "@/components/page-title";
+import { Facts } from "@/components/rows";
+import { inputLook } from "@/components/text-field";
+import { formatDay, formatStamp } from "@/domain/dates";
+import { missingItems } from "@/domain/interview";
+import { activeSwapOf } from "@/domain/matching";
+import { findUnfair } from "@/domain/memo";
+import { shiftName, shiftNames } from "@/domain/shift-name";
+import type { Applicant } from "@/domain/types";
+import { accept, askDirector, askRecheck, cancelRequest, decline, hasSeat } from "@/state/actions";
+import { signIn, stampNow, updateWorkplace, useDemo } from "@/state/store";
+import { Trail } from "../../people/[id]/person-view";
+
+export function ReviewView({ id }: { id: string }) {
+  const { workplace: w, role, accounts } = useDemo();
+  const a = w.applicants.find((x) => x.id === id);
+  if (!a || a.erased) return <PageTitle back={{ href: "/people", label: "지원자" }} title="지원자를 찾을 수 없습니다" />;
+  const back = { href: `/people/${a.id}`, label: `${a.name} 님` };
+  const r = a.request;
+  const boss = role === "소장";
+  const asked = a.trail?.find((t) => t.text.startsWith("확인 요청"));
+  const title = a.outcome
+    ? `${a.name} 님의 ${a.outcome.result}${a.outcome.result === "합격" ? "이" : "가"} 정해졌습니다`.replace("불합격가", "불합격이")
+    : !r ? `${a.name} 님을 어떻게 할까요?`
+      : r.status === "다시 확인" ? "다시 확인이 필요합니다"
+        : boss ? `${a.name} 님의 합격을 확인해 주세요` : `${accounts.소장.name} 소장의 확인을 기다리고 있습니다`;
+  const shift = r?.shift ?? w.hires.find((h) => h.applicantId === a.id)?.shift;
+  const missing = missingItems(a.review);
+  return (
+    <>
+      <PageTitle
+        back={back} title={title}
+        actions={r?.status === "확인 요청" && (
+          <div className="flex flex-col items-start gap-1.5 sm:items-end">
+            <span className="text-note text-sub">역할을 바꿔 이어서 해 보기</span>
+            <ChoiceGroup label="역할" options={["부소장", "소장"] as const} value={[role]} onPick={signIn} />
+          </div>
+        )}
+      >
+        {a.outcome ? "누가 언제 왜 정했는지 아래에 남아 있습니다." : r && asked ? `${asked.who}이 ${formatStamp(asked.at, w.today)}에 요청했습니다.` : "이유를 적어야 정할 수 있습니다. 다음에 다시 지원했을 때 이 기록을 봅니다."}
+      </PageTitle>
+      <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-8">
+          <section className="rounded-panel bg-fill px-7 py-6">
+            <h2 className="pb-1 text-section font-bold">정리한 내용</h2>
+            <Facts items={[
+              ...(r ? [{ label: "의견", value: `합격, ${shiftName(w.shifts, r.shift)} 근무${r.startsOn ? `, ${formatDay(r.startsOn)} 시작` : ", 시작일은 상의"}` }, { label: "이유", value: r.reason }] : []),
+              { label: "근무 조건", value: a.answers ? `${shiftNames(w.shifts, a.answers.shifts)} 가능, 주말 ${a.answers.weekend ?? "확인 필요"}` : "확인 필요" },
+              { label: "지난 지원", value: (() => { const p = w.pastRecords.find((x) => x.id === a.pastId); return p ? `${formatDay(p.appliedOn)}, ${p.result}. ${p.reason}` : "없음"; })() },
+              { label: "모르는 것", value: missing.length ? <span className="text-signal">{missing.join(", ")}은 묻지 못했습니다</span> : "없습니다" },
+            ]} />
+            <Link href={`/interview/${a.id}`} className="inline-flex min-h-11 items-center text-label underline">면접 메모 원문 보기</Link>
+          </section>
+          {a.outcome ? <Decided a={a} />
+            : !r ? <Opinion key={a.id} a={a} />
+              : r.status === "확인 요청" ? (boss ? <Director a={a} /> : <Waiting a={a} />)
+                : boss ? <p className="text-sub">부소장이 확인하고 다시 요청하면 오늘 할 일에 알려 드립니다.</p>
+                  : <Opinion key={`again-${a.id}`} a={a} again />}
+        </div>
+        <section>
+          <h2 className="pb-2 text-section font-bold">결정 기록</h2>
+          <Trail a={a} today={w.today} />
+          {shift && !a.outcome && <SeatNote applicantId={a.id} shift={shift} />}
+        </section>
+      </div>
+    </>
+  );
+}
+
+function SeatNote({ applicantId, shift }: { applicantId: string; shift: string }) {
+  const { workplace: w } = useDemo();
+  const ok = hasSeat(w, applicantId, shift);
+  return <p className={`pt-4 text-label ${ok ? "text-sub" : "text-signal"}`}>{ok ? `${shiftName(w.shifts, shift)}에 받을 자리가 있습니다.` : `지금 ${shiftName(w.shifts, shift)}에는 빈자리가 없습니다. 합격시키면 정원을 넘습니다.`}</p>;
+}
+
+function Reason({ value, onChange, label = "이유" }: { value: string; onChange: (v: string) => void; label?: string }) {
+  return (
+    <label className="flex flex-col gap-1.5 text-label text-sub">
+      {label}
+      <textarea value={value} rows={3} maxLength={300} onChange={(e) => onChange(e.target.value)} className="rounded-input border border-control bg-white p-4 text-body text-ink" />
+      {findUnfair(value).length > 0 && <span className="text-signal">나이, 외모, 가족, 건강처럼 일과 관계없는 이유는 적을 수 없습니다.</span>}
+    </label>
+  );
+}
+const usable = (v: string) => Boolean(v.trim()) && findUnfair(v).length === 0;
+
+/** 부소장의 의견. 합격은 소장에게 올리고, 보류와 불합격은 바로 정한다. */
+function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
+  const { workplace: w, role } = useDemo();
+  const options = w.shifts.filter((s) => a.answers?.shifts.includes(s.id) && !a.answers.cannotReach.includes(s.id));
+  const [result, setResult] = useState<"합격" | "보류" | "불합격" | "">(again ? "합격" : "");
+  const [shift, setShift] = useState(a.request?.shift ?? options.find((s) => hasSeat(w, a.id, s.id))?.id ?? options[0]?.id ?? "");
+  const [startsOn, setStartsOn] = useState(a.request?.startsOn ?? "");
+  const [reason, setReason] = useState("");
+  const swap = activeSwapOf(a.id, w);
+  const seat = shift !== "" && hasSeat(w, a.id, shift);
+  const boss = role === "소장";
+  function submit() {
+    const stamp = stampNow();
+    const text = reason.trim();
+    if (result === "합격") {
+      const r = { shift, startsOn: startsOn || null, reason: text };
+      if (boss) updateWorkplace(accept(a.id, r, stamp), { kind: "결정", text: `${a.name} 님의 합격을 정함` });
+      else updateWorkplace(askDirector(a.id, r, stamp), { kind: "결정", text: `${a.name} 님의 합격을 소장에게 확인 요청` });
+    } else if (result) updateWorkplace(decline(a.id, result, text, stamp), { kind: "결정", text: `${a.name} 님을 ${result}로 정함` });
+  }
+  return (
+    <section className="flex flex-col gap-5">
+      {again && <p className="rounded-item border border-signal px-5 py-4">{a.trail?.[0]?.text}. 확인한 뒤 다시 요청해 주세요.</p>}
+      <h2 className="text-section font-bold">{again ? "확인한 내용" : "내 의견"}</h2>
+      {!again && <ChoiceGroup label="결과" options={["합격", "보류", "불합격"] as const} value={result ? [result] : []} onPick={setResult} />}
+      {result === "합격" && (
+        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-4">
+            <label className="flex flex-col gap-1.5 text-label text-sub">시간대
+              <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}>{options.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+            </label>
+            <label className="flex flex-col gap-1.5 text-label text-sub">시작일 (비워 두면 나중에 정합니다)
+              <input type="date" min={w.today} value={startsOn} onChange={(e) => setStartsOn(e.target.value)} className={inputLook} />
+            </label>
+          </div>
+          {!seat && (
+            <p className="text-label text-signal">
+              지금 {shiftName(w.shifts, shift)}에는 빈자리가 없습니다. {swap?.status === "승인" ? "" : "먼저 자리를 맞추거나 보류할 수 있습니다. "}
+              <Link href={`/match/${a.id}`} className="inline-block py-1 text-ink underline">자리 맞추기</Link>
+            </p>
+          )}
+        </motion.div>
+      )}
+      <Reason value={reason} onChange={setReason} label={again ? "무엇을 확인했나요?" : undefined} />
+      <div className="flex flex-wrap gap-2">
+        <Button icon={result === "합격" && !boss ? Send : Check} disabled={!result || !usable(reason) || (result === "합격" && !shift)} onClick={submit}>
+          {!result ? "결과를 골라 주세요" : result !== "합격" ? `${result}로 정하기` : boss ? "합격으로 정하기" : again ? "다시 요청하기" : "소장에게 확인 요청하기"}
+        </Button>
+        {again && <Button tone="secondary" onClick={() => updateWorkplace(cancelRequest(a.id, stampNow()), { kind: "결정", text: `${a.name} 님의 확인 요청을 거둠` })}>요청 거두기</Button>}
+      </div>
+    </section>
+  );
+}
+
+function Waiting({ a }: { a: Applicant }) {
+  return (
+    <section className="flex flex-col items-start gap-4">
+      <p className="text-sub">소장의 답이 오면 오늘 할 일에 알려 드립니다. 위에서 소장으로 바꾸면 이어서 결정해 볼 수 있습니다.</p>
+      <Button tone="secondary" icon={RotateCcw} onClick={() => updateWorkplace(cancelRequest(a.id, stampNow()), { kind: "결정", text: `${a.name} 님의 확인 요청을 거둠` })}>요청 거두기</Button>
+    </section>
+  );
+}
+
+function Director({ a }: { a: Applicant }) {
+  const { workplace: w } = useDemo();
+  const [note, setNote] = useState("");
+  const r = a.request!;
+  return (
+    <section className="flex flex-col gap-5">
+      <h2 className="text-section font-bold">어떻게 할까요?</h2>
+      <Reason label="남길 말" value={note} onChange={setNote} />
+      <div className="flex flex-wrap gap-2">
+        <Button icon={Check} disabled={!usable(note)} onClick={() => updateWorkplace(accept(a.id, { ...r, reason: note.trim() }, stampNow()), { kind: "결정", text: `${a.name} 님의 합격을 승인함` })}>승인하기</Button>
+        <Button tone="secondary" icon={RotateCcw} disabled={!usable(note)} onClick={() => updateWorkplace(askRecheck(a.id, note.trim(), stampNow()), { kind: "결정", text: `${a.name} 님을 다시 확인해 달라고 함` })}>다시 확인 요청하기</Button>
+      </div>
+      <p className="text-note text-sub">남긴 말은 결정 기록에 그대로 저장됩니다. {!hasSeat(w, a.id, r.shift) && "빈자리가 없는 시간대이니 정원을 확인해 주세요."}</p>
+    </section>
+  );
+}
+
+function Decided({ a }: { a: Applicant }) {
+  const { workplace: w } = useDemo();
+  const o = a.outcome!;
+  const hire = w.hires.find((h) => h.applicantId === a.id);
+  return (
+    <motion.section initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="flex flex-col items-start gap-5 rounded-panel bg-ink p-7 text-white">
+      <div>
+        <h2 className="flex items-center gap-2 text-title font-bold"><Check aria-hidden className="size-6" />{o.result}</h2>
+        <p className="text-on-ink-sub">{o.reason}</p>
+      </div>
+      <p>{o.result === "합격" && hire ? `${shiftName(w.shifts, hire.shift)} 빈자리에 배치하고 입사 준비를 시작합니다.` : o.notifiedOn ? `${formatDay(o.notifiedOn)}에 결과를 알렸습니다.` : "결과를 알린 뒤 7일 안에 지원 서류를 지웁니다."}</p>
+      <div className="flex flex-wrap gap-2">
+        {hire && <ButtonLink tone="inverse" icon={Sprout} href={`/joining?who=${hire.id}`}>입사 준비 보기</ButtonLink>}
+        {!o.notifiedOn && a.interview?.attended && ["합격", "보류", "불합격"].includes(o.result) && <ButtonLink tone="inverse" icon={MessageSquare} href="/results">결과 알리기</ButtonLink>}
+      </div>
+    </motion.section>
+  );
+}

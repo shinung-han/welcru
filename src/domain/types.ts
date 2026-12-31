@@ -26,12 +26,25 @@ export type Staff = {
   lastDay?: IsoDate;
 };
 
-/** 입사일이 정해진 사람 */
+export const ONBOARDING_STEPS = ["서류", "고객사 등록", "본사 등록", "업무 교육", "위치 교육", "7일째", "14일째", "30일째"] as const;
+export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+
+/** 합격해서 입사를 준비하거나, 일을 시작한 지 얼마 안 된 사람 */
 export type Hire = {
   id: string;
   name: string;
   shift: ShiftId;
-  startsOn: IsoDate;
+  /** 아직 시작일을 정하지 않았으면 null */
+  startsOn: IsoDate | null;
+  applicantId?: string;
+  /** 일을 시작하면 근무자 명단의 id가 붙고, 그때부터 빈자리는 근무자로 센다. */
+  staffId?: string;
+  /** 끝낸 일과 끝낸 날 */
+  done: Partial<Record<OnboardingStep, IsoDate>>;
+  /** 받은 서류 */
+  papers: string[];
+  talks: { step: OnboardingStep; on: IsoDate; plan: "계속" | "옮기고 싶음" | "그만두고 싶음"; note: string }[];
+  left?: { lastDay: IsoDate; reason: string };
 };
 
 /** 사전 질문 답. null은 답이 없거나 서로 달라 확인이 필요하다는 뜻이다. */
@@ -59,7 +72,59 @@ export type Applicant = {
   waiting?: boolean;
   /** 이번에 자리가 없으면 정보를 보관해도 되는지 */
   keepConsent?: boolean;
+  interview?: Interview;
+  review?: Review;
+  /** 소장에게 올린 합격 의견. 정해지면 outcome으로 바뀐다. */
+  request?: { shift: ShiftId; startsOn: IsoDate | null; reason: string; status: "확인 요청" | "다시 확인" };
+  outcome?: Outcome;
+  /** 통화, 면접, 결정이 쌓이는 기록. 최근 것이 앞에 온다. */
+  trail?: Stamped[];
+  /** 정보를 지웠다. 수를 세는 데 필요한 값만 남아 있다. */
+  erased?: { confirmed: boolean };
 };
+
+/** "2027-01-14 10:05"처럼 적은 시각, 한 사람, 내용 */
+export type Stamped = { at: string; who: string; text: string };
+
+export type Interview = {
+  on: IsoDate;
+  at: string;
+  reply: "보내기 전" | "기다림" | "참석";
+  movedFrom?: string;
+  /** 면접이 끝난 뒤에만 있다. */
+  attended?: boolean;
+};
+
+export const REVIEW_ITEMS = ["고객 응대", "업무 이해", "근무 조건", "약속과 시간", "비슷한 경험"] as const;
+export type ReviewItem = (typeof REVIEW_ITEMS)[number];
+/** 점수와 이유는 면접관이 적는다. 묻지 못한 항목은 score가 null이다. */
+export type Review = {
+  memo: string;
+  scores: Record<ReviewItem, { score: number | null; why: string }>;
+  by: string;
+  on: IsoDate;
+};
+
+export type Outcome = {
+  result: "합격" | "보류" | "불합격" | "지원 취소" | "불참" | "입사 포기";
+  reason: string;
+  by: string;
+  on: IsoDate;
+  /** 본인에게 결과를 알린 날 */
+  notifiedOn?: IsoDate;
+};
+
+export type Message = {
+  id: string;
+  kind: "면접 시간 제안" | "면접 안내" | "답 부탁" | "조건 다시 묻기" | "결과 안내" | "통화 부탁" | "다른 시간대 묻기";
+  applicantId: string;
+  name: string;
+  text: string;
+  /** 보내기 전이면 null */
+  sentAt: string | null;
+};
+
+export type Report = { id: string; from: IsoDate; to: IsoDate; text: string; savedAt: string };
 
 /** 본인이 보관에 동의한 지난 지원 기록 */
 export type PastRecord = {
@@ -67,8 +132,11 @@ export type PastRecord = {
   name: string;
   phone: string;
   appliedOn: IsoDate;
-  result: "보류" | "불합격" | "지원 취소";
+  result: Exclude<Outcome["result"], "합격">;
   reason: string;
+  /** 이 날이 지나면 지운다. */
+  keepUntil: IsoDate;
+  shifts?: ShiftId[];
 };
 
 export type Posting = {
@@ -99,7 +167,7 @@ export type SwapCase = {
   staffId: string;
   from: ShiftId;
   to: ShiftId;
-  status: "묻는 중" | "동의" | "상담 원함" | "거절" | "승인";
+  status: "묻는 중" | "동의" | "상담 원함" | "거절" | "승인" | "완료";
 };
 
 export type Workplace = {
@@ -115,4 +183,20 @@ export type Workplace = {
   pastRecords: PastRecord[];
   roster: Roster;
   swaps: SwapCase[];
+  /** 면접할 수 있는 시각과 닫아 둔 칸("월 10:00") */
+  interviewTimes: { times: string[]; closed: string[] };
+  messages: Message[];
+  reports: Report[];
+  log: LogEntry[];
+};
+
+export type LogKind = "결정" | "배치" | "지원자" | "문자" | "입사";
+/** 바뀐 기록 하나의 전과 후. 되돌릴 때 쓴다. */
+export type Patch = { list: string; id: string; index: number; before: unknown; after: unknown };
+export type LogEntry = Stamped & {
+  id: string;
+  kind: LogKind;
+  /** 되돌릴 수 없는 일이면 비어 있다. */
+  patches: Patch[];
+  undone?: boolean;
 };

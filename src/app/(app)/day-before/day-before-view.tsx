@@ -1,0 +1,78 @@
+"use client";
+
+import { CalendarPlus } from "lucide-react";
+import Link from "next/link";
+import { ButtonLink } from "@/components/button";
+import { PageTitle } from "@/components/page-title";
+import { addDays, formatClock, formatDay, formatDayFull } from "@/domain/dates";
+import { interviewsOf, nextWorkday, openSlots } from "@/domain/interview";
+import { matchApplicant, unclearItems } from "@/domain/matching";
+import { shiftNames } from "@/domain/shift-name";
+import { proposeInterview } from "@/state/actions";
+import { updateWorkplace, useWorkplace } from "@/state/store";
+
+export function DayBeforeView() {
+  const w = useWorkplace();
+  const day = nextWorkday(w.today);
+  const when = day === addDays(w.today, 1) ? "내일" : formatDayFull(day);
+  const all = interviewsOf(w);
+  const list = all.filter(({ i }) => i.on === day);
+  const moved = all.filter(({ i }) => i.movedFrom?.startsWith(day) && i.on !== day);
+  const yes = list.filter(({ i }) => i.reply === "참석").length;
+  const slot = openSlots(w, 1, day)[0];
+  const free = slot?.on === day ? slot : undefined;
+  const people = w.applicants
+    .filter((a) => !a.interview && !a.outcome && !unclearItems(a).length && matchApplicant(a, w).status === "바로 배치 가능")
+    .slice(0, 3);
+  const TEXT = { 참석: "온다고 답함", 기다림: "아직 답이 없음", "보내기 전": "안내 문자를 아직 안 보냄" };
+  const columns = "grid min-w-[680px] grid-cols-[110px_100px_80px_minmax(200px,1fr)_180px] items-center gap-3.5";
+  return (
+    <>
+      <PageTitle back={{ href: "/today", label: "오늘 할 일" }} title={list.length ? `${when} 면접 ${list.length}명 중 ${yes}명이 온다고 답했습니다` : `${when}은 면접이 없습니다`}>
+        {list.length > 0 && (yes === list.length ? "모두 확인했습니다." : "답이 없는 사람만 챙기면 됩니다.")}
+      </PageTitle>
+      {list.length > 0 && (
+        <div className="relative overflow-x-auto overscroll-x-contain">
+          <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}><span>시간</span><span>이름</span><span>시간대</span><span>답</span><span>할 일</span></div>
+          <ul>
+            {[...list, ...moved].map(({ a, i }) => {
+              const gone = i.on !== day;
+              const at = gone ? i.movedFrom!.split(" ")[1] : i.at;
+              return (
+                <li key={a.id} className={`${columns} min-h-[60px] border-b border-line ${gone ? "text-sub" : ""}`}>
+                  <span>{formatClock(at)}</span>
+                  <Link href={`/people/${a.id}`} className="flex min-h-11 items-center font-semibold hover:underline">{a.name}</Link>
+                  <span>{a.answers && shiftNames(w.shifts, a.answers.shifts)}</span>
+                  <span className={!gone && i.reply !== "참석" ? "text-signal" : ""}>{gone ? `${formatDay(i.on)}로 옮김` : TEXT[i.reply]}</span>
+                  {gone ? <span>빈 시간이 생김</span>
+                    : i.reply === "보내기 전" ? <Link href="/messages" className="flex min-h-11 items-center underline">문자 확인하기</Link>
+                      : i.reply === "기다림" ? <a href={`tel:${a.phone}`} className="flex min-h-11 items-center underline">전화해 보기</a>
+                        : <Link href={`/interview/${a.id}`} className="flex min-h-11 items-center underline">면접 메모 열기</Link>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {free && people.length > 0 && (
+        <section className="flex flex-col gap-4 rounded-panel bg-fill p-7">
+          <div>
+            <h2 className="text-title font-bold">{when} {formatClock(free.at)}가 비었습니다</h2>
+            <p className="text-sub">조건은 확인했지만 면접 시간을 아직 정하지 못한 지원자입니다.</p>
+          </div>
+          <ul className="grid gap-3 md:grid-cols-3">
+            {people.map((a) => (
+              <li key={a.id} className="flex items-center justify-between gap-3 rounded-item bg-white px-5 py-3.5">
+                <span><strong className="block font-semibold">{a.name}</strong><span className="text-note text-sub">{shiftNames(w.shifts, a.answers!.shifts)} 가능</span></span>
+                <button type="button" onClick={() => updateWorkplace(proposeInterview(a.id, free), { kind: "지원자", text: `${a.name} 님에게 ${formatDay(free.on)} 면접을 제안하는 문자를 준비함` })} className="press flex min-h-11 items-center gap-1.5 rounded-pill bg-ink px-4 text-label font-semibold text-white">
+                  <CalendarPlus aria-hidden className="size-4" />제안하기
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <div><ButtonLink tone="secondary" href="/calendar">캘린더 보기</ButtonLink></div>
+    </>
+  );
+}

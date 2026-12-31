@@ -1,13 +1,27 @@
 import type { ReadRoster } from "@/domain/import-roster";
-import type { Applicant, Answers, RosterCell, ShiftId, SwapCase, Workplace } from "@/domain/types";
+import { emptyReview, type Slot } from "@/domain/interview";
+import { pendingSwaps } from "@/domain/matching";
+import { writeMessage } from "@/domain/messages";
+import { ERASED_NAME, KEEP_MONTHS, purgeOn } from "@/domain/privacy";
+import { addMonths, isWeekend } from "@/domain/dates";
+import { countSeats, planOf } from "@/domain/seats";
+import type {
+  Applicant, Answers, Hire, IsoDate, Message, OnboardingStep, Outcome, Review, RosterCell, ShiftId, Staff, Stamped, SwapCase, Workplace,
+} from "@/domain/types";
 
 /** 데이터를 바꾸는 규칙. 모두 새 Workplace를 돌려주고 원래 값은 건드리지 않는다. */
-type Change = (w: Workplace) => Workplace;
+export type Change = (w: Workplace) => Workplace;
+/** 언제, 누가 했는지. 화면은 지금 시각과 로그인한 사람을 넘긴다. */
+export type Stamp = Pick<Stamped, "at" | "who">;
+const chain = (...changes: Change[]): Change => (w) => changes.reduce((x, c) => c(x), w);
 
 const patchApplicant = (id: string, patch: Partial<Applicant>): Change => (w) => ({
   ...w,
   applicants: w.applicants.map((a) => (a.id === id ? { ...a, ...patch } : a)),
 });
+
+const addTrail = (id: string, stamp: Stamp, text: string): Change => (w) =>
+  patchApplicant(id, { trail: [{ ...stamp, text }, ...(w.applicants.find((a) => a.id === id)?.trail ?? [])] })(w);
 
 /** 조건이 바뀌면 그 지원자의 진행 중인 자리 조정은 근거가 없어져 함께 지운다. */
 export const answerQuestions = (id: string, answers: Answers): Change => (w) => ({
@@ -85,7 +99,7 @@ export const applyRoster = (read: Pick<ReadRoster, "staff" | "cells">): Change =
   ...w,
   staff: read.staff,
   roster: { ...w.roster, cells: read.cells },
-  swaps: w.swaps.filter((c) => read.staff.some((p) => p.id === c.staffId && p.shift === c.from)),
+  swaps: w.swaps.filter((c) => c.status === "완료" || read.staff.some((p) => p.id === c.staffId && p.shift === c.from)),
 });
 
 /** 설정에서 고친 시간대와 근무자를 반영한다. 근거가 사라진 자리 조정은 지운다. */
@@ -93,6 +107,248 @@ export const applySettings = (next: Pick<Workplace, "shifts" | "staff">): Change
   ...w,
   ...next,
   swaps: w.swaps.filter((c) =>
-    next.staff.some((p) => p.id === c.staffId && !p.lastDay && (c.status === "거절" || p.wish?.shift === c.to)),
+    next.staff.some((p) => p.id === c.staffId && !p.lastDay && (c.status === "거절" || c.status === "완료" || p.wish?.shift === c.to)),
   ),
 });
+
+/* 문자 */
+
+const messageId = (w: Workplace) => `message-${Math.max(0, ...w.messages.map((m) => Number(m.id.split("-")[1]))) + 1}`;
+
+/** 보내기 전 문자를 만든다. 같은 사람에게 보낼 같은 종류의 문자가 있으면 새로 쓴 것으로 바꾼다. */
+export const draftMessage = (applicantId: string, kind: Message["kind"], extra: { shift?: ShiftId; text?: string } = {}): Change => (w) => {
+  const a = w.applicants.find((x) => x.id === applicantId);
+  if (!a) return w;
+  const rest = w.messages.filter((m) => m.sentAt || m.applicantId !== applicantId || m.kind !== kind);
+  const text = extra.text ?? writeMessage(kind, a, w, extra);
+  return { ...w, messages: [...rest, { id: messageId(w), kind, applicantId, name: a.name, text, sentAt: null }] };
+};
+export const editMessage = (id: string, text: string): Change => (w) => ({
+  ...w,
+  messages: w.messages.map((m) => (m.id === id && !m.sentAt ? { ...m, text } : m)),
+});
+export const dropMessage = (id: string): Change => (w) => ({ ...w, messages: w.messages.filter((m) => m.id !== id || m.sentAt) });
+
+/** 승인한 문자를 보낸 것으로 기록한다. 실제 문자는 나가지 않는다. */
+export const sendMessages = (ids: string[], stamp: Stamp): Change => (w) => {
+  const going = w.messages.filter((m) => ids.includes(m.id) && !m.sentAt);
+  return {
+    ...w,
+    messages: w.messages.map((m) => (going.includes(m) ? { ...m, sentAt: stamp.at } : m)),
+    applicants: w.applicants.map((a) => {
+      const mine = going.filter((m) => m.applicantId === a.id);
+      if (!mine.length) return a;
+      const asksInterview = mine.some((m) => m.kind.startsWith("면접"));
+      const tellsResult = mine.some((m) => m.kind === "결과 안내");
+      return {
+        ...a,
+        ...(asksInterview && a.interview?.reply === "보내기 전" ? { interview: { ...a.interview, reply: "기다림" as const } } : {}),
+        ...(tellsResult && a.outcome ? { outcome: { ...a.outcome, notifiedOn: w.today } } : {}),
+        trail: [...mine.map((m) => ({ ...stamp, text: `문자 보냄: ${m.kind}` })), ...(a.trail ?? [])],
+      };
+    }),
+  };
+};
+
+/* 면접 */
+
+export const proposeInterview = (id: string, slot: Slot): Change => chain(
+  patchApplicant(id, { interview: { ...slot, reply: "보내기 전" } }),
+  draftMessage(id, "면접 시간 제안"),
+);
+export const answerInterview = (id: string, answer: "참석" | "지원 취소" | Slot, stamp: Stamp): Change => (w) => {
+  const a = w.applicants.find((x) => x.id === id);
+  if (!a?.interview || a.interview.attended !== undefined) return w;
+  if (answer === "지원 취소") {
+    return chain(settle(id, { result: "지원 취소", reason: "본인이 취소함" }, stamp), dropPending(id))(w);
+  }
+  if (answer === "참석") return chain(patchApplicant(id, { interview: { ...a.interview, reply: "참석" }, outcome: undefined }), addTrail(id, stamp, "면접에 온다고 답함"))(w);
+  const movedFrom = `${a.interview.on} ${a.interview.at}`;
+  return chain(
+    patchApplicant(id, { interview: { ...answer, reply: "참석", movedFrom }, outcome: undefined }),
+    addTrail(id, stamp, "면접 시간을 바꿈"),
+  )(w);
+};
+const dropPending = (applicantId: string): Change => (w) => ({ ...w, messages: w.messages.filter((m) => m.sentAt || m.applicantId !== applicantId) });
+
+export const setAttended = (id: string, attended: boolean, stamp: Stamp): Change => (w) => {
+  const a = w.applicants.find((x) => x.id === id);
+  if (!a?.interview) return w;
+  const next = chain(patchApplicant(id, { interview: { ...a.interview, attended }, outcome: undefined }), addTrail(id, stamp, attended ? "면접에 참석함" : "면접에 오지 않음"))(w);
+  return attended ? next : settle(id, { result: "불참", reason: "면접에 오지 않음" }, stamp)(next);
+};
+export const saveReview = (id: string, review: Pick<Review, "memo" | "scores">, stamp: Stamp): Change => (w) => {
+  const a = w.applicants.find((x) => x.id === id);
+  if (!a) return w;
+  const interview = a.interview ? { ...a.interview, attended: true } : undefined;
+  return chain(
+    patchApplicant(id, { interview, review: { ...emptyReview(stamp.who, w.today), ...review } }),
+    addTrail(id, stamp, a.review ? "면접 메모를 고침" : "면접 메모 작성"),
+  )(w);
+};
+
+/** 통화로 확인한 답과 메모를 남긴다. */
+export const saveCall = (id: string, patch: Partial<Answers>, memo: string, stamp: Stamp): Change => (w) => {
+  const a = w.applicants.find((x) => x.id === id);
+  if (!a) return w;
+  return chain(
+    a.answers ? patchApplicant(id, { answers: { ...a.answers, ...patch } }) : (x) => x,
+    addTrail(id, stamp, memo.trim() ? `통화로 확인: ${memo.trim()}` : "통화로 확인"),
+  )(w);
+};
+
+/* 결정 */
+
+const settle = (id: string, o: Pick<Outcome, "result" | "reason">, stamp: Stamp): Change => (w) => {
+  const next = chain(
+    patchApplicant(id, { outcome: { ...o, by: stamp.who, on: w.today }, request: undefined, waiting: false }),
+    addTrail(id, stamp, `${o.result}: ${o.reason}`),
+  )(w);
+  // 합격하지 않은 사람 때문에 잡아 둔 근무자와 자리를 풀어 준다.
+  return o.result === "합격" ? next : { ...next, swaps: next.swaps.filter((c) => c.applicantId !== id || c.status === "완료") };
+};
+
+export const askDirector = (id: string, r: { shift: ShiftId; startsOn: IsoDate | null; reason: string }, stamp: Stamp): Change => chain(
+  patchApplicant(id, { request: { ...r, status: "확인 요청" } }),
+  addTrail(id, stamp, `확인 요청: 합격. ${r.reason}`),
+);
+export const askRecheck = (id: string, note: string, stamp: Stamp): Change => (w) => {
+  const a = w.applicants.find((x) => x.id === id);
+  return a?.request ? chain(patchApplicant(id, { request: { ...a.request, status: "다시 확인" } }), addTrail(id, stamp, `다시 확인 요청: ${note}`))(w) : w;
+};
+export const cancelRequest = (id: string, stamp: Stamp): Change => chain(patchApplicant(id, { request: undefined }), addTrail(id, stamp, "확인 요청을 거둠"));
+
+/** 합격을 정하고 입사 준비를 시작한다. */
+export const accept = (id: string, r: { shift: ShiftId; startsOn: IsoDate | null; reason: string }, stamp: Stamp): Change => (w) => {
+  const a = w.applicants.find((x) => x.id === id);
+  if (!a) return w;
+  const hire: Hire = { id: `hire-${id}`, name: a.name, shift: r.shift, startsOn: r.startsOn, applicantId: id, done: {}, papers: [], talks: [] };
+  const next = settle(id, { result: "합격", reason: r.reason }, stamp)(w);
+  return { ...next, hires: [...next.hires.filter((h) => h.id !== hire.id), hire] };
+};
+export const decline = (id: string, result: "보류" | "불합격", reason: string, stamp: Stamp) => settle(id, { result, reason }, stamp);
+
+/** 그 시간대에 받을 자리가 있는지. 이 지원자를 위해 잡아 둔 자리 조정도 센다. */
+export function hasSeat(w: Workplace, applicantId: string, shift: ShiftId): boolean {
+  const pending = pendingSwaps(w);
+  if (pending.some((c) => c.applicantId === applicantId && c.from === shift && c.status === "승인")) return true;
+  return (countSeats(w, planOf(pending.filter((c) => c.applicantId !== applicantId))).find((s) => s.shift.id === shift)?.gap ?? 0) > 0;
+}
+
+/* 입사와 30일 */
+
+const patchHire = (id: string, patch: (h: Hire) => Partial<Hire>): Change => (w) => ({
+  ...w, hires: w.hires.map((h) => (h.id === id ? { ...h, ...patch(h) } : h)),
+});
+export const setStartDate = (id: string, startsOn: IsoDate) => patchHire(id, (h) => (h.staffId ? {} : { startsOn }));
+export const setPapers = (id: string, papers: string[]): Change => (w) =>
+  patchHire(id, (h) => ({ papers, done: { ...h.done, 서류: papers.length === 3 ? h.done.서류 ?? w.today : undefined } }))(w);
+export const setStep = (id: string, step: OnboardingStep, done: boolean): Change => (w) =>
+  patchHire(id, (h) => ({ done: { ...h.done, [step]: done ? w.today : undefined } }))(w);
+
+/** 7일, 14일, 30일째 이야기. 옮기고 싶다는 답은 배치판의 희망으로도 남긴다. */
+export const saveTalk = (id: string, talk: Omit<Hire["talks"][number], "on">, wish?: ShiftId): Change => (w) => {
+  const h = w.hires.find((x) => x.id === id);
+  if (!h) return w;
+  const next = patchHire(id, () => ({
+    done: { ...h.done, [talk.step]: w.today },
+    talks: [...h.talks.filter((t) => t.step !== talk.step), { ...talk, on: w.today }],
+  }))(w);
+  return !h.staffId ? next : {
+    ...next,
+    staff: next.staff.map((p) => (p.id !== h.staffId ? p : talk.plan === "옮기고 싶음" && wish ? { ...p, wish: { shift: wish, saidOn: w.today } } : p)),
+  };
+};
+export const leaveJob = (id: string, lastDay: IsoDate, reason: string): Change => (w) => {
+  const h = w.hires.find((x) => x.id === id);
+  if (!h?.staffId) return w;
+  return {
+    ...patchHire(id, () => ({ left: { lastDay, reason } }))(w),
+    staff: w.staff.map((p) => (p.id === h.staffId ? { ...p, lastDay, wish: undefined } : p)),
+  };
+};
+/** 합격했지만 일을 시작하지 않기로 했다. 함께 옮기려던 근무자도 그대로 남는다. */
+export const giveUpJoining = (hireId: string, reason: string, stamp: Stamp): Change => (w) => {
+  const h = w.hires.find((x) => x.id === hireId);
+  if (!h || h.staffId) return w;
+  const next = { ...w, hires: w.hires.filter((x) => x.id !== hireId) };
+  return h.applicantId ? settle(h.applicantId, { result: "입사 포기", reason }, stamp)(next) : next;
+};
+
+/** 시작일이 된 사람을 근무자로 옮긴다. 함께 옮기기로 한 근무자도 이때 시간대를 바꾼다. */
+export const startHires: Change = (w) =>
+  w.hires.filter((h) => !h.staffId && h.startsOn && h.startsOn <= w.today).reduce((x, h): Workplace => {
+    const id = `staff-${Math.max(...x.staff.map((p) => Number(p.id.split("-")[1]) || 0)) + 1}`;
+    const from = h.startsOn!;
+    const cellsFrom = (row: RosterCell[], shift: ShiftId) => row.map((c, i): RosterCell => {
+      const date = `${x.roster.month}-${String(i + 1).padStart(2, "0")}`;
+      return date >= from && !isWeekend(date) ? { shift } : c;
+    });
+    const empty: RosterCell[] = Array.from({ length: Object.values(x.roster.cells)[0]?.length ?? 31 }, () => ({ off: true }));
+    const swap = x.swaps.find((c) => c.status === "승인" && c.applicantId === h.applicantId);
+    const person: Staff = { id, name: h.name, shift: h.shift, weekend: "없음" };
+    const cells = { ...x.roster.cells, [id]: cellsFrom(empty, h.shift) };
+    if (swap && cells[swap.staffId]) cells[swap.staffId] = cellsFrom(cells[swap.staffId], swap.to);
+    return {
+      ...x,
+      staff: [...x.staff.map((p) => (p.id === swap?.staffId ? { ...p, shift: swap.to, wish: undefined } : p)), person],
+      roster: { ...x.roster, cells },
+      hires: x.hires.map((y) => (y.id === h.id ? { ...y, staffId: id } : y)),
+      swaps: x.swaps.map((c) => (c.id === swap?.id ? { ...c, status: "완료" } : c)),
+    };
+  }, w);
+
+/** 보류했던 사람에게 다시 연락한다. 상황이 바뀌었을 수 있어 답을 비우고 처음부터 묻는다. */
+export const askAgain = (pastId: string, shift: ShiftId): Change => (w) => {
+  const past = w.pastRecords.find((p) => p.id === pastId);
+  const posting = w.postings.find((p) => !p.closedOn) ?? w.postings[0];
+  if (!past || w.applicants.some((a) => a.pastId === pastId && !a.outcome)) return w;
+  const next = addApplicants([{ postingId: posting.id, name: past.name, phone: past.phone, note: "지난 지원자에게 다시 연락", pastId }])(w);
+  return draftMessage(next.applicants[0].id, "조건 다시 묻기", { shift })(next);
+};
+
+/* 개인정보 */
+
+/** 지원 정보를 지운다. 동의한 사람만 이름, 연락처, 면접 기록을 남긴다. 기록과 되돌리기에서도 지운다. */
+export const eraseApplicant = (id: string): Change => (w) => {
+  const a = w.applicants.find((x) => x.id === id);
+  if (!a?.outcome || a.erased) return w;
+  const kept = a.keepConsent && a.outcome.result !== "합격" ? [{
+    id: `past-${id}`, name: a.name, phone: a.phone, appliedOn: w.postings.find((p) => p.id === a.postingId)?.postedOn ?? a.outcome.on,
+    result: a.outcome.result, reason: a.outcome.reason, keepUntil: addMonths(a.outcome.on, KEEP_MONTHS), shifts: a.answers?.shifts,
+  }] : [];
+  const stub: Applicant = {
+    id, postingId: a.postingId, name: ERASED_NAME, phone: "", note: "", answers: null, erased: { confirmed: a.answers !== null },
+    interview: a.interview && { on: a.interview.on, at: a.interview.at, reply: a.interview.reply, attended: a.interview.attended },
+    outcome: { result: a.outcome.result, reason: "", by: a.outcome.by, on: a.outcome.on, notifiedOn: a.outcome.notifiedOn },
+  };
+  return scrub({
+    ...w,
+    applicants: w.applicants.map((x) => (x.id === id ? stub : x)),
+    messages: w.messages.filter((m) => m.applicantId !== id),
+    pastRecords: [...w.pastRecords, ...kept],
+  }, a.name, id);
+};
+export const erasePast = (id: string): Change => (w) => {
+  const p = w.pastRecords.find((x) => x.id === id);
+  return p ? scrub({ ...w, pastRecords: w.pastRecords.filter((x) => x.id !== id) }, p.name, id) : w;
+};
+/** 변경 기록에 남은 이름과, 되돌리면 되살아날 전후 값을 지운다. */
+function scrub(w: Workplace, name: string, id: string): Workplace {
+  return {
+    ...w,
+    log: w.log.map((e) => ({
+      ...e,
+      text: e.text.replaceAll(name, ERASED_NAME),
+      patches: e.patches.some((p) => p.id === id || JSON.stringify(p).includes(name)) ? [] : e.patches,
+    })),
+  };
+}
+
+export const setInterviewTimes = (interviewTimes: Workplace["interviewTimes"]): Change => (w) => ({ ...w, interviewTimes });
+export const saveReport = (r: Workplace["reports"][number]): Change => (w) => ({ ...w, reports: [r, ...w.reports.filter((x) => x.id !== r.id)] });
+/** 정한 날이 지난 정보를 모두 지운다. */
+export const eraseDue: Change = (w) => w.applicants.reduce((x, a) => {
+  const on = purgeOn(a);
+  return on && on <= w.today ? eraseApplicant(a.id)(x) : x;
+}, w.pastRecords.filter((p) => p.keepUntil < w.today).reduce((x, p) => erasePast(p.id)(x), w));

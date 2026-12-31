@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { dropPersonal, formatPhone } from "@/domain/import-applicants";
-import { takeAiTurn } from "./daily-limit";
+import { takeAiTurn } from "../daily-limit";
 
 export const maxDuration = 60;
 

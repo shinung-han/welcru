@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { resetDemo } from "@/state/store";
 import { Button } from "./button";
@@ -17,7 +18,7 @@ export function ResetButton({ tone = "secondary", onReset }: { tone?: "secondary
   }
   return (
     <span className="flex flex-wrap items-center gap-3">
-      <Button tone={tone} onClick={() => setStep("ask")}>처음 상태로 되돌리기</Button>
+      <Button icon={RotateCcw} tone={tone} onClick={() => setStep("ask")}>처음 상태로 되돌리기</Button>
       <span role="status" className="text-label text-sub">{step === "done" && "처음 상태로 되돌렸습니다."}</span>
     </span>
   );

@@ -36,3 +36,23 @@ export function formatHour(time: string): string {
 }
 export const formatHours = (s: { start: string; end: string }) =>
   `${formatHour(s.start)}~${formatHour(s.end)}`;
+
+/** 몇 달 뒤. 그 달에 없는 날이면 말일로 맞춘다. */
+export function addMonths(date: IsoDate, months: number): IsoDate {
+  const [y, m, d] = date.split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + months, 1)).toISOString().slice(0, 7);
+  return `${first}-${String(Math.min(d, daysInMonth(first))).padStart(2, "0")}`;
+}
+export const daysBetween = (from: IsoDate, to: IsoDate) =>
+  Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / 86_400_000);
+
+/** "14:30" → "오후 2시 30분" */
+export function formatClock(time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시${m ? ` ${m}분` : ""}`;
+}
+/** "2027-01-14 10:05"를 오늘이면 "오늘 10:05", 아니면 "1월 11일 14:30"으로 */
+export function formatStamp(at: string, today: IsoDate): string {
+  const [date, time] = at.split(" ");
+  return `${date === today ? "오늘" : date === addDays(today, -1) ? "어제" : formatDay(date)}${time ? ` ${time}` : ""}`;
+}

@@ -31,13 +31,13 @@ describe("가상 사업장", () => {
   it("근무자 96명, 지원자 50명이고 이름이 겹치지 않는다", () => {
     expect(saesol.staff).toHaveLength(96);
     expect(saesol.applicants).toHaveLength(50);
-    const names = [...saesol.staff, ...saesol.applicants, ...saesol.hires].map((p) => p.name);
+    const names = [...saesol.staff, ...saesol.applicants, ...saesol.hires.filter((h) => !h.staffId)].map((p) => p.name);
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it("시안과 같은 수로 지원자가 나뉜다", () => {
+  it("지원자 50명이 상태별로 빠짐없이 나뉜다", () => {
     expect(tally(saesol)).toEqual({
-      "바로 배치 가능": 32, "자리 조정 필요": 4, "답을 기다리는 중": 12, "맞는 자리 없음": 2,
+      "바로 배치 가능": 25, "결과 정해짐": 7, "자리 조정 필요": 4, "답을 기다리는 중": 12, "맞는 자리 없음": 2,
     });
     expect(saesol.applicants.filter((a) => a.pastId)).toHaveLength(4);
   });

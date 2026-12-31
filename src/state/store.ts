@@ -2,16 +2,40 @@
 
 import { useSyncExternalStore } from "react";
 import { saesol } from "@/data/saesol";
-import type { Workplace } from "@/domain/types";
+import { record } from "@/domain/history";
+import type { LogKind, Workplace } from "@/domain/types";
+import type { Stamp } from "./actions";
 
 export type Role = "부소장" | "소장";
-export const PEOPLE: Record<Role, string> = { 부소장: "권이안", 소장: "도하진" };
-
-type Demo = { role: Role; workplace: Workplace };
+export type Account = {
+  name: string;
+  phone: string;
+  /** 로그인한 뒤 처음 여는 화면 */
+  home: "/board" | "/today";
+  /** 비밀번호를 바꾼 경우에만 있다. 바꾼 값은 이 브라우저에서만 쓴다. */
+  passwordHash?: string;
+};
+export type Demo = {
+  signedIn: boolean;
+  role: Role;
+  accounts: Record<Role, Account>;
+  /** 화면의 움직임을 줄일지 */
+  calm: boolean;
+  workplace: Workplace;
+};
 
 /** 데이터 모양이 바뀌면 숫자를 올린다. 예전 저장은 버리고 처음 상태로 시작한다. */
-const KEY = "welcru-demo-1";
-const START: Demo = { role: "부소장", workplace: saesol };
+const KEY = "welcru-demo-2";
+const START: Demo = {
+  signedIn: false,
+  role: "부소장",
+  accounts: {
+    부소장: { name: "권이안", phone: "010-0000-0001", home: "/board" },
+    소장: { name: "도하진", phone: "010-0000-0002", home: "/today" },
+  },
+  calm: false,
+  workplace: saesol,
+};
 
 let current: Demo | null = null;
 const listeners = new Set<() => void>();
@@ -61,10 +85,33 @@ export function useDemo(): Demo {
   return demo;
 }
 export const useWorkplace = () => useDemo().workplace;
+export const nameOf = (d: Demo, role: Role = d.role) => `${d.accounts[role].name} ${role}`;
 
-export function updateWorkplace(change: (w: Workplace) => Workplace) {
-  const now = snapshot();
-  set({ ...now, workplace: change(now.workplace) });
+/** 변경 기록에 남길 때. final이면 되돌릴 수 없는 일이다. */
+export type Note = { kind: LogKind; text: string; final?: boolean; who?: string };
+
+/** 가상 날짜에 지금 시각을 붙인다. */
+export function stampNow(who?: string): Stamp {
+  const d = snapshot();
+  const now = new Date();
+  const two = (n: number) => String(n).padStart(2, "0");
+  return { at: `${d.workplace.today} ${two(now.getHours())}:${two(now.getMinutes())}`, who: who ?? nameOf(d) };
 }
-export const enterAs = (role: Role) => set({ ...snapshot(), role });
-export const resetDemo = () => set({ ...START, role: snapshot().role });
+
+export function updateWorkplace(change: (w: Workplace) => Workplace, note?: Note) {
+  const now = snapshot();
+  const next = change(now.workplace);
+  if (next === now.workplace) return;
+  const { at, who } = stampNow(note?.who);
+  set({ ...now, workplace: note ? record(now.workplace, next, { at, who, kind: note.kind, text: note.text }, note.final ?? false) : next });
+}
+
+export const signIn = (role: Role) => set({ ...snapshot(), role, signedIn: true });
+export const signOut = () => set({ ...snapshot(), signedIn: false });
+export const setCalm = (calm: boolean) => set({ ...snapshot(), calm });
+export const editAccount = (role: Role, patch: Partial<Account>) => {
+  const d = snapshot();
+  set({ ...d, accounts: { ...d.accounts, [role]: { ...d.accounts[role], ...patch } } });
+};
+/** 사업장 기록만 되돌린다. 로그인과 내 정보는 그대로 둔다. */
+export const resetDemo = () => set({ ...snapshot(), workplace: saesol });

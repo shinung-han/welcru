@@ -18,7 +18,7 @@ export function ChoiceGroup<T extends string>({ label, options, value, onPick }:
             type="button"
             aria-pressed={on}
             onClick={() => onPick(option)}
-            className={`min-h-11 rounded-pill px-[18px] text-label font-semibold ${on ? "bg-ink text-white" : "bg-fill text-ink"}`}
+            className={`press min-h-11 rounded-pill px-[18px] text-label font-semibold ${on ? "bg-ink text-white" : "bg-fill text-ink hover:bg-line"}`}
           >
             {option}
           </button>

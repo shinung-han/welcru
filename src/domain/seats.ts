@@ -3,7 +3,11 @@ import type { Hire, IsoDate, Shift, ShiftId, Staff, SwapCase, Workplace } from "
 
 export type Seat = { shift: Shift; filled: number; gap: number };
 
-type People = { shifts: Shift[]; staff: Staff[]; hires: Hire[] };
+type People = { shifts: Shift[]; staff: Staff[]; hires: Hire[]; swaps?: SwapCase[] };
+
+/** 합격한 지원자와 함께 옮기기로 정해졌고 아직 시작 전인 자리 조정 */
+export const confirmedSwaps = ({ swaps = [], hires }: Pick<People, "swaps" | "hires">) =>
+  swaps.filter((c) => c.status === "승인" && hires.some((h) => h.applicantId === c.applicantId && !h.staffId));
 
 /** 배치판을 미리 볼 때 쓰는 가정. 원래 데이터는 바꾸지 않는다. */
 export type Plan = {
@@ -14,15 +18,16 @@ export type Plan = {
 /**
  * 시간대별 평일 빈자리.
  * 채워질 인원 = 현재 인원 - 퇴사 예정 + 입사 예정, 빈자리 = 정원 - 채워질 인원
+ * 합격자와 함께 옮기기로 정해진 근무자는 옮긴 자리로 센다.
  */
-export function countSeats({ shifts, staff, hires }: People, plan: Plan = {}): Seat[] {
-  const moved = new Map(plan.moves?.map((m) => [m.staffId, m.to]));
+export function countSeats({ shifts, staff, hires, swaps }: People, plan: Plan = {}): Seat[] {
+  const moved = new Map([...confirmedSwaps({ swaps, hires }), ...(plan.moves ?? [])].map((m) => [m.staffId, m.to]));
   const staying = staff
     .filter((p) => !p.lastDay)
     .map((p) => moved.get(p.id) ?? p.shift);
   const filledShifts = [
     ...staying,
-    ...hires.map((h) => h.shift),
+    ...hires.filter((h) => !h.staffId).map((h) => h.shift),
     ...(plan.joins ?? []),
   ];
   return shifts.map((shift) => {
@@ -59,7 +64,7 @@ export function countDay(w: Workplace, shift: Shift, date: IsoDate): { have: num
   const weekend = isWeekend(date);
   const joined = weekend
     ? 0
-    : w.hires.filter((h) => h.shift === shift.id && h.startsOn <= date).length;
+    : w.hires.filter((h) => !h.staffId && h.shift === shift.id && h.startsOn && h.startsOn <= date).length;
   const have = staffOn(w, shift.id, date).length + joined;
   return { have, gap: Math.max(0, (weekend ? shift.weekendNeed : shift.weekdayNeed) - have) };
 }

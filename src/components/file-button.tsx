@@ -1,5 +1,6 @@
 "use client";
 
+import { Upload } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "./button";
 
@@ -9,7 +10,7 @@ export function FileButton({ label, accept, tone, disabled, onFile }: Props) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <Button tone={tone} disabled={disabled} onClick={() => input.current?.click()}>{label}</Button>
+      <Button icon={Upload} tone={tone} disabled={disabled} onClick={() => input.current?.click()}>{label}</Button>
       <input
         ref={input}
         type="file"
