@@ -1,3 +1,4 @@
+import { sortShifts } from "./shift-time";
 import type { LogEntry, Patch, Workplace } from "./types";
 
 const LISTS = ["shifts", "staff", "hires", "postings", "applicants", "pastRecords", "swaps", "messages", "reports"] as const;
@@ -31,17 +32,20 @@ export function diff(before: Workplace, after: Workplace): Patch[] {
   if (!same(before.interviewTimes, after.interviewTimes)) {
     patches.push({ list: "interviewTimes", id: "", index: 0, before: before.interviewTimes, after: after.interviewTimes });
   }
+  if (before.name !== after.name) patches.push({ list: "name", id: "", index: 0, before: before.name, after: after.name });
   return patches;
 }
 
 const current = (w: Workplace, p: Patch): unknown => {
   if (p.list === "roster") return w.roster.cells[p.id] ?? null;
   if (p.list === "interviewTimes") return w.interviewTimes;
+  if (p.list === "name") return w.name;
   return (w[p.list as List] as Item[]).find((x) => x.id === p.id) ?? null;
 };
 const flip = (p: Patch): Patch => ({ ...p, before: p.after, after: p.before });
 
 function put(w: Workplace, p: Patch): Workplace {
+  if (p.list === "name") return { ...w, name: p.after as string };
   if (p.list === "interviewTimes") return { ...w, interviewTimes: p.after as Workplace["interviewTimes"] };
   if (p.list === "roster") {
     const cells = { ...w.roster.cells };
@@ -53,7 +57,7 @@ function put(w: Workplace, p: Patch): Workplace {
   const without = items.filter((x) => x.id !== p.id);
   const at = items.findIndex((x) => x.id === p.id);
   if (p.after) without.splice(at < 0 ? p.index : at, 0, p.after as Item);
-  return { ...w, [p.list]: without };
+  return p.list === "shifts" ? { ...w, shifts: sortShifts(without as Workplace["shifts"]) } : { ...w, [p.list]: without };
 }
 
 /** 그 뒤에 같은 기록이 또 바뀌었으면 되돌리지 않는다. */

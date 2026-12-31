@@ -1,38 +1,39 @@
 "use client";
 
 import { History, Plus, ShieldCheck, Table2 } from "lucide-react";
-import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { RollText } from "@/components/roll";
 import { Button, ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { PageTitle } from "@/components/page-title";
 import { ResetButton } from "@/components/reset-button";
-import { inputLook } from "@/components/text-field";
+import { inputLook, TextField } from "@/components/text-field";
 import { saesol } from "@/data/saesol";
 import { addDays, formatDay, mondayOf } from "@/domain/dates";
 import { countDay, countSeats, totalGap } from "@/domain/seats";
 import { shiftName } from "@/domain/shift-name";
+import { finishTime, isTime, sortShifts, typeTime } from "@/domain/shift-time";
 import type { Shift, Staff } from "@/domain/types";
 import { applySettings } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
 import { InterviewTimes } from "./interview-times";
 import { TABS, type Tab } from "./tabs";
 
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
 /** 저장하면 안 되는 이유. 없으면 null */
-function problemOf(shifts: Shift[]): string | null {
+function problemOf(name: string, shifts: Shift[]): string | null {
+  if (!name.trim()) return "사업장 이름을 적어 주세요.";
   const names = shifts.map((s) => s.name.trim());
   if (names.some((n) => !n)) return "이름이 비어 있는 시간대가 있습니다.";
   if (new Set(names).size !== names.length) return "시간대 이름이 겹칩니다.";
-  const bad = shifts.find((s) => !TIME.test(s.start) || !TIME.test(s.end));
-  return bad ? `${bad.name}의 시각을 06:00처럼 적어 주세요.` : null;
+  const bad = shifts.find((s) => !isTime(finishTime(s.start)) || !isTime(finishTime(s.end)));
+  return bad ? `${bad.name}의 시각을 0600처럼 숫자로 적어 주세요.` : null;
 }
 
 export function SettingsView({ start }: { start: Tab }) {
   const w = useWorkplace();
   const [tab, setTab] = useState<Tab>(start);
-  const [draft, setDraft] = useState({ shifts: w.shifts, staff: w.staff });
+  const [draft, setDraft] = useState({ name: w.name, shifts: w.shifts, staff: w.staff });
   const [state, setState] = useState<"same" | "changed" | "saved">("same");
   const edit = (next: Partial<typeof draft>) => { setDraft({ ...draft, ...next }); setState("changed"); };
 
@@ -47,7 +48,14 @@ export function SettingsView({ start }: { start: Tab }) {
       return gap ? [`${d ? "일" : "토"}요일 ${s.name} ${gap}명`] : [];
     }),
   );
-  const problem = problemOf(draft.shifts);
+  function save() {
+    const done = { ...draft, name: draft.name.trim(), shifts: sortShifts(draft.shifts.map((s) => ({ ...s, start: finishTime(s.start), end: finishTime(s.end) }))) };
+    const renamed = done.name !== w.name;
+    updateWorkplace(applySettings(done), { kind: "배치", text: renamed ? `사업장 이름과 설정을 저장함: ${done.name}` : "시간대, 정원, 근무자 설정을 바꿈" });
+    setDraft(done);
+    setState("saved");
+  }
+  const problem = problemOf(draft.name, draft.shifts);
 
   return (
     <>
@@ -60,7 +68,10 @@ export function SettingsView({ start }: { start: Tab }) {
       <div className="flex flex-wrap items-start gap-x-14 gap-y-10">
         <section className="flex min-w-0 flex-[1_1_640px] flex-col gap-4">
           {tab === "시간대와 정원"
-            ? <ShiftTable shifts={draft.shifts} staff={draft.staff} hired={w.hires.map((h) => h.shift)} onChange={(shifts) => edit({ shifts })} />
+            ? <>
+              <TextField label="사업장 이름" value={draft.name} maxLength={24} onChange={(e) => edit({ name: e.target.value })} className="mb-4 max-w-[420px]" />
+              <ShiftTable shifts={draft.shifts} staff={draft.staff} hired={w.hires.map((h) => h.shift)} onChange={(shifts) => edit({ shifts })} />
+            </>
             : tab === "면접 시간" ? <InterviewTimes />
             : <StaffTable shifts={draft.shifts} staff={draft.staff} today={w.today} onChange={(staff) => edit({ staff })} />}
         </section>
@@ -73,10 +84,10 @@ export function SettingsView({ start }: { start: Tab }) {
           </div>
           <dl>
             {seats.map((s) => (
-              <div key={s.shift.id} className="flex justify-between gap-3 border-t border-white/20 py-2.5">
+              <motion.div layout="position" key={s.shift.id} className="flex justify-between gap-3 border-t border-white/20 py-2.5">
                 <dt className="font-semibold">{s.shift.name || "이름 없음"}</dt>
                 <dd>{s.filled} / {s.shift.weekdayNeed}{s.gap > 0 && `, ${s.gap}명 부족`}</dd>
-              </div>
+              </motion.div>
             ))}
           </dl>
           <p className="text-label text-on-ink-sub">
@@ -86,7 +97,7 @@ export function SettingsView({ start }: { start: Tab }) {
           <Button
             tone="inverse"
             disabled={state !== "changed" || problem !== null}
-            onClick={() => { updateWorkplace(applySettings(draft), { kind: "배치", text: "시간대, 정원, 근무자 설정을 바꿈" }); setState("saved"); }}
+            onClick={save}
           >
             {state === "saved" ? "저장했습니다" : "저장하기"}
           </Button>
@@ -98,7 +109,7 @@ export function SettingsView({ start }: { start: Tab }) {
           <ButtonLink tone="secondary" icon={ShieldCheck} href="/settings/privacy">지원자 정보 보관</ButtonLink>
           <ButtonLink tone="secondary" icon={Table2} href="/roster">근무표 올리기</ButtonLink>
         </div>
-        <ResetButton onReset={() => { setDraft({ shifts: saesol.shifts, staff: saesol.staff }); setState("same"); }} />
+        <ResetButton onReset={() => { setDraft({ name: saesol.name, shifts: saesol.shifts, staff: saesol.staff }); setState("same"); }} />
       </div>
     </>
   );
@@ -115,13 +126,45 @@ function Stepper({ label, value, onChange }: { label: string; value: number; onC
   );
 }
 
+function TimeInput({ label, value, onChange }: { label: string; value: string; onChange: (time: string) => void }) {
+  return (
+    <input
+      aria-label={label} inputMode="numeric" placeholder="0930" value={value}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => onChange(typeTime(e.target.value))}
+      onBlur={() => { const done = finishTime(value); if (done !== value) onChange(done); }}
+      className={`${inputLook} w-20 px-3`}
+    />
+  );
+}
+
 function ShiftTable({ shifts, staff, hired, onChange }: { shifts: Shift[]; staff: Staff[]; hired: string[]; onChange: (s: Shift[]) => void }) {
   const edit = (id: string, patch: Partial<Shift>) => onChange(shifts.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   const add = () => {
     let n = 1;
     while (shifts.some((s) => s.id === `shift-${n}` || s.name === `새 시간대 ${n}`)) n += 1;
-    onChange([...shifts, { id: `shift-${n}`, name: `새 시간대 ${n}`, start: "10:00", end: "19:00", weekdayNeed: 0, weekendNeed: 0 }]);
+    setAdded(`shift-${n}`);
+    onChange(sortShifts([...shifts, { id: `shift-${n}`, name: `새 시간대 ${n}`, start: "10:00", end: "19:00", weekdayNeed: 0, weekendNeed: 0 }]));
   };
+  const [added, setAdded] = useState("");
+  // 한 줄을 다 고치고 나갔을 때만 순서를 맞춘다. 적는 도중에 줄이 움직이면 놓치기 쉽다.
+  const latest = useRef({ shifts, onChange });
+  useEffect(() => { latest.current = { shifts, onChange }; });
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function leaveRow(e: FocusEvent<HTMLDivElement>) {
+    if (e.currentTarget.contains(e.relatedTarget)) return;
+    clearTimeout(timer.current);
+    // 다른 줄의 버튼을 누르는 중일 수 있어 잠깐 기다린다.
+    timer.current = window.setTimeout(() => {
+      const { shifts: now, onChange: change } = latest.current;
+      const sorted = sortShifts(now);
+      if (sorted.every((s, i) => s === now[i])) return;
+      const focused = document.activeElement as HTMLElement | null;
+      change(sorted);
+      requestAnimationFrame(() => focused?.focus({ preventScroll: true }));
+    }, 220);
+  }
   const columns = "grid grid-cols-[104px_minmax(238px,1fr)_134px_134px] items-center gap-3.5";
   return (
     <>
@@ -130,26 +173,34 @@ function ShiftTable({ shifts, staff, hired, onChange }: { shifts: Shift[]; staff
           <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}>
             <span>시간대 이름</span><span>시작과 끝</span><span>평일 정원</span><span>주말 정원</span>
           </div>
+          <AnimatePresence initial={false}>
           {shifts.map((s) => {
             // 새로 만든 빈 시간대만 지울 수 있다. 쓰던 시간대를 지우면 근무자와 지원자의 답이 갈 곳을 잃는다.
             const removable = s.id.startsWith("shift-") && !staff.some((p) => p.shift === s.id || p.wish?.shift === s.id) && !hired.includes(s.id);
             return (
-              <div key={s.id} className={`${columns} min-h-[72px] border-b border-line`}>
-                <input aria-label="시간대 이름" value={s.name} maxLength={12} onChange={(e) => edit(s.id, { name: e.target.value })} className={`${inputLook} w-full px-3 font-semibold`} />
+              <motion.div
+                layout="position" key={s.id} onBlur={leaveRow}
+                initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                transition={{ type: "spring", stiffness: 260, damping: 28 }}
+                className={`${columns} min-h-[72px] border-b border-line bg-white`}
+              >
+                <input aria-label="시간대 이름" autoFocus={s.id === added} onFocus={(e) => { if (s.id === added) e.target.select(); }} value={s.name} maxLength={12} onChange={(e) => edit(s.id, { name: e.target.value })} className={`${inputLook} w-full px-3 font-semibold`} />
                 <span className="flex items-center gap-2">
-                  <input aria-label={`${s.name} 시작 시각`} inputMode="numeric" value={s.start} onChange={(e) => edit(s.id, { start: e.target.value })} className={`${inputLook} w-20 px-3`} />
+                  <TimeInput label={`${s.name} 시작 시각`} value={s.start} onChange={(start) => edit(s.id, { start })} />
                   ~
-                  <input aria-label={`${s.name} 끝나는 시각`} inputMode="numeric" value={s.end} onChange={(e) => edit(s.id, { end: e.target.value })} className={`${inputLook} w-20 px-3`} />
-                  <span className="text-note text-sub">{s.end <= s.start && "다음 날"}</span>
+                  <TimeInput label={`${s.name} 끝나는 시각`} value={s.end} onChange={(end) => edit(s.id, { end })} />
+                  <span className="text-note text-sub">{isTime(s.start) && isTime(s.end) && s.end <= s.start && "다음 날"}</span>
                   {removable && <button type="button" onClick={() => onChange(shifts.filter((x) => x.id !== s.id))} className="min-h-11 px-1 text-label underline">지우기</button>}
                 </span>
                 <Stepper label={`${s.name} 평일 정원`} value={s.weekdayNeed} onChange={(weekdayNeed) => edit(s.id, { weekdayNeed })} />
                 <Stepper label={`${s.name} 주말 정원`} value={s.weekendNeed} onChange={(weekendNeed) => edit(s.id, { weekendNeed })} />
-              </div>
+              </motion.div>
             );
           })}
+          </AnimatePresence>
         </div>
       </div>
+      <p className="text-note text-sub">시각은 숫자만 적으면 됩니다. 0930은 09:30이 되고, 시작이 이른 순서로 놓입니다.</p>
       <div><Button tone="secondary" icon={Plus} onClick={add}>시간대 추가</Button></div>
     </>
   );

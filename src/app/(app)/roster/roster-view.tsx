@@ -1,10 +1,11 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { readSheet } from "read-excel-file/browser";
 import { Button } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
+import { FindStaff } from "@/components/find-staff";
 import { FileButton } from "@/components/file-button";
 import { PageTitle } from "@/components/page-title";
 import { Roll } from "@/components/roll";
@@ -17,10 +18,14 @@ import { updateWorkplace, useWorkplace } from "@/state/store";
 
 const OFF = "쉼";
 
-export function RosterView({ loadExample }: { loadExample: boolean }) {
+export function RosterView({ loadExample, date, staffId }: { loadExample: boolean; date?: string; staffId?: string }) {
   const w = useWorkplace();
-  const [week, setWeek] = useState(() => mondayOf(w.today));
-  const [picked, setPicked] = useState({ date: w.today, shift: w.shifts[0].id });
+  // 근무자 찾기에서 넘어오면 그 사람의 그날 근무를 펼친 채로 시작한다.
+  const person = w.staff.find((p) => p.id === staffId);
+  const first = date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date.startsWith(w.roster.month) ? date : w.today;
+  const cell = person && w.roster.cells[person.id]?.[Number(first.slice(8)) - 1];
+  const [week, setWeek] = useState(() => mondayOf(first));
+  const [picked, setPicked] = useState({ date: first, shift: cell && "shift" in cell ? cell.shift : person?.shift ?? w.shifts[0].id, find: person?.name ?? "" });
   const [read, setRead] = useState<ReadRoster | null>(null);
   const [error, setError] = useState("");
 
@@ -62,7 +67,12 @@ export function RosterView({ loadExample }: { loadExample: boolean }) {
       <PageTitle
         back={{ href: "/board", label: "배치판" }}
         title={`${monthName} 근무표에서 ${w.staff.length}명의 근무를 읽었습니다`}
-        actions={<FileButton label="엑셀 올리기" accept=".xlsx" onFile={open} />}
+        actions={
+          <>
+            <FindStaff className="press inline-flex min-h-12 items-center gap-2 rounded-pill bg-fill px-6 font-semibold hover:bg-line"><Search aria-hidden className="size-[18px]" />근무자 찾기</FindStaff>
+            <FileButton label="엑셀 올리기" accept=".xlsx" onFile={open} />
+          </>
+        }
       >
         날짜마다 몇 명이 부족한지 보고, 칸을 눌러 고칠 수 있습니다.{" "}
         <button type="button" onClick={openExample} className="min-h-11 text-ink underline">예시 근무표 넣기</button>
@@ -128,7 +138,7 @@ export function RosterView({ loadExample }: { loadExample: boolean }) {
                             type="button"
                             aria-pressed={on}
                             aria-label={`${formatDay(d)} ${s.name} ${have}명, ${gap ? `${gap}명 부족` : "채워짐"}`}
-                            onClick={() => setPicked({ date: d, shift: s.id })}
+                            onClick={() => setPicked({ date: d, shift: s.id, find: "" })}
                             className={`press h-[76px] w-full rounded-item leading-[1.4] ${on ? "bg-ink text-white" : "hover:bg-hover"}`}
                           >
                             <span className="block text-section font-semibold"><Roll value={have} /></span>
@@ -143,7 +153,7 @@ export function RosterView({ loadExample }: { loadExample: boolean }) {
             </table>
           </div>
         </section>
-        <DayPanel key={`${picked.date} ${shift.id}`} date={picked.date} shiftId={shift.id} />
+        <DayPanel key={`${picked.date} ${shift.id}`} date={picked.date} shiftId={shift.id} find={picked.find} />
       </div>
       <p className="text-note text-sub">
         근무표를 대신 짜거나 출퇴근, 연차, 급여를 계산하지 않습니다. 빈자리를 찾는 데 필요한 인원만 읽습니다.
@@ -173,9 +183,9 @@ function ReadSummary({ read, onApply, onCancel }: { read: ReadRoster; onApply: (
   );
 }
 
-function DayPanel({ date, shiftId }: { date: string; shiftId: string }) {
+function DayPanel({ date, shiftId, find }: { date: string; shiftId: string; find: string }) {
   const w = useWorkplace();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(find);
   const shift = w.shifts.find((s) => s.id === shiftId)!;
   const day = Number(date.slice(8)) - 1;
   const { have, gap } = countDay(w, shift, date);

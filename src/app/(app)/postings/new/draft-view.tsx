@@ -8,6 +8,7 @@ import { ChoiceGroup } from "@/components/choice-group";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
 import { TextField } from "@/components/text-field";
+import { shortPlace } from "@/domain/messages";
 import { findBias, writePosting, type WeekendRule } from "@/domain/posting-draft";
 import { countSeats } from "@/domain/seats";
 import { addPosting } from "@/state/actions";
@@ -36,7 +37,7 @@ export function DraftView() {
 
   const seats = open.filter((s) => picked.includes(s.shift.id)).map((s) => ({ shift: s.shift, count: s.gap }));
   const total = seats.reduce((n, s) => n + s.count, 0);
-  const text = custom ?? writePosting({ seats, weekend, pay });
+  const text = custom ?? writePosting({ place: shortPlace(w.name), seats, weekend, pay });
   const bias = findBias(text);
   const change = (fn: () => void) => { fn(); setCopy("idle"); setListed(false); };
   const labels = new Map(open.map((s) => [`${s.shift.name} ${s.gap}명`, s.shift.id]));

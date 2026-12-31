@@ -1,8 +1,6 @@
 "use client";
 
-import {
-  CalendarDays, ChartNoAxesColumn, ChevronDown, Compass, LayoutGrid, ListChecks, LogOut, Settings, Sprout, UserRound, Users, type LucideIcon,
-} from "lucide-react";
+import { ChevronDown, Compass, LogOut, Search, Settings, UserRound } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -10,18 +8,19 @@ import { useEffect, useRef, useState } from "react";
 import { formatDayFull } from "@/domain/dates";
 import { tasksOf } from "@/domain/today";
 import { nameOf, signOut, useDemo } from "@/state/store";
+import { FindStaff } from "./find-staff";
 import { Avatar } from "./avatar";
 import { Logo } from "./logo";
 import { Roll } from "./roll";
 
 /** 메뉴와, 그 메뉴에 속하는 화면 주소 */
-const NAV: { href: string; label: string; icon: LucideIcon; also?: string[] }[] = [
-  { href: "/board", label: "배치판", icon: LayoutGrid, also: ["/roster", "/postings"] },
-  { href: "/today", label: "오늘 할 일", icon: ListChecks, also: ["/messages", "/call"] },
-  { href: "/calendar", label: "캘린더", icon: CalendarDays, also: ["/interview"] },
-  { href: "/people", label: "지원자", icon: Users, also: ["/match", "/review", "/compare", "/results"] },
-  { href: "/joining", label: "입사와 30일", icon: Sprout },
-  { href: "/report", label: "주간 보고", icon: ChartNoAxesColumn },
+const NAV: { href: string; label: string; also?: string[] }[] = [
+  { href: "/board", label: "배치판", also: ["/roster", "/postings"] },
+  { href: "/today", label: "오늘 할 일", also: ["/messages", "/call"] },
+  { href: "/calendar", label: "캘린더", also: ["/interview"] },
+  { href: "/people", label: "지원자", also: ["/match", "/review", "/compare", "/results"] },
+  { href: "/joining", label: "입사와 30일" },
+  { href: "/report", label: "주간 보고" },
 ];
 
 export function Header() {
@@ -38,36 +37,33 @@ export function Header() {
   }, [path]);
   return (
     <header className="border-b border-line">
-      {/* 윗줄: 어디의 누구인지. 아랫줄: 갈 수 있는 화면. */}
-      <div className="flex min-h-16 items-center gap-4 px-4 sm:px-8">
-        <Link href={demo.accounts[demo.role].home} aria-label="Welcru 첫 화면" className="press flex min-h-11 items-center"><Logo /></Link>
-        <p className="hidden items-baseline gap-2.5 border-l border-control pl-4 text-label whitespace-nowrap md:flex">
-          <span className="font-semibold">{w.name}</span><span className="text-sub">{formatDayFull(w.today)}</span>
-        </p>
-        <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <Link href="/tour" className="press flex min-h-11 items-center gap-1.5 rounded-pill border border-control px-4 text-note font-semibold whitespace-nowrap hover:bg-fill">
-            <Compass aria-hidden className="size-[17px]" />체험 안내
-          </Link>
+      {/* 한 줄에 왼쪽은 갈 수 있는 화면, 오른쪽은 어디의 누구인지. 좁은 화면에서는 메뉴만 아랫줄로 내려간다. */}
+      <div className="flex flex-wrap items-center gap-x-3 px-4 sm:px-8 lg:min-h-[72px] lg:flex-nowrap xl:gap-x-7">
+        <Link href={demo.accounts[demo.role].home} aria-label="Welcru 첫 화면" className="press flex min-h-14 shrink-0 items-center"><Logo /></Link>
+        <nav ref={nav} aria-label="주 메뉴" className="no-bar relative order-last -mx-4 flex w-[calc(100%+32px)] min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain px-2 pb-2 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:p-0">
+          {NAV.map(({ href, label, also }) => {
+            const on = [href, ...(also ?? [])].some(inside);
+            return (
+              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`press relative flex min-h-11 shrink-0 items-center rounded-pill px-3.5 text-body font-semibold whitespace-nowrap ${on ? "text-ink" : "text-sub hover:text-ink"}`}>
+                {on && <motion.span layoutId="nav" className="absolute inset-0 rounded-pill bg-fill" />}
+                <span className="relative flex items-center gap-1.5">
+                  {label}
+                  {href === "/today" && todo > 0 && (
+                    <span className="min-w-5 rounded-pill bg-signal px-1.5 text-center text-[12px] leading-5 font-semibold text-white"><Roll value={todo} /></span>
+                  )}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          <p className="hidden max-w-[190px] text-right text-note leading-[1.4] xl:block">
+            <span className="block truncate font-semibold">{w.name}</span><span className="block text-sub">{formatDayFull(w.today)}</span>
+          </p>
+          <FindStaff className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill"><Search aria-hidden className="size-5" /><span className="sr-only">근무자 찾기</span></FindStaff>
           <AccountMenu />
         </div>
       </div>
-      <nav ref={nav} aria-label="주 메뉴" className="no-bar relative flex gap-1 overflow-x-auto overscroll-x-contain px-1 sm:px-5">
-        {NAV.map(({ href, label, icon: Icon, also }) => {
-          const on = [href, ...(also ?? [])].some(inside);
-          return (
-            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`relative flex min-h-[52px] shrink-0 items-center px-3 pb-1.5 text-body font-semibold transition-colors ${on ? "text-ink" : "text-sub hover:text-ink"}`}>
-              <span className="press flex items-center gap-2">
-                <Icon aria-hidden className="size-[19px]" strokeWidth={on ? 2.4 : 2} />
-                {label}
-                {href === "/today" && todo > 0 && (
-                  <span className="min-w-5 rounded-pill bg-signal px-1.5 text-center text-[12px] leading-5 font-semibold text-white"><Roll value={todo} /></span>
-                )}
-              </span>
-              {on && <motion.span layoutId="nav" className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-pill bg-ink" />}
-            </Link>
-          );
-        })}
-      </nav>
     </header>
   );
 }
@@ -101,6 +97,7 @@ function AccountMenu() {
           >
             <Link href="/settings/profile" onClick={() => setOpen(false)} className={row}><UserRound aria-hidden className="size-[18px]" />내 정보</Link>
             <Link href="/settings" onClick={() => setOpen(false)} className={row}><Settings aria-hidden className="size-[18px]" />사업장 설정</Link>
+            <Link href="/tour" onClick={() => setOpen(false)} className={row}><Compass aria-hidden className="size-[18px]" />체험 안내</Link>
             <hr className="mx-3 my-1.5 border-line" />
             <button type="button" onClick={() => { signOut(); router.push("/"); }} className={row}><LogOut aria-hidden className="size-[18px]" />로그아웃</button>
           </motion.div>

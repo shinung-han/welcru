@@ -1,10 +1,11 @@
 import type { ReadRoster } from "@/domain/import-roster";
 import { emptyReview, type Slot } from "@/domain/interview";
 import { pendingSwaps } from "@/domain/matching";
-import { writeMessage } from "@/domain/messages";
+import { shortPlace, writeMessage } from "@/domain/messages";
 import { ERASED_NAME, KEEP_MONTHS, purgeOn } from "@/domain/privacy";
 import { addMonths, isWeekend } from "@/domain/dates";
 import { countSeats, planOf } from "@/domain/seats";
+import { sortShifts } from "@/domain/shift-time";
 import type {
   Applicant, Answers, Hire, IsoDate, Message, OnboardingStep, Outcome, Review, RosterCell, ShiftId, Staff, Stamped, SwapCase, Workplace,
 } from "@/domain/types";
@@ -103,9 +104,13 @@ export const applyRoster = (read: Pick<ReadRoster, "staff" | "cells">): Change =
 });
 
 /** 설정에서 고친 시간대와 근무자를 반영한다. 근거가 사라진 자리 조정은 지운다. */
-export const applySettings = (next: Pick<Workplace, "shifts" | "staff">): Change => (w) => ({
+export const applySettings = (next: Pick<Workplace, "name" | "shifts" | "staff">): Change => (w) => ({
   ...w,
   ...next,
+  shifts: sortShifts(next.shifts),
+  // 이미 보낸 문자는 그대로 두고, 보내기 전 문자에만 새 이름을 넣는다.
+  messages: next.name === w.name ? w.messages
+    : w.messages.map((m) => (m.sentAt ? m : { ...m, text: m.text.replaceAll(shortPlace(w.name), shortPlace(next.name)) })),
   swaps: w.swaps.filter((c) =>
     next.staff.some((p) => p.id === c.staffId && !p.lastDay && (c.status === "거절" || c.status === "완료" || p.wish?.shift === c.to)),
   ),

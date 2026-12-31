@@ -3,7 +3,9 @@ import type { Applicant, Message, ShiftId, Workplace } from "./types";
 
 export const PLACE = "1층 안내 데스크";
 const shiftOf = (a: Applicant, w: Workplace) => w.shifts.find((s) => a.answers?.shifts.includes(s.id));
-const place = (w: Workplace) => w.name.split(" ")[0];
+/** 문자에 적는 짧은 이름. "새솔타워 시설운영" → "새솔타워" */
+export const shortPlace = (name: string) => name.trim().replace(/\s+(시설)?(운영|관리)$/, "");
+const place = (w: Workplace) => shortPlace(w.name);
 
 /** 상황에 맞는 문자 초안. 보내기 전에 사람이 읽고 고칠 수 있다. */
 export function writeMessage(kind: Message["kind"], a: Applicant, w: Workplace, extra: { shift?: ShiftId } = {}): string {

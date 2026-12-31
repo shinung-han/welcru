@@ -1,0 +1,99 @@
+"use client";
+
+import { Search, X } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { formatDay, weekdayOf } from "@/domain/dates";
+import { findStaff, weekOf } from "@/domain/find-staff";
+import { shiftName, shiftsWithHours } from "@/domain/shift-name";
+import type { Staff, Workplace } from "@/domain/types";
+import { useWorkplace } from "@/state/store";
+import { inputLook } from "./text-field";
+
+/** 어느 화면에서든 근무자를 이름으로 찾는 창. 누르는 버튼의 모양은 쓰는 곳에서 정한다. */
+export function FindStaff({ className, children }: { className: string; children: ReactNode }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const close = () => box.current?.close();
+  return (
+    <>
+      <button type="button" aria-haspopup="dialog" className={className} onClick={() => { setOpen(true); box.current?.showModal(); }}>{children}</button>
+      <dialog
+        ref={box}
+        aria-label="근무자 찾기"
+        onClose={() => setOpen(false)}
+        onClick={(e) => { if (e.target === box.current) close(); }}
+        className="pop m-auto mt-[9vh] w-[min(620px,calc(100vw-32px))] rounded-panel bg-white p-0 text-left text-ink backdrop:bg-ink/40"
+      >
+        {open && <Finder onClose={close} />}
+      </dialog>
+    </>
+  );
+}
+
+function Finder({ onClose }: { onClose: () => void }) {
+  const w = useWorkplace();
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
+  const found = useMemo(() => findStaff(w.staff, query), [w.staff, query]);
+  // 한 명만 남으면 누르지 않아도 펼친다.
+  const openId = found.length === 1 ? found[0].id : picked;
+  return (
+    <div className="flex h-[min(620px,78vh)] flex-col gap-3 p-5 sm:p-6">
+      <div className="flex items-center gap-2">
+        <label className="relative flex-1">
+          <span className="sr-only">근무자 이름</span>
+          <Search aria-hidden className="absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-sub" />
+          <input autoFocus type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="근무자 이름을 적어 주세요" className={`${inputLook} w-full pl-11`} />
+        </label>
+        <button type="button" aria-label="닫기" onClick={onClose} className="press flex size-11 shrink-0 items-center justify-center rounded-pill hover:bg-fill"><X aria-hidden className="size-5" /></button>
+      </div>
+      <p role="status" className="text-note text-sub">{!found.length ? "찾는 이름이 없습니다." : query.trim() ? `${found.length}명을 찾았습니다.` : `근무자 ${found.length}명입니다. 이름을 누르면 이번 주 근무가 나옵니다.`}</p>
+      <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 [scrollbar-gutter:stable]">
+        {found.map((p) => (
+          <li key={p.id} className="border-b border-line">
+            <button type="button" aria-expanded={openId === p.id} onClick={() => setPicked(picked === p.id ? null : p.id)} className="flex min-h-14 w-full items-center justify-between gap-3 px-1 text-left hover:bg-hover">
+              <strong className="font-semibold">{p.name}</strong>
+              <span className="text-label text-sub">{shiftsWithHours(w.shifts, [p.shift])}</span>
+            </button>
+            {openId === p.id && <PersonWeek w={w} person={p} onGo={onClose} />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function PersonWeek({ w, person, onGo }: { w: Workplace; person: Staff; onGo: () => void }) {
+  const facts = [
+    person.weekend === "없음" ? "주말에는 일하지 않습니다." : `주말 근무는 ${person.weekend}입니다.`,
+    person.wish && `${shiftName(w.shifts, person.wish.shift)}로 옮기고 싶어 합니다.`,
+    person.lastDay && `${formatDay(person.lastDay)}까지 일하고 퇴사합니다.`,
+  ].filter(Boolean);
+  return (
+    <div className="flex flex-col gap-3 pb-5">
+      <p className="px-1 text-label text-sub">{facts.join(" ")}</p>
+      <ul aria-label={`${person.name} 님의 이번 주 근무`} className="grid grid-cols-7 gap-1">
+        {weekOf(w, person).map((d) => {
+          const today = d.date === w.today;
+          const text = d.shift ? shiftName(w.shifts, d.shift) : d.kind === "확인 필요" ? "확인" : d.kind === "쉼" ? "쉼" : "–";
+          const look = `flex min-h-[68px] flex-col items-center justify-center rounded-input text-center leading-[1.4] ${today ? "bg-ink text-white" : "bg-fill"}`;
+          const inner = (
+            <>
+              <span className={`text-note ${today ? "" : "text-sub"}`}>{Number(d.date.slice(8))} {weekdayOf(d.date)}</span>
+              <span className={`max-w-full truncate px-0.5 ${d.shift ? "font-bold" : "font-medium"} ${d.kind === "확인 필요" && !today ? "text-signal" : ""}`}>{text}</span>
+            </>
+          );
+          return (
+            <li key={d.date} aria-current={today ? "date" : undefined} className="min-w-0">
+              {d.kind === "기록 없음" ? <span className={look}>{inner}</span> : (
+                <Link href={`/roster?date=${d.date}&staff=${person.id}`} onClick={onGo} className={`press ${look} ${today ? "hover:bg-ink-hover" : "hover:bg-line"}`}>{inner}</Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="px-1 text-note text-sub">날짜를 누르면 근무표에서 그날 근무를 고칠 수 있습니다.</p>
+    </div>
+  );
+}

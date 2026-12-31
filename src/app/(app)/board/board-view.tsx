@@ -1,16 +1,17 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Eye, Undo2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
-import { ButtonLink } from "@/components/button";
+import { Button, ButtonLink } from "@/components/button";
+import { FindStaff } from "@/components/find-staff";
 import { PageTitle } from "@/components/page-title";
 import { CountRow } from "@/components/rows";
 import { formatHours } from "@/domain/dates";
 import { MATCH_STATUSES, activeSwapOf, matchApplicant } from "@/domain/matching";
 import { countSeats, planOf, totalGap } from "@/domain/seats";
-import { shiftName } from "@/domain/shift-name";
+import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import { buildTimeline } from "@/domain/timeline";
 import type { SwapCase, Workplace } from "@/domain/types";
 import { tasksOf } from "@/domain/today";
@@ -54,7 +55,7 @@ export function BoardView() {
   const tasks = Map.groupBy(tasksOf(w, role), (t) => t.group);
 
   const title = showAfter
-    ? `두 사람을 배치하면 빈자리가 ${gap}명으로 줄어듭니다`
+    ? `옮기면 빈자리가 ${totalGap(countSeats(w))}명에서 ${gap}명으로 줄어듭니다`
     : gap ? `지금 빈자리는 ${gap}명입니다` : "지금은 빈자리가 없습니다";
   const tag = (id: string) => {
     if (!swap) return null;
@@ -67,30 +68,25 @@ export function BoardView() {
       <PageTitle
         title={title}
         actions={swap && (
-          <div role="group" aria-label="배치 보기" className="flex rounded-pill bg-fill p-1">
-            {[false, true].map((on) => (
-              <button
-                key={String(on)}
-                type="button"
-                aria-pressed={showAfter === on}
-                onClick={() => setAfter(on)}
-                className={`press relative min-h-11 rounded-pill px-5 text-label font-semibold ${showAfter === on ? "text-white" : ""}`}
-              >
-                {showAfter === on && <motion.span layoutId="board-toggle" className="absolute inset-0 rounded-pill bg-ink" />}
-                <span className="relative">{on ? "두 사람을 배치하면" : "지금"}</span>
-              </button>
-            ))}
-          </div>
+          <Button tone="secondary" icon={showAfter ? Undo2 : Eye} onClick={() => setAfter(!showAfter)}>
+            {showAfter ? "미리보기 끝내기" : `${swap.staff.name} 님을 옮기면? 미리보기`}
+          </Button>
         )}
       >
-        <p>
+        {showAfter ? (
+          <p>
+            {shiftsWithHours(w.shifts, [swap.from])}에서 일하는 {swap.staff.name} 님이 {shiftsWithHours(w.shifts, [swap.to])}로 옮기고, 비는 자리에 지원자 {swap.applicant.name} 님이 들어온 모습입니다.{" "}
+            <strong className="font-semibold text-ink">미리보기일 뿐, 실제 배치는 바뀌지 않았습니다.</strong>
+          </p>
+        ) : <p>
           정원 {need}명 중 {filled}명이 채워집니다. 퇴사 예정 {leaving}명과 입사 예정 {coming}명을 반영한 평일 기준입니다.{" "}
           <Link href="/roster" className="mr-2 inline-block py-1 text-ink underline">근무표 보기</Link>{" "}
+          <FindStaff className="mr-2 inline-block py-1 text-ink underline">근무자 찾기</FindStaff>{" "}
           <Link href="/postings" className="inline-block py-1 text-ink underline">공고 보기</Link>
-        </p>
+        </p>}
       </PageTitle>
 
-      <section aria-label="시간대별 배치">
+      <section aria-label={showAfter ? "옮긴 뒤 미리보기" : "시간대별 배치"} className={`-m-4 rounded-panel border-2 border-dashed p-4 transition-colors duration-300 ${showAfter ? "border-ink" : "border-transparent"}`}>
         <div aria-hidden className="hidden h-8 grid-cols-[56px_minmax(0,1fr)_132px] gap-x-5 text-note text-sub md:grid">
           <span />
           <span className="relative">

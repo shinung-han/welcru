@@ -1,8 +1,13 @@
+import { formatHour } from "./dates";
 import type { Shift } from "./types";
 
 const hours = (time: string) => {
   const [h, m] = time.split(":").map(Number);
   return h + m / 60;
+};
+const clock = (h: number) => {
+  const m = Math.round(h * 60);
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
 /** 눈금 글자가 겹치지 않는 간격(시간) */
 const MIN_TICK = 2.5;
@@ -25,7 +30,7 @@ export function buildTimeline(shifts: Shift[]) {
     bars: spans.map((s) => ({ left: at(s.from), width: at(s.to) - at(s.from) })),
     ticks: ticks.map((h) => ({
       left: at(h),
-      label: `${h >= 24 ? "다음 날 " : ""}${String(Math.floor(h % 24)).padStart(2, "0")}시`,
+      label: `${h >= 24 ? "다음 날 " : ""}${formatHour(clock(h % 24))}`,
     })),
   };
 }

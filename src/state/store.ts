@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { saesol } from "@/data/saesol";
 import { record } from "@/domain/history";
+import { sortShifts } from "@/domain/shift-time";
 import type { LogKind, Workplace } from "@/domain/types";
 import type { Stamp } from "./actions";
 
@@ -17,6 +18,8 @@ export type Account = {
 };
 export type Demo = {
   signedIn: boolean;
+  /** 자동 로그인. 꺼져 있으면 브라우저를 닫을 때 로그인도 끝난다. */
+  keep?: boolean;
   role: Role;
   accounts: Record<Role, Account>;
   /** 화면의 움직임을 줄일지 */
@@ -26,6 +29,10 @@ export type Demo = {
 
 /** 데이터 모양이 바뀌면 숫자를 올린다. 예전 저장은 버리고 처음 상태로 시작한다. */
 const KEY = "welcru-demo-2";
+/** 브라우저를 닫으면 사라지는 표시. 자동 로그인을 켜지 않은 로그인이 어디까지 이어질지 정한다. */
+const SESSION = "welcru-session";
+const inSession = () => document.cookie.split("; ").includes(`${SESSION}=1`);
+const markSession = (on: boolean) => { document.cookie = `${SESSION}=1; path=/; samesite=lax${on ? "" : "; max-age=0"}`; };
 const START: Demo = {
   signedIn: false,
   role: "부소장",
@@ -45,7 +52,9 @@ function read(): Demo {
     const saved = localStorage.getItem(KEY);
     const demo = saved ? (JSON.parse(saved) as Partial<Demo> | null) : null;
     // 빠진 부분이 있는 저장은 쓰지 않는다. 화면이 멈추는 것보다 처음부터 보이는 편이 낫다.
-    if (demo?.accounts && demo.role && demo.workplace && Object.keys(saesol).every((k) => k in demo.workplace!)) return demo as Demo;
+    if (demo?.accounts && demo.role && demo.workplace && Object.keys(saesol).every((k) => k in demo.workplace!)) {
+      return { ...(demo as Demo), signedIn: Boolean(demo.signedIn && (demo.keep || inSession())), workplace: { ...demo.workplace, shifts: sortShifts(demo.workplace.shifts) } };
+    }
   } catch {
     // 저장소를 쓸 수 없는 브라우저에서는 새로고침 전까지만 유지된다.
   }
@@ -108,8 +117,15 @@ export function updateWorkplace(change: (w: Workplace) => Workplace, note?: Note
   set({ ...now, workplace: note ? record(now.workplace, next, { at, who, kind: note.kind, text: note.text }, note.final ?? false) : next });
 }
 
-export const signIn = (role: Role) => set({ ...snapshot(), role, signedIn: true });
-export const signOut = () => set({ ...snapshot(), signedIn: false });
+export function signIn(role: Role, keep = snapshot().keep) {
+  markSession(true);
+  set({ ...snapshot(), role, keep, signedIn: true });
+}
+/** 로그아웃하면 자동 로그인도 풀린다. */
+export function signOut() {
+  markSession(false);
+  set({ ...snapshot(), keep: false, signedIn: false });
+}
 export const setCalm = (calm: boolean) => set({ ...snapshot(), calm });
 export const editAccount = (role: Role, patch: Partial<Account>) => {
   const d = snapshot();

@@ -9,18 +9,19 @@ const WEEKEND_TEXT: Record<WeekendRule, string> = {
 };
 
 export type DraftInput = {
+  place: string;
   seats: { shift: Shift; count: number }[];
   weekend: WeekendRule;
   pay: string;
 };
 
-export function writePosting({ seats, weekend, pay }: DraftInput): string {
+export function writePosting({ place, seats, weekend, pay }: DraftInput): string {
   const hours = seats.map(({ shift: s, count }) => {
     const next = s.end <= s.start ? "다음 날 " : "";
     return `- ${formatHour(s.start)}~${next}${formatHour(s.end)}, ${count}명`;
   });
   return [
-    "새솔타워 시설 안내·지원 직원을 모집합니다",
+    `${place} 시설 안내·지원 직원을 모집합니다`,
     "",
     "방문객을 안내하고, 물품을 옮기고, 맡은 구역을 살피는 일입니다. 처음이어도 업무와 위치 교육을 받고 시작합니다.",
     "",
