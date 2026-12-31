@@ -5,6 +5,7 @@ import { Button, ButtonLink } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
 import { daysBetween, formatDay } from "@/domain/dates";
+import { deptName } from "@/domain/department";
 import { shiftName, shiftNames, shiftsWithHours } from "@/domain/shift-name";
 import { askAgain } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
@@ -23,7 +24,7 @@ export function RefillView({ id }: { id: string }) {
   const asked = (pastId: string) => w.applicants.some((a) => a.pastId === pastId && !a.outcome);
   return (
     <>
-      <PageTitle back={back} title={`${h.name} 님이 그만두어 ${shiftsWithHours(w.shifts, [h.shift])}에 빈자리가 1명 생겼습니다`}>
+      <PageTitle back={back} title={`${h.name} 님이 그만두어 ${deptName(w.departments, h.dept)} ${shiftsWithHours(w.shifts, [h.shift])}에 빈자리가 1명 생겼습니다`}>
         일을 시작한 지 {h.startsOn && daysBetween(h.startsOn, h.left.lastDay) + 1}일째였습니다. 공고를 새로 올리기 전에 지난 지원자부터 확인합니다.
       </PageTitle>
       <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
@@ -37,8 +38,8 @@ export function RefillView({ id }: { id: string }) {
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line py-3.5">
                   <strong className="w-16 font-semibold">{p.name}</strong>
-                  <span className="min-w-0 flex-[1_1_220px]">{p.shifts ? `${shiftNames(w.shifts, p.shifts)} 가능` : "가능한 시간대 기록 없음"}<span className="block text-note text-sub">{can ? p.reason : `${name}도 가능한지는 확인이 필요합니다. ${p.reason}`}</span></span>
-                  <Button tone={on || !can ? "secondary" : "primary"} icon={MessageSquare} disabled={on} onClick={() => updateWorkplace(askAgain(p.id, h.shift), { kind: "지원자", text: `${p.name} 님에게 조건을 다시 묻는 문자를 준비함` })}>{on ? "문자 준비됨" : "문자 준비하기"}</Button>
+                  <span className="min-w-0 flex-[1_1_220px]">{p.dept && `${deptName(w.departments, p.dept)}, `}{p.shifts ? `${shiftNames(w.shifts, p.shifts)} 가능` : "가능한 시간대 기록 없음"}<span className="block text-note text-sub">{can ? p.reason : `${name}도 가능한지는 확인이 필요합니다. ${p.reason}`}</span></span>
+                  <Button tone={on || !can ? "secondary" : "primary"} icon={MessageSquare} disabled={on} onClick={() => updateWorkplace(askAgain(p.id, h.shift, h.dept), { kind: "지원자", text: `${p.name} 님에게 조건을 다시 묻는 문자를 준비함` })}>{on ? "문자 준비됨" : "문자 준비하기"}</Button>
                 </li>
               );
             })}

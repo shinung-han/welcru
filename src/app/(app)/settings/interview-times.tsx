@@ -3,22 +3,42 @@
 import { X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/button";
+import { ChoiceGroup } from "@/components/choice-group";
 import { DateInput } from "@/components/date-input";
 import { inputLook } from "@/components/text-field";
 import { formatDayFull } from "@/domain/dates";
-import { bookedOn } from "@/domain/interview";
-import { setDayOff, setInterviewTimes } from "@/state/actions";
+import { bookedOn, minutesPer } from "@/domain/interview";
+import { setDayOff, setInterviewTimes, setPayday } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
 
+const LENGTHS = ["20분", "30분", "40분", "60분"];
 const DAYS = ["월", "화", "수", "목", "금"];
 
 /** 면접할 수 있는 시간표. 누르면 바로 저장하고, 아래 알림에서 되돌릴 수 있다. */
 export function InterviewTimes() {
-  const { interviewTimes: t } = useWorkplace();
+  const w = useWorkplace();
+  const t = w.interviewTimes;
   const open = t.times.length * DAYS.length - t.closed.length;
   return (
     <>
-      <p className="text-sub">면접을 잡을 때 켜 둔 시간이 빈 시간으로 나옵니다. 그때그때 다른 시각을 적을 수도 있습니다. 한 사람에 20분씩 잡습니다.</p>
+      <div className="flex flex-wrap gap-x-12 gap-y-6 pb-4">
+        <div className="flex flex-col gap-2">
+          <h3 className="text-section font-bold">면접 한 번에 걸리는 시간</h3>
+          <ChoiceGroup label="면접 시간" options={LENGTHS} value={[`${minutesPer(w)}분`]} onPick={(x) => updateWorkplace(setInterviewTimes({ ...t, minutes: Number.parseInt(x) }), { kind: "지원자", text: `면접 한 번을 ${x}으로 정함` })} />
+          <p className="text-note text-sub">안내 문자에 적히고, 이 시간 안에 다른 면접이 있으면 겹친다고 알립니다.</p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <h3 className="text-section font-bold">급여일</h3>
+          <label className="flex items-center gap-2">매월
+            <select aria-label="급여일" value={w.payday} onChange={(e) => updateWorkplace(setPayday(Number(e.target.value)), { kind: "입사", text: `급여일을 매월 ${e.target.value}일로 정함` })} className={inputLook}>
+              {Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}일</option>)}
+            </select>
+          </label>
+          <p className="text-note text-sub">월말에 신청한 교육비가 다음 달 이날 들어옵니다.</p>
+        </div>
+      </div>
+      <h3 className="text-section font-bold">면접할 수 있는 시간</h3>
+      <p className="text-sub">면접을 잡을 때 켜 둔 시간이 빈 시간으로 나옵니다. 그때그때 다른 시각을 적을 수도 있습니다.</p>
       <div className="relative overflow-x-auto overscroll-x-contain">
         <table className="w-full min-w-[520px] table-fixed text-center">
           <thead><tr className="border-b border-line text-note text-sub"><th scope="col" className="w-20 pb-2.5 text-left font-normal">시각</th>{DAYS.map((d) => <th key={d} scope="col" className="pb-2.5 font-normal">{d}</th>)}</tr></thead>

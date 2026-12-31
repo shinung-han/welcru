@@ -56,7 +56,7 @@ function meeting(a: Applicant): string {
 }
 
 await writeExcel([
-  sheet("근무자", [10, 10, 10, 28], ["이름", "시간대", "주말", "비고"], w.staff.map((p) => [
+  sheet("근무자", [10, 10, 10, 28], ["이름", "시간대", "주말", "비고"], w.staff.filter((p) => !p.lastDay || p.lastDay >= w.today).map((p) => [
     p.name, p.shift, p.weekend,
     p.lastDay ? `${formatDay(p.lastDay)}까지 근무` : p.wish ? `${p.wish.shift}로 옮기고 싶다고 함` : "",
   ])),

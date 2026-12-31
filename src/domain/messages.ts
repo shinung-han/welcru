@@ -1,10 +1,12 @@
 import { addDays, formatClock, formatDay, formatDayFull, formatHours } from "./dates";
-import { trainingOf } from "./onboarding";
+import { deptName } from "./department";
+import { minutesPer } from "./interview";
+import { trainingOf, trainingPayday } from "./onboarding";
 import type { Applicant, Message, ShiftId, Workplace } from "./types";
 
 export const PLACE = "1층 안내 데스크";
 const shiftOf = (a: Applicant, w: Workplace) => w.shifts.find((s) => a.answers?.shifts.includes(s.id));
-/** 문자에 적는 짧은 이름. "새솔타워 시설운영" → "새솔타워" */
+/** 문자에 적는 짧은 이름. "한빛 빌딩 시설운영" → "한빛 빌딩" */
 export const shortPlace = (name: string) => name.trim().replace(/\s+(시설)?(운영|관리)$/, "");
 const place = (w: Workplace) => shortPlace(w.name);
 
@@ -22,16 +24,17 @@ const REPLY = "번호와 함께 짧게 답장해 주세요.";
 /** 상황에 맞는 문자 초안. 관리자가 읽고 고쳐 자기 휴대폰으로 보낸다. */
 export function writeMessage(kind: Message["kind"], a: Applicant, w: Workplace, extra: { shift?: ShiftId } = {}): string {
   const s = w.shifts.find((x) => x.id === extra.shift) ?? shiftOf(a, w);
-  const work = s ? `${s.name} 근무(${formatHours(s)})` : "근무";
+  const dept = a.dept ? `${deptName(w.departments, a.dept)} ` : "";
+  const work = s ? `${dept}${s.name} 근무(${formatHours(s)})` : "근무";
   const when = a.interview ? `${formatDayFull(a.interview.on)} ${formatClock(a.interview.at)}` : "";
   switch (kind) {
     case "면접 시간 제안":
       if (a.interview?.movedFrom) return `${a.name} 님, ${place(w)}입니다. 면접 시간을 ${when}로 바꾸려고 합니다. 장소는 ${PLACE}입니다. 오실 수 있는지 답장 부탁드립니다. 어려우시면 가능한 날짜와 시간을 알려 주세요.`;
-      return `${a.name} 님, ${place(w)}입니다. ${when}에 ${work} 면접을 보려고 합니다. 장소는 ${PLACE}이고 20분 정도 걸립니다. 오실 수 있는지 답장 부탁드립니다. 어려우시면 가능한 날짜와 시간을 알려 주세요.`;
+      return `${a.name} 님, ${place(w)}입니다. ${when}에 ${work} 면접을 보려고 합니다. 장소는 ${PLACE}이고 ${minutesPer(w)}분 정도 걸립니다. 오실 수 있는지 답장 부탁드립니다. 어려우시면 가능한 날짜와 시간을 알려 주세요.`;
     case "면접 안내":
       if (a.interview?.silentOn) return `${a.name} 님, ${place(w)}입니다. ${when} 면접에 오실 수 있는지 답장을 기다리고 있습니다. 다른 날이 편하시면 가능한 날짜와 시간을 알려 주세요.`;
       if (a.interview?.movedFrom) return `${a.name} 님, ${place(w)}입니다. 말씀하신 대로 면접 시간을 ${when}로 바꾸었습니다. ${PLACE}에서 뵙겠습니다. 다시 바꿔야 하면 답장 주세요.`;
-      return `${a.name} 님, ${when}에 ${place(w)} ${PLACE}에서 뵙겠습니다. 면접은 20분 정도입니다. 오실 수 있는지 답장으로 알려 주세요.`;
+      return `${a.name} 님, ${when}에 ${place(w)} ${PLACE}에서 뵙겠습니다. 면접은 ${minutesPer(w)}분 정도입니다. 오실 수 있는지 답장으로 알려 주세요.`;
     case "답 부탁":
       return `${a.name} 님, ${place(w)}입니다. 지원해 주셔서 감사합니다. 맞는 근무 시간을 찾으려고 여쭤봅니다. ${REPLY}\n${questions(w)}`;
     case "조건 다시 묻기":
@@ -54,7 +57,7 @@ function writeResult(a: Applicant, w: Workplace): string {
     const hire = w.hires.find((h) => h.applicantId === a.id);
     const t = hire && trainingOf(hire);
     const start = !t ? "함께 일하게 되어 기쁩니다. 교육 날짜를 정하려고 하니 가능한 날을 답해 주세요."
-      : `함께 일하게 되어 기쁩니다. ${formatDay(t.from)}부터 ${formatDay(t.to)}까지 위치와 업무 교육을 받고${hire.startsOn ? `, ${formatDay(hire.startsOn)}부터 근무합니다` : " 근무를 시작합니다"}. 교육 기간에는 교육비를 드립니다.`;
+      : `함께 일하게 되어 기쁩니다. ${formatDay(t.from)}부터 ${formatDay(t.to)}까지 위치와 업무 교육을 받고${hire.startsOn ? `, ${formatDay(hire.startsOn)}부터 근무합니다` : " 근무를 시작합니다"}. 교육비는 ${formatDay(trainingPayday(hire, w.payday)!)} 급여일에 들어갑니다.`;
     return `${hello} ${start} 등본, 사진, 통장사본은 교육 때 가져와 주세요.`;
   }
   if (a.outcome?.result === "보류") {

@@ -1,8 +1,9 @@
 import { addDays, daysInMonth, formatDayFull } from "./dates";
 import { formatClock } from "./dates";
 import { interviewsOf } from "./interview";
-import { dueOf, TALK_STEPS, trainingDays } from "./onboarding";
-import { shiftName, shiftNames } from "./shift-name";
+import { dueOf, TALK_STEPS, trainingDays, trainingPayday } from "./onboarding";
+import { placeName } from "./department";
+import { shiftNames } from "./shift-name";
 import { tasksOf } from "./today";
 import type { IsoDate, Workplace } from "./types";
 
@@ -28,19 +29,25 @@ export function eventsOf(w: Workplace): CalendarEvent[] {
     if (a.outcome?.result === "보류" && a.outcome.againOn && !a.erased) events.push({ on: a.outcome.againOn, kind: "기타", time: "", name: `${a.name} 다시 보기`, text: `보류: ${a.outcome.reason}`, href: `/people/${a.id}`, signal: a.outcome.againOn <= w.today });
   }
   for (const p of w.staff) {
-    if (p.lastDay) events.push({ on: p.lastDay, kind: "퇴사", time: "", name: p.name, text: `${shiftName(w.shifts, p.shift)} 근무자, 마지막 근무일`, href: "/settings?tab=근무자", signal: p.lastDay >= w.today });
+    if (p.lastDay) events.push({ on: p.lastDay, kind: "퇴사", time: "", name: p.name, text: `${placeName(w, p.dept, p.shift)}, 마지막 근무일`, href: `/staff/${p.id}`, signal: p.lastDay >= w.today });
   }
   for (const h of w.hires) {
     const href = `/joining?who=${h.id}`;
     trainingDays(h).forEach((on, i, all) => events.push({ on, kind: "교육과 발령", time: "", name: h.name, text: `교육 ${i + 1}일째${i === all.length - 1 ? ", 마지막 날" : ""}`, href }));
     if (!h.startsOn) continue;
-    events.push({ on: h.startsOn, kind: "교육과 발령", time: "", name: h.name, text: `${shiftName(w.shifts, h.shift)} 발령일`, href });
+    events.push({ on: h.startsOn, kind: "교육과 발령", time: "", name: h.name, text: `${placeName(w, h.dept, h.shift)} 발령일`, href });
     if (h.left) continue;
     for (const step of TALK_STEPS) {
       const on = dueOf(h, step)!;
       events.push({ on, kind: "30일 점검", time: "", name: h.name, text: `${step} 이야기 나누기${h.done[step] ? ", 마침" : ""}`, href, signal: !h.done[step] && on <= w.today });
     }
   }
+  const pay = (dateOf: (h: Workplace["hires"][number]) => IsoDate | null) => Map.groupBy(w.hires.filter((h) => dateOf(h)), (h) => dateOf(h)!);
+  for (const [on, list] of pay((h) => dueOf(h, "교육비 신청"))) {
+    const left = list.filter((h) => !h.done["교육비 신청"]);
+    events.push({ on, kind: "기타", time: "", name: "교육비 신청", text: `${(left.length ? left : list).map((h) => h.name).join(", ")}${left.length ? "" : ", 마침"}`, href: `/joining?who=${(left[0] ?? list[0]).id}`, signal: left.length > 0 && on <= w.today });
+  }
+  for (const [on, list] of pay((h) => trainingPayday(h, w.payday))) events.push({ on, kind: "기타", time: "", name: "교육비 들어오는 급여일", text: list.map((h) => h.name).join(", "), href: `/joining?who=${list[0].id}` });
   for (const p of w.postings) events.push({ on: p.postedOn, kind: "기타", time: "", name: "공고 올림", text: p.name, href: "/postings" });
   const todo = tasksOf(w, "부소장").length;
   if (todo) events.push({ on: w.today, kind: "기타", time: "", name: `할 일 ${todo}가지`, text: "오늘 할 일에서 봅니다", href: "/today", signal: true });

@@ -43,6 +43,7 @@ export function AddView() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [posting, setPosting] = useState(open[0]?.id ?? "");
+  const [dept, setDept] = useState("");
   const [added, setAdded] = useState<{ id: string; name: string }[] | null>(null);
 
   const show = (people: ReadApplicant[], from: string) => {
@@ -89,6 +90,7 @@ export function AddView() {
   function save() {
     const people = ready.map(({ item, issue }) => ({
       postingId: posting,
+      dept: dept || undefined,
       name: item.name,
       phone: formatPhone(item.phone),
       note: item.note,
@@ -162,6 +164,14 @@ export function AddView() {
               <ul className="rise flex flex-col gap-3">
                 {rows.map((r) => <PersonRow key={r.item.key} {...r} onEdit={(p) => edit(r.item.key, p)} />)}
               </ul>
+              <label className="flex flex-col gap-1.5 text-label text-sub">
+                어느 부서에 지원했나요?
+                <select value={dept} onChange={(e) => setDept(e.target.value)} className={inputLook}>
+                  <option value="">아직 모름</option>
+                  {w.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+                <span className="text-note">이 명단 전체에 넣습니다. 한 사람씩은 지원자 화면에서 바꿀 수 있습니다.</span>
+              </label>
               {open.length > 1 && (
                 <label className="flex flex-col gap-1.5 text-label text-sub">
                   어느 공고의 지원자인가요?

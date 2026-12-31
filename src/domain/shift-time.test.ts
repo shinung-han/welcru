@@ -20,7 +20,7 @@ test("시간대는 시작이 이른 순서로 놓인다", () => {
 });
 
 test("바꾼 이름은 변경 기록에서 되돌릴 수 있다", () => {
-  const after = applySettings({ name: "한빛 빌딩", capacity: 110, shifts: [...saesol.shifts, b], staff: saesol.staff })(saesol);
+  const after = applySettings({ name: "한빛 빌딩", capacity: 110, shifts: [...saesol.shifts, b] })(saesol);
   const w = record(saesol, after, { at: "2027-01-14 09:00", who: "권이안 부소장", kind: "배치", text: "" }, false);
   const back = toggleEntry(w, w.log[0].id);
   expect(after.capacity).toBe(110);
@@ -31,8 +31,8 @@ test("바꾼 이름은 변경 기록에서 되돌릴 수 있다", () => {
 });
 
 test("사업장 이름을 바꾸면 아직 보내지 않은 문자에도 들어간다", () => {
-  const next = applySettings({ name: "한빛 빌딩", shifts: saesol.shifts, staff: saesol.staff })(saesol);
+  const next = applySettings({ name: "한빛 빌딩", shifts: saesol.shifts })(saesol);
   expect(next.name).toBe("한빛 빌딩");
-  expect(next.messages.some((m) => !m.sentAt && m.text.includes("새솔타워"))).toBe(false);
+  expect(next.messages.some((m) => !m.sentAt && m.text.includes("새솔누리"))).toBe(false);
   expect(next.messages.filter((m) => m.sentAt)).toEqual(saesol.messages.filter((m) => m.sentAt));
 });

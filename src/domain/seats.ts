@@ -1,9 +1,11 @@
 import { isWeekend } from "./dates";
-import type { Hire, IsoDate, Shift, ShiftId, Staff, SwapCase, Workplace } from "./types";
+import { needOf } from "./department";
+import type { Department, DeptId, Hire, IsoDate, Shift, ShiftId, Staff, SwapCase, Workplace } from "./types";
 
-export type Seat = { shift: Shift; filled: number; gap: number };
+/** filled와 need, gap은 부서를 고르면 그 부서만, 아니면 모든 부서를 더한 수다. */
+export type Seat = { shift: Shift; need: number; filled: number; gap: number };
 
-type People = { shifts: Shift[]; staff: Staff[]; hires: Hire[]; swaps?: SwapCase[] };
+type People = { departments: Department[]; shifts: Shift[]; staff: Staff[]; hires: Hire[]; swaps?: SwapCase[] };
 
 /** 합격한 지원자와 함께 옮기기로 정해졌고 아직 시작 전인 자리 조정 */
 export const confirmedSwaps = ({ swaps = [], hires }: Pick<People, "swaps" | "hires">) =>
@@ -12,47 +14,62 @@ export const confirmedSwaps = ({ swaps = [], hires }: Pick<People, "swaps" | "hi
 /** 배치판을 미리 볼 때 쓰는 가정. 원래 데이터는 바꾸지 않는다. */
 export type Plan = {
   moves?: { staffId: string; to: ShiftId }[];
-  joins?: ShiftId[];
+  /** 새로 들어올 사람. 부서 대신 옮기는 근무자를 주면 그 사람의 부서로 센다. */
+  joins?: { shift: ShiftId; dept?: DeptId; staffId?: string }[];
 };
 
 /**
- * 시간대별 평일 빈자리.
+ * 시간대별 평일 빈자리. 부서마다 따로 세어 더한다. 한 부서가 넘쳐도 다른 부서의 빈자리는 채워지지 않는다.
  * 채워질 인원 = 현재 인원 - 퇴사 예정 + 입사 예정, 빈자리 = 정원 - 채워질 인원
  * 합격자와 함께 옮기기로 정해진 근무자는 옮긴 자리로 센다.
  */
-export function countSeats({ shifts, staff, hires, swaps }: People, plan: Plan = {}): Seat[] {
+export function countSeats({ departments, shifts, staff, hires, swaps }: People, plan: Plan = {}, dept?: DeptId): Seat[] {
   const moved = new Map([...confirmedSwaps({ swaps, hires }), ...(plan.moves ?? [])].map((m) => [m.staffId, m.to]));
-  const staying = staff
-    .filter((p) => !p.lastDay)
-    .map((p) => moved.get(p.id) ?? p.shift);
-  const filledShifts = [
-    ...staying,
-    ...hires.filter((h) => !h.staffId).map((h) => h.shift),
-    ...(plan.joins ?? []),
+  const deptOf = new Map(staff.map((p) => [p.id, p.dept]));
+  const places = [
+    ...staff.filter((p) => !p.lastDay).map((p) => ({ dept: p.dept, shift: moved.get(p.id) ?? p.shift })),
+    ...hires.filter((h) => !h.staffId).map((h) => ({ dept: h.dept, shift: h.shift })),
+    ...(plan.joins ?? []).map((j) => ({ dept: j.dept ?? deptOf.get(j.staffId ?? "") ?? departments[0].id, shift: j.shift })),
   ];
-  return shifts.map((shift) => {
-    const filled = filledShifts.filter((id) => id === shift.id).length;
-    return { shift, filled, gap: Math.max(0, shift.weekdayNeed - filled) };
-  });
+  const count = new Map<string, number>();
+  for (const p of places) count.set(`${p.dept} ${p.shift}`, (count.get(`${p.dept} ${p.shift}`) ?? 0) + 1);
+  return shifts.map((shift) => sumDepts(shift, departments, dept, (d) => ({ need: needOf(shift, d).weekday, have: count.get(`${d} ${shift.id}`) ?? 0 })));
 }
+
+function sumDepts(shift: Shift, departments: Department[], dept: DeptId | undefined, of: (d: DeptId) => { need: number; have: number }): Seat {
+  const seat: Seat = { shift, need: 0, filled: 0, gap: 0 };
+  for (const d of departments) {
+    if (dept !== undefined && d.id !== dept) continue;
+    const { need, have } = of(d.id);
+    seat.need += need;
+    seat.filled += have;
+    seat.gap += Math.max(0, need - have);
+  }
+  return seat;
+}
+
+/** 빈자리를 부서와 시간대로 나눈 목록 */
+export const openPlaces = (w: People, plan: Plan = {}) =>
+  w.departments.flatMap((dept) => countSeats(w, plan, dept.id).filter((s) => s.gap > 0).map((s) => ({ dept, shift: s.shift, gap: s.gap })));
 
 export function totalGap(seats: Seat[]): number {
   return seats.reduce((sum, s) => sum + s.gap, 0);
 }
 
-/** 자리 조정이 끝났을 때의 가정 */
+/** 자리 조정이 끝났을 때의 가정. 지원자는 옮기는 근무자의 부서로 들어간다. */
 export function planOf(swaps: Pick<SwapCase, "staffId" | "from" | "to">[]): Plan {
   return {
     moves: swaps.map((s) => ({ staffId: s.staffId, to: s.to })),
-    joins: swaps.map((s) => s.from),
+    joins: swaps.map((s) => ({ shift: s.from, staffId: s.staffId })),
   };
 }
 
 /** 근무표에서 그날 그 시간대에 일하는 근무자 */
-export function staffOn({ staff, roster }: Workplace, shift: ShiftId, date: IsoDate): Staff[] {
+export function staffOn({ staff, roster }: Workplace, shift: ShiftId, date: IsoDate, dept?: DeptId): Staff[] {
   if (!date.startsWith(roster.month)) return [];
   const day = Number(date.slice(8)) - 1;
   return staff.filter((p) => {
+    if (dept !== undefined && p.dept !== dept) return false;
     if (p.lastDay && date > p.lastDay) return false;
     const cell = roster.cells[p.id]?.[day];
     return cell !== undefined && "shift" in cell && cell.shift === shift;
@@ -60,13 +77,14 @@ export function staffOn({ staff, roster }: Workplace, shift: ShiftId, date: IsoD
 }
 
 /** 근무표 기준 그날 인원과 부족한 인원. 새로 입사할 사람은 평일만 센다. */
-export function countDay(w: Workplace, shift: Shift, date: IsoDate): { have: number; gap: number } {
+export function countDay(w: Workplace, shift: Shift, date: IsoDate, dept?: DeptId): { have: number; need: number; gap: number } {
   const weekend = isWeekend(date);
-  const joined = weekend
-    ? 0
-    : w.hires.filter((h) => !h.staffId && h.shift === shift.id && h.startsOn && h.startsOn <= date).length;
-  const have = staffOn(w, shift.id, date).length + joined;
-  return { have, gap: Math.max(0, (weekend ? shift.weekendNeed : shift.weekdayNeed) - have) };
+  const { filled, need, gap } = sumDepts(shift, w.departments, dept, (d) => ({
+    need: needOf(shift, d)[weekend ? "weekend" : "weekday"],
+    have: staffOn(w, shift.id, date, d).length +
+      (weekend ? 0 : w.hires.filter((h) => !h.staffId && h.dept === d && h.shift === shift.id && h.startsOn && h.startsOn <= date).length),
+  }));
+  return { have: filled, need, gap };
 }
 
 /** 사업장 총원과, 시간대에 나눈 정원의 차이. rest가 양수면 덜 나눴고 음수면 넘친다. */

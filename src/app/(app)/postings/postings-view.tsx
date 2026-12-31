@@ -7,7 +7,7 @@ import { ChoiceGroup } from "@/components/choice-group";
 import { PageTitle } from "@/components/page-title";
 import { formatDay } from "@/domain/dates";
 import { matchApplicant } from "@/domain/matching";
-import { shiftName } from "@/domain/shift-name";
+import { seatsText } from "@/domain/department";
 import type { Posting, Workplace } from "@/domain/types";
 import { setPostingClosed } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
@@ -34,7 +34,7 @@ export function PostingsView() {
   const rows = w.postings.filter((p) => tab === "전체" || (tab === "모집 중") === !p.closedOn);
   const picked = w.postings.find((p) => p.id === pickedId) ?? w.postings[0];
   const steps = stepsOf(picked, w);
-  const columns = "grid grid-cols-[minmax(200px,1.6fr)_minmax(120px,1fr)_100px_80px_90px] items-center gap-3.5";
+  const columns = "grid grid-cols-[minmax(170px,1.2fr)_minmax(200px,1.6fr)_100px_80px_90px] items-center gap-3.5";
 
   return (
     <>
@@ -49,14 +49,14 @@ export function PostingsView() {
       <div className="relative overflow-x-auto overscroll-x-contain">
         <div className="min-w-[660px]">
           <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}>
-            <span>공고</span><span>시간대</span><span>올린 날</span><span>지원자</span><span>상태</span>
+            <span>공고</span><span>부서와 시간대</span><span>올린 날</span><span>지원자</span><span>상태</span>
           </div>
           {rows.map((p) => (
-            <div key={p.id} className={`${columns} min-h-16 border-b border-line`}>
+            <div key={p.id} className={`${columns} min-h-16 border-b py-2 border-line`}>
               <button type="button" aria-pressed={p.id === picked.id} onClick={() => setPickedId(p.id)} className={`min-h-11 text-left font-semibold underline-offset-4 ${p.id === picked.id ? "" : "underline"}`}>
                 {p.name}
               </button>
-              <span>{p.seats.map((s) => `${shiftName(w.shifts, s.shift)} ${s.count}`).join(", ")}</span>
+              <span>{seatsText(w, p.seats)}</span>
               <span>{formatDay(p.postedOn)}</span>
               <span>{stepsOf(p, w)[0][1]}명</span>
               <span className={p.closedOn ? "text-sub" : ""}>{p.closedOn ? "마감" : "모집 중"}</span>

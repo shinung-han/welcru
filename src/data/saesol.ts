@@ -1,21 +1,29 @@
 import { addDays, addMonths, daysBetween, daysInMonth, isWeekend, weekdayOf } from "@/domain/dates";
+import { nextWorkday } from "@/domain/interview";
 import { writeMessage } from "@/domain/messages";
 import { KEEP_MONTHS } from "@/domain/privacy";
 import {
-  REVIEW_ITEMS, type Answers, type Applicant, type Hire, type LogEntry, type Message, type PastRecord, type Posting, type Review,
+  REVIEW_ITEMS, type Answers, type Applicant, type Department, type DeptId, type Hire, type LogEntry, type Message, type Need, type PastRecord, type Posting, type Review,
   type Roster, type RosterCell, type Shift, type Staff, type Workplace,
 } from "@/domain/types";
 import { makeNames } from "./names";
 
 /**
- * 가상 사업장 "새솔타워 시설운영". 사람, 숫자, 시각은 모두 지어낸 것이며
+ * 가상 사업장 "새솔누리병원 운영지원팀". 이름은 2026-12-31에 검색해 같은 이름의 병원이 나오지 않는 것을 확인했다. 사람, 숫자, 시각은 모두 지어낸 것이며
  * 실제 근무처의 자료를 쓰지 않는다. 이야기에 나오는 사람만 직접 적고 나머지는 채운다.
  */
+export const DEFAULT_DEPARTMENTS: Department[] = [
+  { id: "dept-1", name: "이송" }, { id: "dept-2", name: "진단검사" }, { id: "dept-3", name: "약제부" }, { id: "dept-4", name: "중앙콜" },
+];
+const [MOVE, LAB, PHARM, CALL] = DEFAULT_DEPARTMENTS.map((d) => d.id);
+/** 부서별 [평일, 주말] 정원. 이송, 진단검사, 약제부, 중앙콜 순서이며 모두 지어낸 수다. */
+const needs = (...list: [number, number][]): Record<DeptId, Need> =>
+  Object.fromEntries(DEFAULT_DEPARTMENTS.map((d, i) => [d.id, { weekday: list[i][0], weekend: list[i][1] }]));
 const shifts: Shift[] = [
-  { id: "D", name: "D", start: "06:00", end: "15:00", weekdayNeed: 40, weekendNeed: 10 },
-  { id: "A", name: "A", start: "09:00", end: "18:00", weekdayNeed: 20, weekendNeed: 4 },
-  { id: "E", name: "E", start: "14:00", end: "23:00", weekdayNeed: 25, weekendNeed: 6 },
-  { id: "N", name: "N", start: "23:00", end: "08:00", weekdayNeed: 15, weekendNeed: 4 },
+  { id: "D", name: "D", start: "06:00", end: "15:00", weekdayNeed: 40, weekendNeed: 10, needs: needs([22, 6], [8, 2], [6, 1], [4, 1]) },
+  { id: "A", name: "A", start: "09:00", end: "18:00", weekdayNeed: 20, weekendNeed: 4, needs: needs([10, 3], [4, 1], [4, 0], [2, 0]) },
+  { id: "E", name: "E", start: "14:00", end: "23:00", weekdayNeed: 25, weekendNeed: 6, needs: needs([14, 4], [4, 1], [3, 0], [4, 1]) },
+  { id: "N", name: "N", start: "23:00", end: "08:00", weekdayNeed: 15, weekendNeed: 4, needs: needs([10, 2], [2, 1], [1, 0], [2, 1]) },
 ];
 
 /** 오늘(1월 14일) 소속 인원. 모두 96명 */
@@ -33,9 +41,21 @@ const WEEKEND_COUNT: Record<Known, { 고정: number; 격주: number }> = {
   N: { 고정: 4, 격주: 4 },
 };
 
-const knownStaff: Omit<Staff, "id">[] = [
-  { name: "백시온", shift: "D", weekend: "없음", lastDay: "2027-01-22" },
-  { name: "남도현", shift: "D", weekend: "격주", lastDay: "2027-01-31" },
+/**
+ * 시간대와 주말 근무마다 앞에서부터 어느 부서에 몇 명인지. 고정은 2명, 격주는 4명씩 묶어야 토요일과 일요일 인원이 같다.
+ * 빈자리는 D 이송 2와 진단검사 1, A 약제부 1, N 이송 1과 중앙콜 1이 된다.
+ */
+const DEPT_BLOCKS: Record<Known, Record<Staff["weekend"], [DeptId, number][]>> = {
+  D: { 고정: [[MOVE, 8], [LAB, 2], [PHARM, 2]], 격주: [[MOVE, 8], [LAB, 4], [CALL, 4]], 없음: [[LAB, 2], [MOVE, 4], [PHARM, 4]] },
+  A: { 고정: [[MOVE, 2], [LAB, 2]], 격주: [[MOVE, 8]], 없음: [[PHARM, 3], [CALL, 2], [LAB, 2]] },
+  E: { 고정: [[MOVE, 6], [LAB, 2]], 격주: [[MOVE, 4], [CALL, 4]], 없음: [[MOVE, 4], [LAB, 2], [PHARM, 3]] },
+  N: { 고정: [[MOVE, 2], [LAB, 2]], 격주: [[MOVE, 4]], 없음: [[MOVE, 4], [PHARM, 1], [CALL, 1]] },
+};
+
+const phoneOf = (n: number) => `010-0000-${String(n).padStart(4, "0")}`;
+const knownStaff: (Pick<Staff, "name" | "weekend" | "wish" | "lastDay" | "leftReason"> & { shift: Known })[] = [
+  { name: "백시온", shift: "D", weekend: "없음", lastDay: "2027-01-22", leftReason: "이사로 출근이 멀어짐" },
+  { name: "남도현", shift: "D", weekend: "격주", lastDay: "2027-01-31", leftReason: "다른 일을 하기로 함" },
   { name: "여은재", shift: "D", weekend: "격주" },
   { name: "선우람", shift: "D", weekend: "고정" },
   { name: "도지오", shift: "D", weekend: "없음" },
@@ -49,7 +69,7 @@ const knownStaff: Omit<Staff, "id">[] = [
   { name: "공새롬", shift: "E", weekend: "격주" },
   { name: "나윤슬", shift: "E", weekend: "없음" },
   { name: "편도율", shift: "E", weekend: "고정" },
-  { name: "유하진", shift: "N", weekend: "고정", lastDay: "2027-01-29" },
+  { name: "유하진", shift: "N", weekend: "고정", lastDay: "2027-01-29", leftReason: "학교에 다시 다님" },
   { name: "마루한", shift: "N", weekend: "격주" },
   { name: "연해솔", shift: "N", weekend: "고정" },
   { name: "탁시우", shift: "N", weekend: "격주" },
@@ -65,7 +85,7 @@ const answer = (shifts: Known[], rest: Partial<Answers> = {}): Answers => ({
   ...rest,
 });
 
-type ApplicantSeed = Pick<Applicant, "name" | "answers" | "interview" | "review" | "outcome" | "trail" | "keepConsent"> & {
+type ApplicantSeed = Pick<Applicant, "name" | "answers" | "interview" | "review" | "outcome" | "trail" | "keepConsent" | "dept"> & {
   note?: string;
   past?: Omit<PastRecord, "id" | "name" | "phone" | "keepUntil">;
 };
@@ -153,14 +173,35 @@ function buildStaff(names: string[]): Staff[] {
       weekend: i < fixed ? ("고정" as const) : i < fixed + biweekly ? ("격주" as const) : ("없음" as const),
     }));
   });
-  return [...knownStaff, ...others].map((p, i) => ({ id: `staff-${i + 1}`, ...p }));
+  const seen = new Map<string, number>();
+  return [...knownStaff, ...others].map((p, i) => {
+    const key = `${p.shift} ${p.weekend}`;
+    let nth = seen.get(key) ?? 0;
+    seen.set(key, nth + 1);
+    const dept = DEPT_BLOCKS[p.shift][p.weekend].find(([, n]) => (nth -= n) < 0)![0];
+    // 입사일은 2019년 3월부터 고르게 흩어 놓는다.
+    const joinedOn = p.name === "민아람" ? "2026-12-21" : nextWorkday(addDays("2019-03-03", (i * 1013) % 2750));
+    return { id: `staff-${i + 1}`, ...p, dept, phone: phoneOf(i + 301), joinedOn };
+  });
 }
+
+/** 이미 퇴사한 직원 */
+const former: Staff[] = ([
+  ["석다온", LAB, "D", "2021-05-10", "2026-08-31", "이사로 출근이 멀어짐"],
+  ["국새힘", MOVE, "N", "2023-02-06", "2026-10-30", "밤 근무가 힘들다고 함"],
+  ["모아라", MOVE, "D", "2020-09-14", "2026-07-24", "가족을 돌보게 됨"],
+  ["빈가을", PHARM, "A", "2024-04-01", "2026-12-31", "다른 일을 하기로 함"],
+] as const).map(([name, dept, shift, joinedOn, lastDay, leftReason], i) => ({
+  id: `staff-${97 + i}`, name, dept, shift, weekend: "없음", phone: phoneOf(397 + i), joinedOn, lastDay, leftReason,
+}));
 
 /** 평일은 고정 시간대, 주말은 고정과 격주를 토·일에 고르게 나눈 한 달 근무표 */
 export function buildRoster(staff: Staff[], month: string): Roster {
   const cells: Roster["cells"] = {};
   const seen = new Map<string, number>();
   for (const p of staff) {
+    // 그달이 되기 전에 퇴사한 사람은 근무표에 넣지 않는다.
+    if (p.lastDay && p.lastDay < `${month}-01`) continue;
     const key = `${p.shift} ${p.weekend}`;
     const nth = seen.get(key) ?? 0;
     seen.set(key, nth + 1);
@@ -181,20 +222,18 @@ export function buildRoster(staff: Staff[], month: string): Roster {
   return { month, cells };
 }
 
-const phoneOf = (n: number) => `010-0000-${String(n).padStart(4, "0")}`;
-
 const postings: Posting[] = [
   {
     id: "posting-3", name: "1월 운영지원 모집", postedOn: "2027-01-04",
-    seats: [{ shift: "D", count: 3 }, { shift: "A", count: 1 }, { shift: "N", count: 2 }],
+    seats: [{ dept: MOVE, shift: "D", count: 2 }, { dept: LAB, shift: "D", count: 1 }, { dept: PHARM, shift: "A", count: 1 }, { dept: MOVE, shift: "N", count: 1 }, { dept: CALL, shift: "N", count: 1 }],
   },
   {
     id: "posting-2", name: "11월 야간 모집", postedOn: "2026-11-09", closedOn: "2026-11-30",
-    seats: [{ shift: "N", count: 2 }], result: { applied: 41, confirmed: 29, hired: 2 },
+    seats: [{ dept: MOVE, shift: "N", count: 2 }], result: { applied: 41, confirmed: 29, hired: 2 },
   },
   {
     id: "posting-1", name: "8월 주간 모집", postedOn: "2026-08-03", closedOn: "2026-08-28",
-    seats: [{ shift: "D", count: 2 }, { shift: "A", count: 1 }], result: { applied: 46, confirmed: 33, hired: 3 },
+    seats: [{ dept: MOVE, shift: "D", count: 2 }, { dept: LAB, shift: "A", count: 1 }], result: { applied: 46, confirmed: 33, hired: 3 },
   },
 ];
 
@@ -217,6 +256,10 @@ const PAST_INTERVIEWS: Record<number, Partial<ApplicantSeed>> = {
   19: absent("2027-01-13", "11:00"),
 };
 
+const KNOWN_DEPT: Record<string, DeptId> = {
+  윤가온: MOVE, 류새봄: LAB, 임도담: MOVE, 민서우: MOVE, 표다람: LAB, 서라온: MOVE, 문하람: PHARM, 노다온: MOVE, 차은결: CALL,
+  하늘찬: MOVE, 강여름: PHARM, 정마루: MOVE,
+};
 function buildApplicants(names: string[]): { applicants: Applicant[]; pastRecords: PastRecord[] } {
   const others: ApplicantSeed[] = otherAnswers.map((answers, i) => ({
     name: names[i],
@@ -228,12 +271,22 @@ function buildApplicants(names: string[]): { applicants: Applicant[]; pastRecord
       : undefined,
   }));
   const seeds = [...knownApplicants, ...others];
+  /** 지원 부서. 시간대에 빈자리가 있는 부서로 나누고, 몇 명은 부서를 정하지 않았다. */
+  const deptFor = (a: ApplicantSeed, i: number): DeptId | undefined => {
+    if (a.name in KNOWN_DEPT) return KNOWN_DEPT[a.name];
+    if (!a.answers) return i % 3 === 0 ? undefined : [MOVE, LAB, PHARM, CALL][i % 4];
+    const [first] = a.answers.shifts;
+    if (i % 9 === 0) return undefined;
+    if (first === "D") return i % 3 === 0 ? LAB : MOVE;
+    return first === "N" ? (i % 2 ? MOVE : CALL) : first === "A" ? PHARM : MOVE;
+  };
   return {
     applicants: seeds.map((a, i) => ({
       id: `applicant-${i + 1}`,
       postingId: "posting-3",
       name: a.name,
       phone: phoneOf(i + 101),
+      dept: deptFor(a, i),
       note: a.note ?? NOTES[i % NOTES.length],
       answers: a.answers,
       pastId: a.past && `past-${i + 1}`,
@@ -256,7 +309,7 @@ const examplePast: PastRecord[] = [
 ];
 
 const hires: Hire[] = [
-  { id: "hire-1", name: "구해솔", shift: "D", trainOn: "2027-01-11", startsOn: "2027-01-18", papers: ["등본", "사진", "통장사본"], talks: [], done: { "위치 교육": "2027-01-12", 서류: "2027-01-12", "고객사 등록": "2027-01-13" } },
+  { id: "hire-1", name: "구해솔", dept: MOVE, shift: "D", trainOn: "2027-01-11", startsOn: "2027-01-18", papers: ["등본", "사진", "통장사본"], talks: [], done: { "위치 교육": "2027-01-12", 서류: "2027-01-12", "고객사 등록": "2027-01-13" } },
 ];
 /** 화면에 따로 나오는 이름. 새로 만드는 이름과 겹치지 않게 한다. */
 const managers = ["권이안", "도하진", "우새론", "선가온", "표다온", "길나루", "소이든", "어진솔"];
@@ -270,8 +323,8 @@ const { applicants, pastRecords } = buildApplicants(generated.slice(staffFill));
 
 /** 지난달에 들어와 30일을 채우는 중인 근무자 */
 const newcomer: Hire = {
-  id: "hire-2", name: "민아람", shift: "A", trainOn: "2026-12-14", startsOn: "2026-12-21", staffId: staff.find((p) => p.name === "민아람")!.id, papers: ["등본", "사진", "통장사본"],
-  done: { "위치 교육": "2026-12-15", 서류: "2026-12-15", "고객사 등록": "2026-12-16", "업무 교육": "2026-12-18", "사원증 발급": "2026-12-18", "교육비 지급": "2026-12-18", "결격사유 확인": "2026-12-18",
+  id: "hire-2", name: "민아람", dept: MOVE, shift: "A", trainOn: "2026-12-14", startsOn: "2026-12-21", staffId: staff.find((p) => p.name === "민아람")!.id, papers: ["등본", "사진", "통장사본"],
+  done: { "위치 교육": "2026-12-15", 서류: "2026-12-15", "고객사 등록": "2026-12-16", "업무 교육": "2026-12-18", "사원증 발급": "2026-12-18", "교육비 신청": "2026-12-31", "결격사유 확인": "2026-12-18",
     "사원증 전달": "2026-12-21", "근로계약서 작성": "2026-12-21", "본사 등록": "2026-12-21", "7일째": "2026-12-28", "14일째": "2027-01-04" },
   talks: [
     { step: "7일째", on: "2026-12-28", plan: "계속", note: "지하 2층 창고 위치가 헷갈린다고 함" },
@@ -291,18 +344,20 @@ const log: LogEntry[] = (
 ).map(([at, who, kind, text], i, all) => ({ id: `log-${all.length - i}`, at, who, kind, text, patches: [] }));
 
 const base: Workplace = {
-  name: "새솔타워 시설운영",
+  name: "새솔누리병원 운영지원팀",
   today: "2027-01-14",
   startBy: "2027-02-14",
+  departments: DEFAULT_DEPARTMENTS,
+  payday: 10,
   shifts,
-  staff,
+  staff: [...staff, ...former],
   hires: [...hires, newcomer],
   postings,
   applicants,
   pastRecords: [...pastRecords, ...examplePast],
   roster: buildRoster(staff, "2027-01"),
   swaps: [],
-  interviewTimes: { times: ["10:00", "10:30", "11:00", "13:00", "14:00", "14:30"], closed: [] },
+  interviewTimes: { times: ["10:00", "10:30", "11:00", "13:00", "14:00", "14:30"], closed: [], minutes: 30 },
   messages: [],
   reports: [],
   log,

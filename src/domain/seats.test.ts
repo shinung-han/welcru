@@ -3,6 +3,7 @@ import { saesol } from "@/data/saesol";
 import { addDays, isWeekend } from "./dates";
 import { activeSwapOf, matchApplicant } from "./matching";
 import { countDay, countSeats, planOf, staffOn, totalGap } from "./seats";
+import { workingStaff } from "./staff";
 import type { SwapCase, Workplace } from "./types";
 
 const find = <T extends { name: string }>(list: T[], name: string): T => {
@@ -29,7 +30,7 @@ const swapFor = (applicant: string, staff: string, status: SwapCase["status"]): 
 
 describe("가상 사업장", () => {
   it("근무자 96명, 지원자 50명이고 이름이 겹치지 않는다", () => {
-    expect(saesol.staff).toHaveLength(96);
+    expect(workingStaff(saesol)).toHaveLength(96);
     expect(saesol.applicants).toHaveLength(50);
     const names = [...saesol.staff, ...saesol.applicants, ...saesol.hires.filter((h) => !h.staffId)].map((p) => p.name);
     expect(new Set(names).size).toBe(names.length);
@@ -69,23 +70,23 @@ describe("빈자리", () => {
   });
 
   it("정원보다 많아도 빈자리는 음수가 되지 않는다", () => {
-    expect(gaps(saesol, { joins: ["E"] }).E).toBe(0);
+    expect(gaps(saesol, { joins: [{ shift: "E", dept: "dept-1" }] }).E).toBe(0);
   });
 });
 
 describe("날짜별 인원", () => {
   const [D, , E, N] = saesol.shifts;
   it("입사일과 마지막 근무일을 그날까지 센다", () => {
-    expect(["2027-01-15", "2027-01-18", "2027-01-22", "2027-01-25"].map((d) => countDay(saesol, D, d)))
-      .toEqual([{ have: 38, gap: 2 }, { have: 39, gap: 1 }, { have: 39, gap: 1 }, { have: 38, gap: 2 }]);
+    expect(["2027-01-15", "2027-01-18", "2027-01-22", "2027-01-25"].map((d) => countDay(saesol, D, d)).map((x) => [x.have, x.gap]))
+      .toEqual([[38, 2], [39, 1], [39, 1], [38, 2]]);
   });
   it("주말은 주말 정원과 비교한다", () => {
     expect(isWeekend("2027-01-16")).toBe(true);
-    expect(countDay(saesol, D, "2027-01-16")).toEqual({ have: 10, gap: 0 });
-    expect(countDay(saesol, N, "2027-01-17")).toEqual({ have: 3, gap: 1 });
+    expect(countDay(saesol, D, "2027-01-16")).toEqual({ have: 10, need: 10, gap: 0 });
+    expect(countDay(saesol, N, "2027-01-17")).toEqual({ have: 3, need: 4, gap: 1 });
   });
   it("읽지 못한 칸은 세지 않는다", () => {
-    expect(countDay(saesol, E, "2027-01-09")).toEqual({ have: 5, gap: 1 });
+    expect(countDay(saesol, E, "2027-01-09")).toEqual({ have: 5, need: 6, gap: 1 });
   });
 });
 

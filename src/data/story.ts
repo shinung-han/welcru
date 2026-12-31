@@ -2,7 +2,7 @@ import { interviewsOf, openSlots } from "@/domain/interview";
 import { formatDay } from "@/domain/dates";
 import { activeSwapOf, matchApplicant } from "@/domain/matching";
 import { toNotify, waitingMessages } from "@/domain/messages";
-import { defaultStart, PHASES } from "@/domain/onboarding";
+import { defaultStart, dueOf, PHASES } from "@/domain/onboarding";
 import { isFresh } from "@/domain/today";
 import { type Applicant, type IsoDate, type OnboardingStep, type Workplace } from "@/domain/types";
 import {
@@ -176,8 +176,8 @@ function toFeb8(w: Workplace): Workplace {
   }
   x = startHires(x);
   x = finish(x, "서라온", APPOINTED);
-  // 새 달 근무표를 올린 것으로 한다.
-  x = { ...x, staff: x.staff.filter((p) => !p.lastDay || p.lastDay >= "2027-02-01") };
+  // 1월 말에 급여와 함께 교육비를 신청했다.
+  x = { ...x, hires: x.hires.map((h) => (dueOf(h, "교육비 신청") === "2027-01-29" && !h.done["교육비 신청"] ? { ...h, done: { ...h.done, "교육비 신청": "2027-01-29" } } : h)) };
   for (const name of ["문하람", "노다온"]) x = finish(on(x, "2027-02-05"), name, TRAINED);
   x = on(x, "2027-02-07");
   for (const [name, plan, note] of [
@@ -189,6 +189,7 @@ function toFeb8(w: Workplace): Workplace {
   }
   const leaving = hireOf(x, "서라온");
   if (leaving?.staffId && !leaving.left) x = leaveJob(leaving.id, "2027-02-07", "첫차 시간이 맞지 않음")(x);
+  // 새 달 근무표를 올린 것으로 한다.
   x = { ...x, roster: buildRoster(x.staff, "2027-02") };
   x = finish(startHires(on(x, "2027-02-08")), "문하람", APPOINTED);
   return eraseDue(x);

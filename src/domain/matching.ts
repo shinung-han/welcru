@@ -1,5 +1,5 @@
-import { confirmedSwaps, countSeats, planOf } from "./seats";
-import type { Applicant, ShiftId, Staff, SwapCase, Workplace } from "./types";
+import { confirmedSwaps, openPlaces, planOf } from "./seats";
+import type { Applicant, DeptId, ShiftId, Staff, SwapCase, Workplace } from "./types";
 
 export type Match =
   | { status: "바로 배치 가능"; shifts: ShiftId[] }
@@ -16,7 +16,7 @@ export const MATCH_STATUSES = [
   "결과 정해짐",
 ] as const satisfies Match["status"][];
 
-/** 근무자가 from에서 to로 옮기고, 비게 된 from에 지원자가 들어간다. */
+/** 근무자가 같은 부서 안에서 from에서 to로 옮기고, 비게 된 from에 지원자가 들어간다. */
 export type Swap = { staff: Staff; from: ShiftId; to: ShiftId };
 
 export const isActive = (c: SwapCase) => c.status !== "거절" && c.status !== "완료";
@@ -48,10 +48,12 @@ export function matchApplicant(applicant: Applicant, workplace: Workplace): Matc
 
   const others = workplace.swaps.filter((c) => isActive(c) && c.applicantId !== applicant.id);
   const open = openShifts(workplace, pendingSwaps(workplace).filter((c) => c.applicantId !== applicant.id));
-  const direct = possible.filter((id) => open.has(id));
+  // 지원 부서를 정하지 않았으면 어느 부서든 빈자리가 있으면 된다.
+  const depts = workplace.departments.map((d) => d.id).filter((d) => !applicant.dept || d === applicant.dept);
+  const direct = possible.filter((id) => depts.some((d) => open.has(`${d} ${id}`)));
   if (direct.length > 0) return { status: "바로 배치 가능", shifts: direct };
 
-  const swaps = findSwaps(possible, workplace, open, others);
+  const swaps = findSwaps(possible, depts, workplace, open, others);
   if (swaps.length > 0) return { status: "자리 조정 필요", swaps };
   return { status: "맞는 자리 없음", reason: "시간대" };
 }
@@ -60,12 +62,12 @@ export function matchApplicant(applicant: Applicant, workplace: Workplace): Matc
  * 희망을 먼저 말한 근무자부터 보여 준다. 누구를 옮길지는 관리자가 정한다.
  * 다른 지원자의 자리 조정에 들어간 근무자는 뺀다.
  */
-function findSwaps(wanted: ShiftId[], w: Workplace, open: Set<ShiftId>, others: SwapCase[]): Swap[] {
+function findSwaps(wanted: ShiftId[], depts: DeptId[], w: Workplace, open: Set<string>, others: SwapCase[]): Swap[] {
   const busy = new Set(others.map((c) => c.staffId));
   return w.staff
     .flatMap((staff) =>
       staff.wish && !staff.lastDay && !busy.has(staff.id) &&
-      wanted.includes(staff.shift) && open.has(staff.wish.shift)
+      wanted.includes(staff.shift) && depts.includes(staff.dept) && open.has(`${staff.dept} ${staff.wish.shift}`)
         ? [{ staff, from: staff.shift, to: staff.wish.shift, saidOn: staff.wish.saidOn }]
         : [],
     )
@@ -73,8 +75,9 @@ function findSwaps(wanted: ShiftId[], w: Workplace, open: Set<ShiftId>, others: 
     .map(({ staff, from, to }) => ({ staff, from, to }));
 }
 
-function openShifts(w: Workplace, reserved: SwapCase[]): Set<ShiftId> {
-  return new Set(countSeats(w, planOf(reserved)).filter((s) => s.gap > 0).map((s) => s.shift.id));
+/** 빈자리가 있는 "부서 시간대" */
+function openShifts(w: Workplace, reserved: SwapCase[]): Set<string> {
+  return new Set(openPlaces(w, planOf(reserved)).map((p) => `${p.dept.id} ${p.shift.id}`));
 }
 
 /** 답이 없거나 서로 달라 직접 확인할 항목 */

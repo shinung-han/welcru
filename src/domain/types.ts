@@ -4,32 +4,44 @@ export type ShiftId = string;
 /** "2027-01-14" 형식. 글자 순서가 날짜 순서와 같아 그대로 비교한다. */
 export type IsoDate = string;
 
+export type DeptId = string;
+/** 부서. 순서는 화면에 보이는 순서다. */
+export type Department = { id: DeptId; name: string };
+export type Need = { weekday: number; weekend: number };
+
 export type Shift = {
   id: ShiftId;
   name: string;
   start: string;
   end: string;
-  /** 정원 */
+  /** 정원. 부서별 정원(needs)을 더한 값이다. 고칠 때는 withNeeds를 쓴다. */
   weekdayNeed: number;
   weekendNeed: number;
+  needs?: Record<DeptId, Need>;
 };
 
 export type Staff = {
   id: string;
   name: string;
+  dept: DeptId;
+  phone?: string;
+  /** 입사일(발령일) */
+  joinedOn?: IsoDate;
   /** 평일에 고정으로 일하는 시간대 */
   shift: ShiftId;
   weekend: "없음" | "격주" | "고정";
   /** 옮기고 싶은 시간대. 본인이 말한 경우에만 적는다. */
   wish?: { shift: ShiftId; saidOn: IsoDate };
-  /** 마지막 근무일. 있으면 퇴사 예정이다. */
+  /** 마지막 근무일. 오늘이거나 앞날이면 퇴사 예정, 지났으면 퇴사한 직원이다. */
   lastDay?: IsoDate;
+  /** 본인이 말한 퇴사 이유 */
+  leftReason?: string;
 };
 
 /** 합격한 뒤 할 일. 교육 기간, 발령일, 발령 뒤 30일의 순서다. */
 export const ONBOARDING_STEPS = [
-  "위치 교육", "서류", "고객사 등록", "업무 교육", "사원증 발급", "교육비 지급", "결격사유 확인",
-  "사원증 전달", "근로계약서 작성", "본사 등록", "7일째", "14일째", "30일째",
+  "위치 교육", "서류", "고객사 등록", "업무 교육", "사원증 발급", "결격사유 확인",
+  "사원증 전달", "근로계약서 작성", "본사 등록", "교육비 신청", "7일째", "14일째", "30일째",
 ] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
@@ -37,6 +49,7 @@ export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 export type Hire = {
   id: string;
   name: string;
+  dept: DeptId;
   shift: ShiftId;
   /** 교육 첫날. 없으면 발령일 바로 앞 5일을 교육으로 본다. */
   trainOn?: IsoDate;
@@ -53,6 +66,8 @@ export type Hire = {
   papers: string[];
   talks: { step: OnboardingStep; on: IsoDate; plan: "계속" | "옮기고 싶음" | "그만두고 싶음"; note: string }[];
   left?: { lastDay: IsoDate; reason: string };
+  /** 급여일이 지났는데 교육비를 못 받았다고 말한 기록. 해결되면 solvedOn이 붙는다. */
+  unpaid?: { saidOn: IsoDate; note: string; solvedOn?: IsoDate };
 };
 
 /** 문자로 물은 근무 조건의 답. null은 답이 없거나 서로 달라 확인이 필요하다는 뜻이다. */
@@ -68,6 +83,8 @@ export type Answers = {
 export type Applicant = {
   id: string;
   postingId: string;
+  /** 지원한 부서. 정하지 않았으면 어느 부서든 맞춰 본다. */
+  dept?: DeptId;
   name: string;
   phone: string;
   /** 지원서에서 가져온 한 줄 */
@@ -85,7 +102,7 @@ export type Applicant = {
   later?: { from: IsoDate; wish: string; before?: string };
   review?: Review;
   /** 소장에게 올린 합격 의견. 정해지면 outcome으로 바뀐다. */
-  request?: { shift: ShiftId; trainOn?: IsoDate; startsOn: IsoDate | null; reason: string; status: "확인 요청" | "다시 확인" };
+  request?: { shift: ShiftId; dept?: DeptId; trainOn?: IsoDate; startsOn: IsoDate | null; reason: string; status: "확인 요청" | "다시 확인" };
   outcome?: Outcome;
   /** 통화, 면접, 결정이 쌓이는 기록. 최근 것이 앞에 온다. */
   trail?: Stamped[];
@@ -152,13 +169,15 @@ export type PastRecord = {
   /** 이 날이 지나면 지운다. */
   keepUntil: IsoDate;
   shifts?: ShiftId[];
+  dept?: DeptId;
 };
 
+export type PostingSeat = { shift: ShiftId; dept?: DeptId; count: number };
 export type Posting = {
   id: string;
   name: string;
-  /** 모집한 시간대와 인원 */
-  seats: { shift: ShiftId; count: number }[];
+  /** 모집한 부서, 시간대, 인원 */
+  seats: PostingSeat[];
   postedOn: IsoDate;
   closedOn?: IsoDate;
   /** 끝난 공고의 결과. 진행 중이면 지원자에서 센다. */
@@ -192,7 +211,11 @@ export type Workplace = {
   today: IsoDate;
   /** 이 날까지 시작할 수 있어야 이번 빈자리에 맞는다. */
   startBy: IsoDate;
+  departments: Department[];
+  /** 급여일. 교육비도 이날 급여와 함께 들어간다. */
+  payday: number;
   shifts: Shift[];
+  /** 퇴사한 직원도 함께 둔다. 지금 일하는 사람은 isWorking으로 거른다. */
   staff: Staff[];
   hires: Hire[];
   postings: Posting[];
@@ -201,7 +224,7 @@ export type Workplace = {
   roster: Roster;
   swaps: SwapCase[];
   /** 면접할 수 있는 시각과 닫아 둔 칸("월 10:00") */
-  interviewTimes: { times: string[]; closed: string[]; daysOff?: { on: IsoDate; why: string }[] };
+  interviewTimes: { times: string[]; closed: string[]; minutes?: number; daysOff?: { on: IsoDate; why: string }[] };
   messages: Message[];
   reports: Report[];
   log: LogEntry[];

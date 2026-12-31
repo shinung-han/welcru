@@ -56,7 +56,8 @@ describe("근무표 읽기", () => {
     // 이미 D가 되었으니 D로 옮기고 싶다는 희망은 지운다.
     expect(read.staff[0].wish).toBeUndefined();
     expect(read.added).toEqual(["새사람"]);
-    expect(read.missing).toHaveLength(95);
+    // 퇴사 예정인 세 사람은 파일에 없어도 그대로 둔다.
+    expect(read.missing).toHaveLength(92);
     const cells = read.cells[read.staff[0].id];
     expect([cells[13], cells[14]]).toEqual([{ off: true }, { unread: "D/N" }]);
   });

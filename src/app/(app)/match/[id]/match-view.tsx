@@ -8,9 +8,10 @@ import { PageTitle } from "@/components/page-title";
 import { RollText } from "@/components/roll";
 import { SendBox } from "@/components/send-box";
 import { formatHours } from "@/domain/dates";
+import { deptName, placeName } from "@/domain/department";
 import { activeSwapOf, matchApplicant, pendingSwaps, type Swap } from "@/domain/matching";
 import { explainNoSeat } from "@/domain/next-step";
-import { countSeats, planOf, totalGap } from "@/domain/seats";
+import { countSeats, openPlaces, planOf, totalGap } from "@/domain/seats";
 import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import type { Applicant, SwapCase, Workplace } from "@/domain/types";
 import { answerMove, approveSwap, askToMove, cancelSwap, draftMessage, markSent, setWaiting } from "@/state/actions";
@@ -57,10 +58,9 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
   const name = (id: string) => shiftName(w.shifts, id);
   const from = name(swaps[0].from);
   const others = pendingSwaps(w).filter((c) => c.applicantId !== a.id);
-  const seats = countSeats(w, planOf(others));
-  const open = seats.filter((s) => s.gap > 0);
+  const open = openPlaces(w, planOf(others)).filter((p) => !a.dept || p.dept.id === a.dept);
   const gapAfter = (s: Swap) =>
-    countSeats(w, planOf([...others, { staffId: s.staff.id, from: s.from, to: s.to }])).find((x) => x.shift.id === s.to)!;
+    countSeats(w, planOf([...others, { staffId: s.staff.id, from: s.from, to: s.to }]), s.staff.dept).find((x) => x.shift.id === s.to)!;
   const hours = (id: string) => formatHours(w.shifts.find((s) => s.id === id)!);
 
   const choices: Choice[] = [
@@ -73,9 +73,9 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
     })),
     {
       title: `${a.name} 님에게 다른 시간대를 물어보기`,
-      result: `${open.map((s) => s.shift.name).join(", ")}에는 빈자리가 있습니다.`,
+      result: `${open.map((s) => placeName(w, s.dept.id, s.shift.id)).join(", ")}에는 빈자리가 있습니다.`,
       to: a.name,
-      message: `${a.name} 님, 지원해 주셔서 감사합니다. 지금은 ${open.map((s) => `${s.shift.name}(${formatHours(s.shift)})`).join(", ")}에 자리가 있습니다. 이 중 가능한 시간대가 있으시면 답장 부탁드립니다.`,
+      message: `${a.name} 님, 지원해 주셔서 감사합니다. 지금은 ${open.map((s) => `${placeName(w, s.dept.id, s.shift.id)}(${formatHours(s.shift)})`).join(", ")}에 자리가 있습니다. 이 중 가능한 시간대가 있으시면 답장 부탁드립니다.`,
       phone: a.phone,
       run: (text) => {
         updateWorkplace((x) => {
@@ -97,14 +97,16 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
   ];
   const cur = choices[i];
   const first = swaps[0];
-  const target = seats.find((s) => s.shift.id === first.to)!;
+  const target = countSeats(w, planOf(others), first.staff.dept).find((s) => s.shift.id === first.to)!;
+  const dept = deptName(w.departments, first.staff.dept);
 
   return (
     <>
       <PageTitle back={back} title={`${a.name} 님은 ${shiftsWithHours(w.shifts, a.answers!.shifts)} 근무만 가능한데, 지금 ${from}에는 빈자리가 없습니다`}>
         <p className="pt-2">
-          {from}에서 일하는 {first.staff.name} 님이 {name(first.to)}({hours(first.to)})로 옮기고 싶다고 했습니다. {name(first.to)}는 {target.gap}명이 부족해서,{" "}
+          {dept} {from}에서 일하는 {first.staff.name} 님이 {name(first.to)}({hours(first.to)})로 옮기고 싶다고 했습니다. {dept} {name(first.to)}는 {target.gap}명이 부족해서,{" "}
           {first.staff.name} 님이 옮기면 {a.name} 님이 {from}에 들어갈 수 있습니다.
+          <span className="block text-label">자리는 같은 부서 안에서만 맞춥니다.</span>
         </p>
       </PageTitle>
       <fieldset>

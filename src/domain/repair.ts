@@ -1,3 +1,4 @@
+import { fitNeeds } from "./department";
 import { isDate } from "./dates";
 import { writeMessage } from "./messages";
 import { trainingOf } from "./onboarding";
@@ -6,9 +7,31 @@ import type { Hire, IsoDate, OnboardingStep, Workplace } from "./types";
 const orNull = (d: IsoDate | null) => (d === null || isDate(d) ? d : null);
 const orNone = (d?: IsoDate) => (isDate(d) ? d : undefined);
 /** 교육과 발령을 나누면서 새로 생긴 일 */
-const ADDED: OnboardingStep[] = ["사원증 발급", "교육비 지급", "결격사유 확인", "사원증 전달", "근로계약서 작성"];
+const ADDED: OnboardingStep[] = ["사원증 발급", "교육비 신청", "결격사유 확인", "사원증 전달", "근로계약서 작성"];
 
-function repairHire(h: Hire, today: IsoDate): Hire {
+/** 교육비를 교육 마지막 날에 "지급"으로 표시하던 때의 기록은 신청을 마친 것으로 본다. */
+function renamePay(h: Hire): Hire {
+  const { "교육비 지급": paid, ...done } = h.done as Hire["done"] & { "교육비 지급"?: IsoDate };
+  return paid ? { ...h, done: { ...done, "교육비 신청": done["교육비 신청"] ?? paid } } : h;
+}
+/** 지운 부서를 가리키는 기록은 첫 부서로, 지원자의 지원 부서는 미정으로 둔다. */
+function repairDepts(w: Workplace): Workplace {
+  const ids = new Set(w.departments.map((d) => d.id));
+  const first = w.departments[0].id;
+  const lost = (d?: string) => d !== undefined && !ids.has(d);
+  return {
+    ...w,
+    shifts: w.shifts.map((s) => (s.needs && Object.keys(s.needs).length === ids.size && Object.keys(s.needs).every((d) => ids.has(d)) ? s : fitNeeds(s, w.departments))),
+    staff: w.staff.map((p) => (ids.has(p.dept) ? p : { ...p, dept: first })),
+    hires: w.hires.map((h) => (ids.has(h.dept) ? h : { ...h, dept: first })),
+    postings: w.postings.map((p) => (p.seats.some((s) => lost(s.dept)) ? { ...p, seats: p.seats.map((s) => (lost(s.dept) ? { ...s, dept: undefined } : s)) } : p)),
+    applicants: w.applicants.map((a) => (lost(a.dept) || lost(a.request?.dept)
+      ? { ...a, dept: lost(a.dept) ? undefined : a.dept, request: a.request && { ...a.request, dept: lost(a.request.dept) ? undefined : a.request.dept } } : a)),
+  };
+}
+
+function repairHire(raw: Hire, today: IsoDate): Hire {
+  const h = renamePay(raw);
   // 이미 일을 시작한 사람은 발령일을 비울 수 없어 오늘로 둔다.
   const next: Hire = {
     ...h, trainOn: orNone(h.trainOn), trainEnd: orNone(h.trainEnd), startsOn: orNull(h.startsOn) ?? (h.staffId ? today : null),
@@ -20,10 +43,11 @@ function repairHire(h: Hire, today: IsoDate): Hire {
 }
 
 /** 저장된 자료를 지금 모양에 맞춘다. 달력에 없는 날짜는 그 날짜만 비우고 나머지 기록은 그대로 둔다. */
-export function repair(w: Workplace): Workplace {
+export function repair(raw: Workplace): Workplace {
+  const w = repairDepts(raw);
   return {
     ...w,
-    staff: w.staff.map((p) => (p.lastDay && !isDate(p.lastDay) ? { ...p, lastDay: undefined } : p)),
+    staff: w.staff.map((p) => ((p.lastDay && !isDate(p.lastDay)) || (p.joinedOn && !isDate(p.joinedOn)) ? { ...p, lastDay: orNone(p.lastDay), joinedOn: orNone(p.joinedOn) } : p)),
     hires: w.hires.map((h) => repairHire(h, w.today)),
     // 링크로 답하던 때에 준비한 문자는 답장을 받는 문구로 다시 쓴다.
     messages: w.messages.map((m) => {

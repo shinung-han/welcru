@@ -12,14 +12,15 @@ export const interviewsOf = (w: Workplace) =>
 
 /** 관리자가 면접을 볼 수 없다고 정한 날 */
 export const dayOffOf = (w: Workplace, on: IsoDate) => w.interviewTimes.daysOff?.find((d) => d.on === on);
-/** 한 사람에 잡는 시간(분) */
-export const INTERVIEW_MINUTES = 20;
+/** 한 사람에 잡는 시간(분). 설정에서 바꾼다. */
+export const INTERVIEW_MINUTES = 30;
+export const minutesPer = (w: Workplace) => w.interviewTimes.minutes ?? INTERVIEW_MINUTES;
 const minutes = (at: string) => Number(at.slice(0, 2)) * 60 + Number(at.slice(3));
 /** 그날 면접이 잡힌 사람 */
 export const bookedOn = (w: Workplace, on: IsoDate) => interviewsOf(w).filter(({ i }) => i.on === on);
 /** 시간이 겹치는 사람. 본인은 뺀다. */
 export const clashesWith = (w: Workplace, slot: Slot, applicantId?: string) =>
-  bookedOn(w, slot.on).filter(({ a, i }) => a.id !== applicantId && Math.abs(minutes(i.at) - minutes(slot.at)) < INTERVIEW_MINUTES).map(({ a }) => a);
+  bookedOn(w, slot.on).filter(({ a, i }) => a.id !== applicantId && Math.abs(minutes(i.at) - minutes(slot.at)) < minutesPer(w)).map(({ a }) => a);
 /** 그날 비어 있는 시간. 주말과 공휴일도 보여 주고, 볼 수 없는 날은 비운다. */
 export const freeTimes = (w: Workplace, on: IsoDate, applicantId?: string) =>
   dayOffOf(w, on) ? [] : w.interviewTimes.times.filter((at) => !w.interviewTimes.closed.includes(`${weekdayOf(on)} ${at}`) && !clashesWith(w, { on, at }, applicantId).length);

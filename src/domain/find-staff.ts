@@ -1,7 +1,7 @@
 import { addDays, mondayOf } from "./dates";
 import type { IsoDate, Staff, Workplace } from "./types";
 
-/** 이름에 적은 글자가 들어간 근무자. 이름 순서로 나온다. */
+/** 이름에 적은 글자가 들어간 직원. 이름 순서로 나온다. */
 export function findStaff(staff: Staff[], text: string): Staff[] {
   const word = text.replace(/\s/g, "");
   return staff.filter((p) => p.name.includes(word)).sort((a, b) => a.name.localeCompare(b.name, "ko"));

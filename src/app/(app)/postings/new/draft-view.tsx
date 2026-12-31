@@ -10,7 +10,7 @@ import { Facts } from "@/components/rows";
 import { TextField } from "@/components/text-field";
 import { shortPlace } from "@/domain/messages";
 import { findBias, writePosting, type WeekendRule } from "@/domain/posting-draft";
-import { countSeats } from "@/domain/seats";
+import { openPlaces } from "@/domain/seats";
 import { addPosting } from "@/state/actions";
 import { notify } from "@/state/notice";
 import { updateWorkplace, useWorkplace } from "@/state/store";
@@ -26,9 +26,9 @@ const QUESTIONS = [
 
 export function DraftView() {
   const w = useWorkplace();
-  const [open] = useState(() => countSeats(w).filter((s) => s.gap > 0));
-  const full = w.shifts.filter((s) => !open.some((o) => o.shift.id === s.id)).map((s) => s.name);
-  const [picked, setPicked] = useState(() => open.map((s) => s.shift.id));
+  const [open] = useState(() => openPlaces(w).map((p) => ({ ...p, key: `${p.dept.id} ${p.shift.id}` })));
+  const full = w.departments.filter((d) => !open.some((o) => o.dept.id === d.id)).map((d) => d.name);
+  const [picked, setPicked] = useState(() => open.map((s) => s.key));
   const [weekend, setWeekend] = useState<WeekendRule>("격주");
   const [pay, setPay] = useState("");
   /** 직접 고친 글. null이면 왼쪽에서 고른 대로 만든다. */
@@ -36,31 +36,31 @@ export function DraftView() {
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
   const [listed, setListed] = useState(false);
 
-  const seats = open.filter((s) => picked.includes(s.shift.id)).map((s) => ({ shift: s.shift, count: s.gap }));
+  const seats = open.filter((s) => picked.includes(s.key)).map((s) => ({ id: s.dept.id, dept: s.dept.name, shift: s.shift, count: s.gap }));
   const total = seats.reduce((n, s) => n + s.count, 0);
   const text = custom ?? writePosting({ place: shortPlace(w.name), seats, weekend, pay });
   const bias = findBias(text);
   const change = (fn: () => void) => { fn(); setCopy("idle"); setListed(false); };
-  const labels = new Map(open.map((s) => [`${s.shift.name} ${s.gap}명`, s.shift.id]));
+  const labels = new Map(open.map((s) => [`${s.dept.name} ${s.shift.name} ${s.gap}명`, s.key]));
 
   if (open.length === 0) {
     return (
       <PageTitle back={{ href: "/postings", label: "공고" }} title="지금은 모집할 빈자리가 없습니다">
-        정원이나 퇴사 예정을 바꾸면 <Link href="/settings" className="text-ink underline">설정</Link>에서 다시 계산합니다.
+        <Link href="/settings" className="text-ink underline">정원</Link>을 바꾸거나 <Link href="/staff" className="text-ink underline">직원</Link>의 퇴사 예정을 적으면 다시 계산합니다.
       </PageTitle>
     );
   }
   return (
     <>
-      <PageTitle back={{ href: "/postings", label: "공고" }} title={total ? `${total}명을 모집하는 공고 초안입니다` : "모집할 시간대를 골라 주세요"}>
+      <PageTitle back={{ href: "/postings", label: "공고" }} title={total ? `${total}명을 모집하는 공고 초안입니다` : "모집할 자리를 골라 주세요"}>
         읽어 보고 고친 뒤 복사해서 채용 사이트에 붙여 넣으면 됩니다.
       </PageTitle>
       <div className="grid grid-cols-1 items-start gap-x-[72px] gap-y-10 lg:grid-cols-2">
         <div className="flex flex-col gap-8">
           <section className="flex flex-col gap-3">
-            <h2 className="text-section font-bold">이번에 모집할 시간대</h2>
+            <h2 className="text-section font-bold">이번에 모집할 부서와 시간대</h2>
             <ChoiceGroup
-              label="모집할 시간대"
+              label="모집할 부서와 시간대"
               options={[...labels.keys()]}
               value={[...labels].filter(([, id]) => picked.includes(id)).map(([l]) => l)}
               onPick={(l) => change(() => {
@@ -128,7 +128,7 @@ export function DraftView() {
                   <Button
                     tone="inverse"
                     onClick={() => {
-                      updateWorkplace(addPosting(seats.map((s) => ({ shift: s.shift.id, count: s.count }))), { kind: "지원자", text: "새 공고를 목록에 올림" });
+                      updateWorkplace(addPosting(seats.map((s) => ({ dept: s.id, shift: s.shift.id, count: s.count }))), { kind: "지원자", text: "새 공고를 목록에 올림" });
                       setListed(true);
                     }}
                   >

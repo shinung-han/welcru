@@ -10,6 +10,8 @@ import { Button, ButtonLink } from "@/components/button";
 import { interviewState } from "@/components/interview-panels";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
+import { deptName } from "@/domain/department";
+import { inputLook } from "@/components/text-field";
 import { formatClock, formatDay, formatDayFull, formatStamp } from "@/domain/dates";
 import { daysSinceInterview } from "@/domain/interview";
 import { matchApplicant, unclearItems, type Match } from "@/domain/matching";
@@ -17,7 +19,7 @@ import { wasAsked } from "@/domain/messages";
 import { explainNoSeat, nextStep, type Mode } from "@/domain/next-step";
 import { shiftsWithHours } from "@/domain/shift-name";
 import { REVIEW_ITEMS, type Applicant, type Workplace } from "@/domain/types";
-import { reopen, setWaiting } from "@/state/actions";
+import { reopen, setApplicantDept, setWaiting } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 
 function titleOf(a: Applicant, m: Match, w: Workplace): string {
@@ -27,7 +29,7 @@ function titleOf(a: Applicant, m: Match, w: Workplace): string {
   if (a.later) return `${a.name} 님의 면접 일정을 다시 잡아야 합니다`;
   if (a.interview) return `${a.name} 님은 ${formatDay(a.interview.on)}에 면접을 봅니다`;
   switch (m.status) {
-    case "바로 배치 가능": return `${a.name} 님은 ${shiftsWithHours(w.shifts, m.shifts)}에 바로 배치할 수 있습니다`;
+    case "바로 배치 가능": return `${a.name} 님은 ${a.dept ? `${deptName(w.departments, a.dept)} ` : ""}${shiftsWithHours(w.shifts, m.shifts)}에 바로 배치할 수 있습니다`;
     case "자리 조정 필요": return `${a.name} 님은 근무자가 옮기면 배치할 수 있습니다`;
     case "답을 기다리는 중": return wasAsked(w, a.id) ? `${a.name} 님의 답장을 기다리고 있습니다` : `${a.name} 님은 새 지원자입니다`;
     default: return `${a.name} 님에게 지금 맞는 자리가 없습니다`;
@@ -132,6 +134,12 @@ export function PersonView({ id }: { id: string }) {
             <Facts
               items={[
                 { label: "연락처", value: a.phone },
+                { label: "지원 부서", value: open ? (
+                  <select aria-label="지원 부서" value={a.dept ?? ""} onChange={(e) => updateWorkplace(setApplicantDept(a.id, e.target.value || undefined), { kind: "지원자", text: `${a.name} 님의 지원 부서를 ${withRo(deptName(w.departments, e.target.value || undefined))} 정함` })} className={inputLook}>
+                    <option value="">부서 미정</option>
+                    {w.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                ) : deptName(w.departments, a.dept) },
                 { label: "적은 내용", value: a.note || "없음" },
                 { label: "공고", value: w.postings.find((p) => p.id === a.postingId)?.name ?? "없음" },
                 ...(a.keepConsent === undefined ? [] : [{ label: "정보 보관", value: a.keepConsent ? "6개월 동의" : "동의하지 않음" }]),

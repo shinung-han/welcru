@@ -1,0 +1,113 @@
+"use client";
+
+import { ChevronLeft, ChevronRight, FileSpreadsheet, UserPlus } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { Button, ButtonLink } from "@/components/button";
+import { ChoiceGroup } from "@/components/choice-group";
+import { PageTitle } from "@/components/page-title";
+import { inputLook } from "@/components/text-field";
+import { formatDay } from "@/domain/dates";
+import { deptName } from "@/domain/department";
+import { shiftName, shiftsWithHours } from "@/domain/shift-name";
+import { listStaff, pageOf, STAFF_PAGE, STAFF_SORTS, STAFF_STATES, staffState, workingStaff, type StaffQuery, type StaffSort } from "@/domain/staff";
+import { downloadSheet } from "@/state/download";
+import { useWorkplace } from "@/state/store";
+
+const EMPTY: StaffQuery = { state: "재직", text: "", dept: "", shift: "", sort: "이름순" };
+/** 직원 화면에 들어갔다 나와도 보던 자리로 돌아오도록 마지막 조건을 기억한다. */
+const last = { query: EMPTY, page: 1 };
+const remember = (patch: Partial<typeof last>) => { Object.assign(last, patch); };
+const yearDay = (d?: string) => (d ? `${d.slice(0, 4)}. ${Number(d.slice(5, 7))}. ${Number(d.slice(8))}.` : "");
+
+export function StaffView() {
+  const w = useWorkplace();
+  const [q, setQ] = useState(last.query);
+  const [at, setAt] = useState(last.page);
+  const go = (page: number) => { remember({ page }); setAt(page); };
+  const change = (patch: Partial<StaffQuery>) => { const next = { ...q, ...patch }; remember({ query: next }); setQ(next); go(1); };
+  // 설정에서 지운 부서를 고른 채로 돌아오면 전체를 보여 준다.
+  const query = { ...q, dept: w.departments.some((d) => d.id === q.dept) ? q.dept : "", shift: w.shifts.some((s) => s.id === q.shift) ? q.shift : "" };
+  const list = listStaff(w, query);
+  const { items, page, pages } = pageOf(list, at);
+  const count = (state: StaffQuery["state"]) => listStaff(w, { ...query, state }).length;
+  const tabs = new Map([...STAFF_STATES, "모두" as const].map((s) => [`${s} ${count(s)}`, s]));
+  const working = workingStaff(w).length;
+  const leaving = w.staff.filter((p) => staffState(p, w.today) === "퇴사 예정").length;
+  const filtered = query.text.trim() || query.dept || query.shift;
+  const columns = "lg:grid-cols-[88px_minmax(96px,1fr)_72px_72px_140px_120px_minmax(170px,1.4fr)_20px]";
+
+  const download = () => downloadSheet(`직원-${w.today}`, ["이름", "상태", "부서", "시간대", "주말", "연락처", "입사일", "옮기고 싶은 시간대", "마지막 근무일", "퇴사 이유"], list.map((p) => [
+    p.name, staffState(p, w.today), deptName(w.departments, p.dept), shiftName(w.shifts, p.shift), p.weekend, p.phone ?? "", p.joinedOn ?? "", p.wish ? shiftName(w.shifts, p.wish.shift) : "", p.lastDay ?? "", p.leftReason ?? "",
+  ]));
+  return (
+    <>
+      <PageTitle
+        title={`지금 ${working}명이 일하고 있습니다`}
+        actions={<><Button tone="secondary" icon={FileSpreadsheet} disabled={!list.length} onClick={download}>엑셀로 받기</Button><ButtonLink icon={UserPlus} href="/staff/new">직원 추가</ButtonLink></>}
+      >
+        {leaving ? `이 중 ${leaving}명은 퇴사할 날이 정해져 있습니다. ` : ""}이름을 누르면 정보를 보고 고치거나 퇴사를 등록할 수 있습니다.<br />합격해서 발령된 지원자는 저절로 여기에 들어옵니다.
+      </PageTitle>
+      <div className="flex flex-col gap-3.5">
+        <ChoiceGroup label="직원 나누어 보기" options={[...tabs.keys()]} value={[`${query.state} ${count(query.state)}`]} onPick={(l) => change({ state: tabs.get(l)! })} />
+        <div className="flex flex-wrap gap-2.5">
+          <input type="search" aria-label="직원 이름이나 연락처로 찾기" placeholder="이름이나 연락처로 찾기" value={q.text} onChange={(e) => change({ text: e.target.value })} className={`${inputLook} flex-[1_1_240px]`} />
+          <select aria-label="부서" value={query.dept} onChange={(e) => change({ dept: e.target.value })} className={inputLook}>
+            <option value="">모든 부서</option>
+            {w.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+          <select aria-label="시간대" value={query.shift} onChange={(e) => change({ shift: e.target.value })} className={inputLook}>
+            <option value="">모든 시간대</option>
+            {w.shifts.map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}
+          </select>
+          <select aria-label="정렬" value={query.sort} onChange={(e) => change({ sort: e.target.value as StaffSort })} className={inputLook}>
+            {STAFF_SORTS.map((s) => <option key={s}>{s}</option>)}
+          </select>
+        </div>
+      </div>
+      <section aria-label="직원 목록">
+        <div className={`hidden gap-x-4 border-b border-line pb-2.5 text-note text-sub lg:grid ${columns}`}>
+          <span>이름</span><span>부서</span><span>시간대</span><span>주말</span><span>연락처</span><span>입사일</span><span>알아 둘 것</span><span />
+        </div>
+        <ul>
+          {items.map((p) => {
+            const state = staffState(p, w.today);
+            const note = state !== "재직" ? `${formatDay(p.lastDay!)}${state === "퇴사" ? ` 퇴사${p.leftReason ? `, ${p.leftReason}` : ""}` : "까지 근무"}` : p.wish ? `${shiftName(w.shifts, p.wish.shift)} 희망` : "";
+            return (
+              <li key={p.id}>
+                <Link href={`/staff/${p.id}`} className={`grid min-h-16 grid-cols-[minmax(0,1fr)_20px] items-center gap-x-4 border-b border-line py-2.5 row-hover ${columns} ${state === "퇴사" ? "text-sub" : ""}`}>
+                  <strong className="font-semibold">{p.name}</strong>
+                  <span className="col-start-1 text-label lg:col-start-auto lg:text-body">{deptName(w.departments, p.dept)}<span className="lg:hidden"> {shiftName(w.shifts, p.shift)}, {p.phone ?? "연락처 없음"}</span></span>
+                  <span className="hidden lg:block">{shiftName(w.shifts, p.shift)}</span>
+                  <span className="hidden text-label lg:block">{p.weekend}</span>
+                  <span className="hidden text-label lg:block">{p.phone ?? "없음"}</span>
+                  <span className="hidden text-label lg:block">{yearDay(p.joinedOn) || "모름"}</span>
+                  <span className={`col-start-1 text-label lg:col-start-auto ${state === "퇴사 예정" ? "text-signal" : "text-sub"} ${note ? "" : "hidden lg:block"}`}>{note}</span>
+                  <ChevronRight aria-hidden className="col-start-2 row-span-3 row-start-1 size-4 text-control lg:col-start-auto lg:row-span-1 lg:row-start-auto" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        {!list.length && (
+          <div className="flex flex-col items-start gap-3 py-8">
+            <p className="text-sub">조건에 맞는 직원이 없습니다.</p>
+            {filtered && <Button tone="secondary" onClick={() => change({ text: "", dept: "", shift: "" })}>조건 지우기</Button>}
+          </div>
+        )}
+      </section>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <p aria-live="polite" className="text-label text-sub">{list.length > 0 && (pages < 2 ? `${list.length}명을 모두 보고 있습니다.` : `${list.length}명 중 ${(page - 1) * STAFF_PAGE + 1}번째부터 ${(page - 1) * STAFF_PAGE + items.length}번째까지 보고 있습니다.`)}</p>
+        {pages > 1 && (
+          <nav aria-label="쪽 넘기기" className="flex flex-wrap items-center gap-1">
+            <button type="button" aria-label="앞쪽" disabled={page === 1} onClick={() => go(page - 1)} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill disabled:opacity-30"><ChevronLeft aria-hidden className="size-5" /></button>
+            {Array.from({ length: pages }, (_, i) => i + 1).filter((n) => pages <= 7 || n === 1 || n === pages || Math.abs(n - page) <= 1).map((n) => (
+              <button key={n} type="button" aria-label={`${n}쪽`} aria-current={n === page ? "page" : undefined} onClick={() => go(n)} className={`press size-11 rounded-pill text-label font-semibold ${n === page ? "bg-ink text-white" : "hover:bg-fill"}`}>{n}</button>
+            ))}
+            <button type="button" aria-label="다음 쪽" disabled={page === pages} onClick={() => go(page + 1)} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill disabled:opacity-30"><ChevronRight aria-hidden className="size-5" /></button>
+          </nav>
+        )}
+      </div>
+    </>
+  );
+}

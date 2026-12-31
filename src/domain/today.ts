@@ -4,8 +4,9 @@ import { LATE_DAYS, daysSinceInterview, undecided } from "./interview";
 import { activeSwapOf, MATCH_STATUSES, matchApplicant, unclearItems } from "./matching";
 import { messageLabel, toNotify, waitingFor, waitingMessages, wasAsked } from "./messages";
 import { isDueAgain } from "./next-step";
-import { dueHires, missingPapers } from "./onboarding";
-import { shiftName, shiftNames } from "./shift-name";
+import { dueHires, dueOf, missingPapers, payToApply, unpaidHires } from "./onboarding";
+import { placeName } from "./department";
+import { shiftNames } from "./shift-name";
 import type { Applicant, Workplace } from "./types";
 
 export type Task = { id: string; group: string; name: string; text: string; tag: string; href: string; action: string };
@@ -28,7 +29,7 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
   if (role === "소장") {
     return w.applicants.filter((a) => a.request?.status === "확인 요청").map((a) => ({
       id: `request-${a.id}`, group: "확인할 합격 의견", name: a.name, text: a.request!.reason,
-      tag: `${shiftName(w.shifts, a.request!.shift)} 근무`, href: `/review/${a.id}`, action: "결정하기",
+      tag: `${placeName(w, a.request!.dept, a.request!.shift)} 근무`, href: `/review/${a.id}`, action: "결정하기",
     }));
   }
   const shiftsOf = (a: Workplace["applicants"][number]) => (a.answers ? `${shiftNames(w.shifts, a.answers.shifts)} 가능` : "");
@@ -75,6 +76,11 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
     text: step.step === "서류" ? `${missingPapers(h).join(", ")}이 필요합니다` : step.step.endsWith("째") ? `${step.step} 이야기를 나눌 때입니다` : `${step.step}이 남았습니다`,
     href: `/joining?who=${h.id}`, action: "열기",
   }));
+  const pay = payToApply(w);
+  const pays: Task[] = [
+    ...(pay.length ? [{ id: "pay", group: "교육비", name: `${pay.length}명`, text: `${pay.map((h) => h.name).join(", ")} 님의 교육비를 급여와 함께 본사에 신청합니다`, tag: `${formatDay(pay.map((h) => dueOf(h, "교육비 신청")!).sort()[0])}까지`, href: `/joining?who=${pay[0].id}`, action: "신청하기" }] : []),
+    ...unpaidHires(w).map((h): Task => ({ id: `unpaid-${h.id}`, group: "교육비", name: h.name, text: "교육비를 못 받았다고 해 본사에 확인합니다", tag: `${formatDay(h.unpaid!.saidOn)}에 들음`, href: `/joining?who=${h.id}`, action: "열기" })),
+  ];
   const fresh = w.applicants.filter((a) => isFresh(a, w));
   const newcomers: Task[] = fresh.length
     ? [{ id: "fresh", group: "새 지원자", name: `${fresh.length}명`, text: "질문을 보낼지, 면접을 제안할지, 보류할지 정합니다", tag: "처리 전", href: "/people?status=새+지원자", action: "목록 보기" }]
@@ -88,5 +94,5 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
     id: `roster-${staff.id}-${day}`, group: "근무표에서 읽지 못한 칸", name: staff.name, tag: raw, href: "/roster", action: "칸 채우기",
     text: `${formatDay(`${w.roster.month}-${String(day + 1).padStart(2, "0")}`)} 근무가 무엇인지 정합니다`,
   }));
-  return [...rechecks, ...swaps, ...newcomers, ...again, ...messages, ...calls, ...late, ...notify, ...hires, ...unread];
+  return [...rechecks, ...swaps, ...newcomers, ...again, ...messages, ...calls, ...late, ...notify, ...hires, ...pays, ...unread];
 }

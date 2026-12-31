@@ -11,6 +11,7 @@ import { ChoiceGroup } from "@/components/choice-group";
 import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
 import { formatDay } from "@/domain/dates";
+import { deptName } from "@/domain/department";
 import { unclearItems } from "@/domain/matching";
 import { nextStep, type Mode } from "@/domain/next-step";
 import { shiftNames, shiftsWithHours } from "@/domain/shift-name";
@@ -21,6 +22,8 @@ import { downloadSheet } from "@/state/download";
 import { useWorkplace } from "@/state/store";
 import { FILTERS, type Filter } from "./filters";
 
+/** 지원 부서를 정하지 않은 사람만 보는 값 */
+const NO_DEPT = "none";
 type Row = { a: Applicant; status: ReturnType<typeof statusOf> };
 /** 아직 결과를 정하지 않은 사람만 고를 수 있다. */
 const selectable = (a: Applicant) => !a.outcome && !a.erased;
@@ -35,6 +38,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
   const [posting, setPosting] = useState(startPosting);
   const [query, setQuery] = useState("");
   const [shift, setShift] = useState("");
+  const [dept, setDept] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [acting, setActing] = useState<{ ids: string[]; mode: Mode } | null>(null);
 
@@ -43,7 +47,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
     .map((a) => ({ a, status: statusOf(a, w) }));
   const count = (f: Filter) => rows.filter((r) => passes(r, f)).length;
   const shown = rows.filter(
-    (r) => passes(r, filter) && r.a.name.includes(query.trim()) && (!shift || r.a.answers?.shifts.includes(shift)),
+    (r) => passes(r, filter) && r.a.name.includes(query.trim()) && (!shift || r.a.answers?.shifts.includes(shift)) && (!dept || (dept === NO_DEPT ? !r.a.dept && !r.a.erased : r.a.dept === dept)),
   );
   const waiting = rows.filter((r) => !isConfirmed(r.a)).length;
   const labels = new Map(FILTERS.filter((f) => f === "전체" || f === filter || count(f) > 0).map((f) => [`${f} ${count(f)}`, f]));
@@ -52,8 +56,8 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
   const going = picked.filter((x) => able.includes(x));
   const askable = w.postings.filter((p) => !p.result);
 
-  const download = () => downloadSheet(`지원자-${w.today}`, ["이름", "연락처", "상태", "가능한 시간대", "주말", "시작 가능일", "다음 할 일"], shown.map(({ a, status }) => [
-    a.name, a.phone, status, a.answers ? shiftNames(w.shifts, a.answers.shifts) : "", a.answers?.weekend ?? "", a.answers?.canStartOn ?? "", nextStep(a, w).text,
+  const download = () => downloadSheet(`지원자-${w.today}`, ["이름", "연락처", "지원 부서", "상태", "가능한 시간대", "주말", "시작 가능일", "다음 할 일"], shown.map(({ a, status }) => [
+    a.name, a.phone, a.erased ? "" : deptName(w.departments, a.dept), status, a.answers ? shiftNames(w.shifts, a.answers.shifts) : "", a.answers?.weekend ?? "", a.answers?.canStartOn ?? "", nextStep(a, w).text,
   ]));
 
   return (
@@ -67,6 +71,11 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
       <div className="flex flex-col gap-3.5">
         <div className="flex flex-wrap gap-2.5">
           <input type="search" aria-label="지원자 이름으로 찾기" placeholder="이름으로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} className={`${inputLook} flex-[1_1_240px]`} />
+          <select aria-label="지원 부서" value={dept} onChange={(e) => setDept(e.target.value)} className={inputLook}>
+            <option value="">모든 부서</option>
+            {w.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            <option value={NO_DEPT}>부서 미정</option>
+          </select>
           <select aria-label="가능한 시간대" value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}>
             <option value="">모든 시간대</option>
             {w.shifts.map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}
@@ -97,7 +106,8 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
             const small = "min-h-11 px-4 text-label";
             const act = (mode: Mode) => setActing({ ids: [a.id], mode });
             const proposing = next.action && "mode" in next.action && next.action.mode === "면접";
-            const facts = a.erased ? [] : !a.answers ? [a.note || "적은 내용 없음"] : [
+            const facts = a.erased ? [] : !a.answers ? [deptName(w.departments, a.dept), a.note || "적은 내용 없음"] : [
+              deptName(w.departments, a.dept),
               shiftNames(w.shifts, a.answers.shifts),
               a.answers.weekend ? `주말 ${a.answers.weekend}` : "주말 확인 필요",
               a.answers.canStartOn ? (a.answers.canStartOn <= w.today ? "바로 시작" : `${formatDay(a.answers.canStartOn)}부터`) : "시작일 확인 필요",

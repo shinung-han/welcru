@@ -69,9 +69,9 @@ describe("면접 일정", () => {
   const booked = proposeInterview(id, slot)(saesol);
   const sent = markSent(waitingFor(booked, id)!.id, "문구", stamp)(booked);
 
-  it("20분 안에 겹치는 사람을 알려 주고, 본인은 빼고 센다", () => {
-    expect(clashesWith(booked, { ...slot, at: "11:10" }, other).map((a) => a.id)).toEqual([id]);
-    expect(clashesWith(booked, { ...slot, at: "11:20" }, other)).toEqual([]);
+  it("30분 안에 겹치는 사람을 알려 주고, 본인은 빼고 센다", () => {
+    expect(clashesWith(booked, { ...slot, at: "11:20" }, other).map((a) => a.id)).toEqual([id]);
+    expect(clashesWith(booked, { ...slot, at: "11:30" }, other)).toEqual([]);
     expect(clashesWith(booked, slot, id)).toEqual([]);
   });
 

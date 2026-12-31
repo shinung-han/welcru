@@ -1,3 +1,4 @@
+import { workingStaff } from "./staff";
 import { daysInMonth, isWeekend } from "./dates";
 import type { RosterCell, Shift, ShiftId, Staff, Workplace } from "./types";
 
@@ -27,6 +28,7 @@ export function parseRosterRows(rows: unknown[][], w: Workplace): ReadRoster | {
   if (headAt < 0) return { error: "이름 열을 찾지 못했습니다. 첫 줄에 이름과 날짜(1~31)가 있어야 합니다." };
   const head = rows[headAt].map(text);
   const nameAt = head.findIndex((h) => /^(이름|성명)$/.test(h));
+  const deptAt = head.findIndex((h) => /^부서$/.test(h));
   const days = daysInMonth(w.roster.month);
   const dayAt = Array.from({ length: days }, (_, d) =>
     head.findIndex((h, i) => i !== nameAt && new RegExp(`^${d + 1}(일|\\s*\\(.\\))?$`).test(h)),
@@ -40,7 +42,14 @@ export function parseRosterRows(rows: unknown[][], w: Workplace): ReadRoster | {
   const twice = names.find((n, i) => names.indexOf(n) !== i);
   if (twice) return { error: `${twice} 님이 두 줄에 있습니다. 한 사람은 한 줄에 적어 주세요.` };
 
-  const byName = new Map(w.staff.map((p) => [p.name, p]));
+  const working = workingStaff(w);
+  const byName = new Map(working.map((p) => [p.name, p]));
+  const used = new Set(w.staff.map((p) => p.id));
+  const newId = (name: string) => {
+    let id = `staff-${name}`;
+    for (let n = 2; used.has(id); n += 1) id = `staff-${name}-${n}`;
+    return id;
+  };
   const staff: Staff[] = [];
   const cells: ReadRoster["cells"] = {};
   const added: string[] = [];
@@ -52,9 +61,10 @@ export function parseRosterRows(rows: unknown[][], w: Workplace): ReadRoster | {
     // 한 번도 일하지 않는 새 이름은 근무자로 보지 않는다. (합계, 비고 줄)
     if (!shift) return;
     if (!known) added.push(name);
+    const dept = w.departments.find((d) => d.name === text(row[deptAt]))?.id ?? known?.dept ?? w.departments[0].id;
     const person: Staff = known
-      ? { ...known, shift, wish: known.wish?.shift === shift ? undefined : known.wish }
-      : { id: `staff-${name}`, name, shift, weekend: worksWeekend(month, w.roster.month) };
+      ? { ...known, dept, shift, wish: known.wish?.shift === shift ? undefined : known.wish }
+      : { id: newId(name), name, dept, shift, weekend: worksWeekend(month, w.roster.month) };
     staff.push(person);
     cells[person.id] = month;
   });
@@ -62,7 +72,7 @@ export function parseRosterRows(rows: unknown[][], w: Workplace): ReadRoster | {
     return { error: `근무 시간대(${w.shifts.map((s) => s.name).join(", ")})를 찾지 못했습니다.` };
   }
   const kept = new Set(staff.map((p) => p.id));
-  return { staff, cells, added, missing: w.staff.filter((p) => !kept.has(p.id)).map((p) => p.name) };
+  return { staff, cells, added, missing: working.filter((p) => !p.lastDay && !kept.has(p.id)).map((p) => p.name) };
 }
 
 const dateOf = (month: string, i: number) => `${month}-${String(i + 1).padStart(2, "0")}`;
@@ -81,7 +91,7 @@ function worksWeekend(cells: RosterCell[], month: string): Staff["weekend"] {
 }
 
 export function unreadCells(w: Workplace): { staff: Staff; day: number; raw: string }[] {
-  return w.staff.flatMap((staff) =>
+  return workingStaff(w).flatMap((staff) =>
     (w.roster.cells[staff.id] ?? []).flatMap((c, day) =>
       "unread" in c ? [{ staff, day, raw: c.unread }] : [],
     ),

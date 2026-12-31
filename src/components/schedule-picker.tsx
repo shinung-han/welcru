@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { formatClock, formatDayFull, isWeekend } from "@/domain/dates";
 import { holidayOf } from "@/domain/holidays";
-import { bookedOn, clashesWith, dayOffOf, freeTimes, openSlots, type Slot } from "@/domain/interview";
+import { bookedOn, clashesWith, dayOffOf, freeTimes, minutesPer, openSlots, type Slot } from "@/domain/interview";
 import { finishTime, isTime } from "@/domain/shift-time";
 import type { Applicant, IsoDate, Workplace } from "@/domain/types";
 import { setDayOff } from "@/state/actions";
@@ -72,7 +72,7 @@ export function SchedulePicker({ w, a, from, value, onChange }: { w: Workplace; 
               <TimeInput label="면접 시각 직접 적기" value={typed} onChange={type} />
               <span className="text-note text-sub">15시 20분은 1520</span>
             </div>
-            {clash.length > 0 && <p className="text-label text-signal">{clash.map((x) => x.name).join(", ")} 님의 면접과 겹칩니다. 한 사람에 20분씩 잡습니다. 그래도 이 시간으로 정할 수 있습니다.</p>}
+            {clash.length > 0 && <p className="text-label text-signal">{clash.map((x) => x.name).join(", ")} 님의 면접과 겹칩니다. 한 사람에 {minutesPer(w)}분씩 잡습니다. 그래도 이 시간으로 정할 수 있습니다.</p>}
             {closing ? (
               <div className="flex flex-wrap items-center gap-2">
                 <input aria-label="면접을 볼 수 없는 이유" value={why} maxLength={30} placeholder="이유 (적지 않아도 됩니다)" onChange={(e) => setWhy(e.target.value)} className="h-11 min-w-0 flex-1 rounded-input border border-control px-4 text-label" />

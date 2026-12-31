@@ -6,16 +6,20 @@ import { writeFileSync } from "node:fs";
 import writeExcel from "write-excel-file/node";
 import { EXAMPLE_CAPTURE } from "../src/data/example-import";
 import { saesol } from "../src/data/saesol";
+import { deptName } from "../src/domain/department";
+import { workingStaff } from "../src/domain/staff";
 
 const out = "public/samples";
-const { roster, staff } = saesol;
+const { roster } = saesol;
+const staff = workingStaff(saesol);
 
 const days = roster.cells[staff[0].id].map((_, i) => i + 1);
 const rosterRows = [
-  ["새솔타워 2027년 1월 근무표 (가상)"],
-  ["번호", "이름", ...days],
+  ["새솔누리병원 운영지원팀 2027년 1월 근무표 (가상)"],
+  ["번호", "부서", "이름", ...days],
   ...staff.map((p, i) => [
     i + 1,
+    deptName(saesol.departments, p.dept),
     p.name,
     ...roster.cells[p.id].map((c) => ("shift" in c ? c.shift : "unread" in c ? c.unread : "휴")),
   ]),

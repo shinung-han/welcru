@@ -10,22 +10,23 @@ const WEEKEND_TEXT: Record<WeekendRule, string> = {
 
 export type DraftInput = {
   place: string;
-  seats: { shift: Shift; count: number }[];
+  seats: { dept?: string; shift: Shift; count: number }[];
   weekend: WeekendRule;
   pay: string;
 };
 
 export function writePosting({ place, seats, weekend, pay }: DraftInput): string {
-  const hours = seats.map(({ shift: s, count }) => {
+  const hours = seats.map(({ dept, shift: s, count }) => {
     const next = s.end <= s.start ? "다음 날 " : "";
-    return `- ${formatHour(s.start)}~${next}${formatHour(s.end)}, ${count}명`;
+    return `- ${dept ? `${dept}: ` : ""}${formatHour(s.start)}~${next}${formatHour(s.end)}, ${count}명`;
   });
+  const depts = [...new Set(seats.flatMap((s) => s.dept ?? []))];
   return [
-    `${place} 시설 안내·지원 직원을 모집합니다`,
+    `${place} ${depts.length ? `${depts.join(", ")} ` : ""}직원을 모집합니다`,
     "",
-    "방문객을 안내하고, 물품을 옮기고, 맡은 구역을 살피는 일입니다. 처음이어도 위치와 업무 교육을 5일 받고 시작하며, 교육비를 드립니다.",
+    "맡은 부서에서 이동과 전달, 안내를 돕는 일입니다. 처음이어도 위치와 업무 교육을 5일 받고 시작하며, 교육비를 드립니다.",
     "",
-    "근무 시간",
+    depts.length ? "부서와 근무 시간" : "근무 시간",
     ...hours,
     "",
     `주말: ${WEEKEND_TEXT[weekend]}`,

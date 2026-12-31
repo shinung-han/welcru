@@ -7,7 +7,9 @@ import { useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { formatDay, weekdayOf } from "@/domain/dates";
 import { findStaff, weekOf } from "@/domain/find-staff";
-import { shiftName, shiftsWithHours } from "@/domain/shift-name";
+import { shiftName } from "@/domain/shift-name";
+import { placeName } from "@/domain/department";
+import { workingStaff } from "@/domain/staff";
 import type { Staff, Workplace } from "@/domain/types";
 import { useWorkplace } from "@/state/store";
 import { inputLook } from "./text-field";
@@ -37,7 +39,7 @@ function Finder({ onClose }: { onClose: () => void }) {
   const w = useWorkplace();
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
-  const found = useMemo(() => findStaff(w.staff, query), [w.staff, query]);
+  const found = useMemo(() => findStaff(workingStaff(w), query), [w, query]);
   // 한 명만 남으면 누르지 않아도 펼친다.
   const openId = found.length === 1 ? found[0].id : picked;
   return (
@@ -56,7 +58,7 @@ function Finder({ onClose }: { onClose: () => void }) {
           <li key={p.id} className="border-b border-line">
             <button type="button" aria-expanded={openId === p.id} onClick={() => setPicked(picked === p.id ? null : p.id)} className="flex min-h-14 w-full items-center justify-between gap-3 text-left row-hover">
               <strong className="font-semibold">{p.name}</strong>
-              <span className="text-label text-sub">{shiftsWithHours(w.shifts, [p.shift])}</span>
+              <span className="text-label text-sub">{placeName(w, p.dept, p.shift)}</span>
             </button>
             <AnimatePresence initial={false}>
               {openId === p.id && (
@@ -81,6 +83,16 @@ function PersonWeek({ w, person, onGo }: { w: Workplace; person: Staff; onGo: ()
   return (
     <div className="flex flex-col gap-3 pt-2 pb-5">
       <p className="text-label text-sub">{facts.join(" ")}</p>
+      <WeekStrip w={w} person={person} onGo={onGo} />
+      <Link href={`/staff/${person.id}`} onClick={onGo} className="flex min-h-11 w-fit items-center text-label underline">직원 정보 보기</Link>
+    </div>
+  );
+}
+
+/** 이번 주 근무 일곱 칸. 누르면 근무표의 그날로 간다. */
+export function WeekStrip({ w, person, onGo }: { w: Workplace; person: Staff; onGo?: () => void }) {
+  return (
+    <div className="flex flex-col gap-3">
       <ul aria-label={`${person.name} 님의 이번 주 근무`} className="grid grid-cols-7 gap-1">
         {weekOf(w, person).map((d) => {
           const today = d.date === w.today;

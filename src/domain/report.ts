@@ -2,6 +2,7 @@ import { addDays, formatDay, mondayOf } from "./dates";
 import { interviewsOf, undecided } from "./interview";
 import { missingPapers, trainingOf } from "./onboarding";
 import { countSeats, totalGap } from "./seats";
+import { placeName } from "./department";
 import { shiftName } from "./shift-name";
 import type { Applicant, Workplace } from "./types";
 
@@ -31,11 +32,19 @@ export function funnelOf(w: Workplace): Funnel {
 export type ReportRow = { id: string; name: string; need: number; now: number; coming: string[]; gap: number };
 
 export function reportRows(w: Workplace): ReportRow[] {
-  return countSeats(w).map(({ shift, filled, gap }) => {
+  return countSeats(w).map(({ shift, need, filled, gap }) => {
     const coming = w.hires.filter((h) => !h.staffId && h.shift === shift.id).map((h) => h.name);
-    return { id: shift.id, name: shift.name, need: shift.weekdayNeed, now: filled - coming.length, coming, gap };
+    return { id: shift.id, name: shift.name, need, now: filled - coming.length, coming, gap };
   });
 }
+
+/** 부서마다 모든 시간대를 더한 인원 */
+export const deptRows = (w: Workplace) =>
+  w.departments.map((d) => {
+    const seats = countSeats(w, {}, d.id);
+    const sum = (k: "need" | "filled" | "gap") => seats.reduce((n, s) => n + s[k], 0);
+    return { id: d.id, name: d.name, need: sum("need"), filled: sum("filled"), gap: sum("gap"), where: seats.filter((s) => s.gap).map((s) => `${s.shift.name} ${s.gap}명`).join(", ") };
+  });
 
 /** 이번 주(월~금) 기록으로 만든 초안. 사람이 읽고 고친 뒤 저장한다. */
 export function draftReport(w: Workplace) {
@@ -53,15 +62,15 @@ export function draftReport(w: Workplace) {
   const met = interviewsOf(w).filter(({ i }) => during(i.on) && i.attended !== undefined);
   const decided = w.applicants.filter((a) => a.outcome?.result === "합격" && during(a.outcome.on));
   const gaveUp = w.applicants.filter((a) => a.outcome?.result === "입사 포기" && during(a.outcome.on));
-  const left = w.hires.filter((h) => during(h.left?.lastDay));
+  const left = w.staff.filter((p) => during(p.lastDay) && p.lastDay! < w.today);
   const changes = [
-    started.length ? `${started.map((h) => `${h.name} 님이 ${name(h.shift)}에`).join(", ")} 발령받아 일을 시작했습니다.` : "",
+    started.length ? `${started.map((h) => `${h.name} 님이 ${placeName(w, h.dept, h.shift)}에`).join(", ")} 발령받아 일을 시작했습니다.` : "",
     training.length ? `${training.map((h) => `${h.name} 님`).join(", ")}이 교육을 시작했습니다.` : "",
     ...moved,
     met.length ? `면접 ${met.length}건 중 ${met.filter(({ i }) => i.attended).length}명이 참석했습니다.` : "",
     decided.length ? `${decided.map((a) => `${a.name} 님`).join(", ")}의 합격이 정해졌습니다.` : "",
     gaveUp.length ? `${gaveUp.map((a) => `${a.name} 님`).join(", ")}은 합격 후 입사하지 않기로 했습니다.` : "",
-    left.length ? `${left.map((h) => `${h.name} 님`).join(", ")}이 일을 그만두었습니다.` : "",
+    left.length ? `${left.map((p) => `${p.name} 님`).join(", ")}이 퇴사했습니다.` : "",
   ].filter(Boolean);
   const open = undecided(w);
   const noDate = w.hires.filter((h) => !h.left && !h.startsOn);

@@ -10,8 +10,10 @@ import { FileButton } from "@/components/file-button";
 import { PageTitle } from "@/components/page-title";
 import { Roll } from "@/components/roll";
 import { inputLook } from "@/components/text-field";
-import { addDays, formatDay, formatDayFull, isWeekend, mondayOf, weekdayOf } from "@/domain/dates";
+import { addDays, formatDay, formatDayFull, mondayOf, weekdayOf } from "@/domain/dates";
 import { parseRosterRows, unreadCells, type ReadRoster } from "@/domain/import-roster";
+import { deptName } from "@/domain/department";
+import { workingStaff } from "@/domain/staff";
 import { countDay, staffOn } from "@/domain/seats";
 import { applyRoster, setRosterCell } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
@@ -26,6 +28,8 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
   const cell = person && w.roster.cells[person.id]?.[Number(first.slice(8)) - 1];
   const [week, setWeek] = useState(() => mondayOf(first));
   const [picked, setPicked] = useState({ date: first, shift: cell && "shift" in cell ? cell.shift : person?.shift ?? w.shifts[0].id, find: person?.name ?? "" });
+  const [deptPick, setDept] = useState("");
+  const dept = w.departments.some((d) => d.id === deptPick) ? deptPick : undefined;
   const [read, setRead] = useState<ReadRoster | null>(null);
   const [error, setError] = useState("");
 
@@ -66,7 +70,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
     <>
       <PageTitle
         back={{ href: "/board", label: "배치판" }}
-        title={`${monthName} 근무표에서 ${w.staff.length}명의 근무를 읽었습니다`}
+        title={`${monthName} 근무표에서 ${workingStaff(w).length}명의 근무를 읽었습니다`}
         actions={
           <>
             <FindStaff className="press inline-flex min-h-12 items-center gap-2 rounded-pill bg-fill px-6 font-semibold hover:bg-line"><Search aria-hidden className="size-[18px]" />근무자 찾기</FindStaff>
@@ -111,7 +115,11 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
 
       <div className="flex flex-wrap items-start gap-x-12 gap-y-9">
         <section aria-label="날짜별 인원" className="min-w-0 flex-[1_1_640px]">
-          <div className="mb-4 flex gap-2">
+          <div className="mb-4 flex flex-wrap gap-2">
+            <select aria-label="부서" value={dept ?? ""} onChange={(e) => setDept(e.target.value)} className={inputLook}>
+              <option value="">모든 부서</option>
+              {w.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
             <Button tone="secondary" icon={ChevronLeft} disabled={!inMonth(addDays(week, -1))} onClick={() => setWeek(addDays(week, -7))}>지난주</Button>
             <Button tone="secondary" icon={ChevronRight} disabled={!inMonth(addDays(week, 7))} onClick={() => setWeek(addDays(week, 7))}>다음 주</Button>
           </div>
@@ -130,7 +138,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
                     <th scope="row" className="truncate text-left text-figure font-bold">{s.name}</th>
                     {days.map((d) => {
                       if (!inMonth(d)) return <td key={d} className="text-sub">–</td>;
-                      const { have, gap } = countDay(w, s, d);
+                      const { have, gap } = countDay(w, s, d, dept);
                       const on = picked.date === d && picked.shift === s.id;
                       return (
                         <td key={d} className="px-0.5 py-1">
@@ -153,7 +161,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
             </table>
           </div>
         </section>
-        <DayPanel key={`${picked.date} ${shift.id}`} date={picked.date} shiftId={shift.id} find={picked.find} />
+        <DayPanel key={`${picked.date} ${shift.id}`} dept={dept} date={picked.date} shiftId={shift.id} find={picked.find} />
       </div>
       <p className="text-note text-sub">
         근무표를 대신 짜거나 출퇴근, 연차, 급여를 계산하지 않습니다. 빈자리를 찾는 데 필요한 인원만 읽습니다.
@@ -170,8 +178,8 @@ function ReadSummary({ read, onApply, onCancel }: { read: ReadRoster; onApply: (
       <div className="flex min-w-0 flex-col gap-1">
         <h2 className="text-title font-bold">파일에서 {read.staff.length}명을 읽었습니다</h2>
         <ul className="text-label text-on-ink-sub">
-          <li>{read.added.length ? `새로 생긴 이름: ${some(read.added)}` : "새로 생긴 이름은 없습니다."}</li>
-          <li>{read.missing.length ? `파일에 없어 빠지는 근무자: ${some(read.missing)}` : "빠지는 근무자도 없습니다."}</li>
+          <li>{read.added.length ? `새로 생긴 이름: ${some(read.added)}. 부서 열이 없으면 첫 부서에 두니 직원 메뉴에서 고쳐 주세요.` : "새로 생긴 이름은 없습니다."}</li>
+          <li>{read.missing.length ? `파일에 없어 퇴사한 직원으로 옮기는 사람: ${some(read.missing)}` : "파일에서 빠진 직원도 없습니다."}</li>
           <li>{unread ? `읽지 못한 칸 ${unread}개는 반영한 뒤 하나씩 여쭤봅니다.` : "모든 칸을 읽었습니다."}</li>
         </ul>
       </div>
@@ -183,21 +191,20 @@ function ReadSummary({ read, onApply, onCancel }: { read: ReadRoster; onApply: (
   );
 }
 
-function DayPanel({ date, shiftId, find }: { date: string; shiftId: string; find: string }) {
+function DayPanel({ date, shiftId, find, dept }: { date: string; shiftId: string; find: string; dept?: string }) {
   const w = useWorkplace();
   const [query, setQuery] = useState(find);
   const shift = w.shifts.find((s) => s.id === shiftId)!;
   const day = Number(date.slice(8)) - 1;
-  const { have, gap } = countDay(w, shift, date);
-  const need = isWeekend(date) ? shift.weekendNeed : shift.weekdayNeed;
+  const { have, need, gap } = countDay(w, shift, date, dept);
   const word = query.trim();
   // 이름을 찾을 때는 다른 시간대나 쉬는 사람도 나와야 이 시간대로 부를 수 있다.
-  const people = word ? w.staff.filter((p) => p.name.includes(word) && !(p.lastDay && date > p.lastDay)) : staffOn(w, shiftId, date);
+  const people = word ? w.staff.filter((p) => p.name.includes(word) && !(p.lastDay && date > p.lastDay)) : staffOn(w, shiftId, date, dept);
   const cellOf = (id: string) => w.roster.cells[id]?.[day];
 
   return (
     <section className="flex w-full flex-col gap-3 lg:max-w-[340px] lg:flex-[1_1_280px]">
-      <h2 className="text-title font-bold">{formatDayFull(date)}, {shift.name}</h2>
+      <h2 className="text-title font-bold">{formatDayFull(date)}, {dept && `${deptName(w.departments, dept)} `}{shift.name}</h2>
       <p className="text-sub">
         {have}명이 일하고 정원은 {need}명입니다.{gap > 0 && ` ${gap}명이 부족합니다.`}
       </p>
@@ -209,7 +216,7 @@ function DayPanel({ date, shiftId, find }: { date: string; shiftId: string; find
           const value = "shift" in cell ? cell.shift : "off" in cell ? OFF : "";
           return (
             <li key={p.id} className="flex min-h-[60px] items-center justify-between gap-3 border-b border-line">
-              <strong className="font-semibold">{p.name}</strong>
+              <span><strong className="font-semibold">{p.name}</strong><span className="block text-note text-sub">{deptName(w.departments, p.dept)}</span></span>
               <select
                 aria-label={`${p.name} 님의 이날 근무`}
                 value={value}
@@ -229,7 +236,7 @@ function DayPanel({ date, shiftId, find }: { date: string; shiftId: string; find
       </ul>
       {people.length === 0 && <p className="text-sub">{word ? "찾는 이름이 없습니다." : "일하는 사람이 없습니다."}</p>}
       <p className="text-note text-sub">
-        바꾸면 이날 인원에만 바로 반영됩니다. 고정 시간대와 퇴사 예정은 근무표를 다시 올리거나 설정에서 바꿉니다.
+        바꾸면 이날 인원에만 바로 반영됩니다. 고정 시간대와 퇴사 예정은 직원 메뉴에서 바꿉니다.
       </p>
     </section>
   );

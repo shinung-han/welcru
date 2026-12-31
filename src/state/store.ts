@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { saesol } from "@/data/saesol";
+import { upgrade } from "@/data/upgrade";
 import { record } from "@/domain/history";
 import { repair } from "@/domain/repair";
 import { sortShifts } from "@/domain/shift-time";
@@ -30,6 +31,8 @@ export type Demo = {
 
 /** 데이터 모양이 바뀌면 숫자를 올린다. 예전 저장은 버리고 처음 상태로 시작한다. */
 const KEY = "welcru-demo-2";
+/** 나중에 생긴 값. 없는 저장도 버리지 않고 upgrade가 채운다. */
+const ADDED_LATER = ["departments", "payday"];
 /** 브라우저를 닫으면 사라지는 표시. 자동 로그인을 켜지 않은 로그인이 어디까지 이어질지 정한다. */
 const SESSION = "welcru-session";
 const inSession = () => document.cookie.split("; ").includes(`${SESSION}=1`);
@@ -53,8 +56,8 @@ function read(): Demo {
     const saved = localStorage.getItem(KEY);
     const demo = saved ? (JSON.parse(saved) as Partial<Demo> | null) : null;
     // 빠진 부분이 있는 저장은 쓰지 않는다. 화면이 멈추는 것보다 처음부터 보이는 편이 낫다.
-    if (demo?.accounts && demo.role && demo.workplace && Object.keys(saesol).every((k) => k in demo.workplace!)) {
-      return { ...(demo as Demo), signedIn: Boolean(demo.signedIn && (demo.keep || inSession())), workplace: repair({ ...demo.workplace, shifts: sortShifts(demo.workplace.shifts) }) };
+    if (demo?.accounts && demo.role && demo.workplace && Object.keys(saesol).every((k) => k in demo.workplace! || ADDED_LATER.includes(k))) {
+      return { ...(demo as Demo), signedIn: Boolean(demo.signedIn && (demo.keep || inSession())), workplace: repair(upgrade({ ...demo.workplace, shifts: sortShifts(demo.workplace.shifts) })) };
     }
   } catch {
     // 저장소를 쓸 수 없는 브라우저에서는 새로고침 전까지만 유지된다.

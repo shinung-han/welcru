@@ -7,7 +7,7 @@ import { Button } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
 import { Roll } from "@/components/roll";
 import { formatStamp } from "@/domain/dates";
-import { draftReport, funnelOf, reportRows } from "@/domain/report";
+import { draftReport, funnelOf, deptRows, reportRows } from "@/domain/report";
 import { saveReport } from "@/state/actions";
 import { downloadSheet } from "@/state/download";
 import { notify } from "@/state/notice";
@@ -19,6 +19,7 @@ export function ReportView() {
   const saved = w.reports.find((r) => r.id === draft.id);
   const funnel = funnelOf(w);
   const rows = reportRows(w);
+  const depts = deptRows(w);
   const [pick, setPick] = useState(3);
   const [text, setText] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -29,7 +30,7 @@ export function ReportView() {
   async function copy() {
     const table = rows.map((r) => `${r.name}: 정원 ${r.need}, 지금 ${r.now}, 시작 예정 ${people(r.coming)}, 빈자리 ${r.gap}`).join("\n");
     try {
-      await navigator.clipboard.writeText(`${draft.label} 주간 보고\n${draft.title}\n\n${funnel.map((f) => `${f.label} ${f.count}명`).join(", ")}\n\n${table}\n\n${shown}`);
+      await navigator.clipboard.writeText(`${draft.label} 주간 보고\n${draft.title}\n\n${funnel.map((f) => `${f.label} ${f.count}명`).join(", ")}\n\n${table}\n\n${depts.map((d) => `${d.name}: 정원 ${d.need}, 정해진 사람 ${d.filled}, 빈자리 ${d.gap}`).join("\n")}\n\n${shown}`);
       setFailed(false);
       notify("주간 보고를 복사했습니다");
     } catch {
@@ -69,6 +70,22 @@ export function ReportView() {
           </table>
         </div>
       </section>
+      <section>
+        <h2 className="pb-3 text-section font-bold">부서별 인원</h2>
+        <div role="region" aria-label="부서별 인원 표" tabIndex={0} className="relative overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[520px]">
+            <thead><tr className="border-b border-line text-left text-note text-sub">{["부서", "정원", "정해진 사람", "남는 빈자리"].map((h) => <th key={h} scope="col" className="pb-2.5 font-normal">{h}</th>)}</tr></thead>
+            <tbody>
+              {depts.map((d) => (
+                <tr key={d.id} className="h-[54px] border-b border-line">
+                  <th scope="row" className="text-left font-semibold">{d.name}</th><td>{d.need}</td><td>{d.filled}</td>
+                  <td className={d.gap ? "font-semibold text-signal" : ""}>{d.gap ? `${d.gap}명 (${d.where})` : "없음"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
       <section className="flex flex-col gap-3">
         <h2 className="text-section font-bold">이번 주에 바뀐 것</h2>
         {text === null
@@ -79,7 +96,7 @@ export function ReportView() {
         <Button icon={Check} disabled={!shown.trim() || (text === null && Boolean(saved))} onClick={() => { updateWorkplace(saveReport({ id: draft.id, from: draft.from, to: draft.to, text: shown.trim(), savedAt: stampNow().at }), { kind: "입사", text: `${draft.label} 주간 보고를 저장함` }); setText(null); }}>확인하고 보고서로 저장</Button>
         {text === null && <Button tone="secondary" icon={Pencil} onClick={() => setText(shown)}>문장 고치기</Button>}
         {text === null && <Button tone="secondary" icon={Copy} onClick={copy}>복사하기</Button>}
-        <Button tone="secondary" icon={FileSpreadsheet} onClick={() => downloadSheet(`주간보고-${draft.from}`, ["시간대", "정원", "지금", "시작 예정", "남는 빈자리"], rows.map((r) => [r.name, r.need, r.now, people(r.coming), r.gap]))}>엑셀로 받기</Button>
+        <Button tone="secondary" icon={FileSpreadsheet} onClick={() => downloadSheet(`주간보고-${draft.from}`, ["시간대", "정원", "지금", "시작 예정", "남는 빈자리"], [...rows.map((r) => [r.name, r.need, r.now, people(r.coming), r.gap]), ...depts.map((d) => [`${d.name} 부서`, d.need, "", "", d.gap])])}>엑셀로 받기</Button>
         {failed && <span role="alert" className="px-2 text-label text-signal">복사하지 못했습니다. 글을 직접 골라 복사해 주세요.</span>}
       </div>
       <p className="text-note text-sub">모든 수는 이 체험판의 가상 기록에서 셌습니다.</p>

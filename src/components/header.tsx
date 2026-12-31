@@ -20,6 +20,7 @@ const NAV: { href: string; label: string; also?: string[] }[] = [
   { href: "/calendar", label: "캘린더", also: ["/interview"] },
   { href: "/people", label: "지원자", also: ["/match", "/review", "/compare", "/results"] },
   { href: "/joining", label: "입사와 30일" },
+  { href: "/staff", label: "직원" },
   { href: "/report", label: "주간 보고" },
 ];
 

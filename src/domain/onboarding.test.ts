@@ -5,6 +5,7 @@ import { setStartDate, setTraining } from "@/state/actions";
 import { defaultStart, stageOf, stepsOf, trainingDays, trainingOf } from "./onboarding";
 import { repair } from "./repair";
 import { countSeats, totalGap } from "./seats";
+import { workingStaff } from "./staff";
 import { tasksOf } from "./today";
 import type { Hire, Workplace } from "./types";
 
@@ -27,7 +28,7 @@ describe("교육과 발령", () => {
   it("지난 날짜로 발령하면 근무자가 되고, 앞날로 되돌리면 다시 준비하는 사람이 된다", () => {
     const past = setStartDate(sol.id, "2026-12-28")(saesol);
     const h = hire(past, "구해솔");
-    expect(past.staff).toHaveLength(97);
+    expect(workingStaff(past)).toHaveLength(97);
     expect(past.roster.cells[h.staffId!][0]).toEqual({ shift: "D" });
     expect(totalGap(countSeats(past))).toBe(totalGap(countSeats(saesol)));
     const back = setStartDate(sol.id, "2027-01-20")(past);
@@ -37,7 +38,7 @@ describe("교육과 발령", () => {
     const w = setStartDate(aram.id, "2027-01-06")(saesol);
     expect(hire(w, "민아람").startsOn).toBe("2027-01-06");
     expect(w.roster.cells[aram.staffId!].slice(0, 5).every((c) => "off" in c)).toBe(true);
-    expect(w.staff).toHaveLength(96);
+    expect(workingStaff(w)).toHaveLength(96);
   });
   it("함께 옮긴 근무자도 발령을 미루면 돌아온다", () => {
     const w = advanceTo("2027-01-29")(saesol);

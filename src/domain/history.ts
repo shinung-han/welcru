@@ -4,7 +4,7 @@ import type { LogEntry, Patch, Workplace } from "./types";
 
 const LISTS = ["shifts", "staff", "hires", "postings", "applicants", "pastRecords", "swaps", "messages", "reports"] as const;
 /** 목록이 아니라 값 하나인 설정 */
-const VALUES = ["name", "capacity"] as const;
+const VALUES = ["name", "capacity", "departments", "payday"] as const;
 const isValue = (list: string): list is (typeof VALUES)[number] => (VALUES as readonly string[]).includes(list);
 type List = (typeof LISTS)[number];
 type Item = { id: string };
@@ -36,7 +36,7 @@ export function diff(before: Workplace, after: Workplace): Patch[] {
   if (!same(before.interviewTimes, after.interviewTimes)) {
     patches.push({ list: "interviewTimes", id: "", index: 0, before: before.interviewTimes, after: after.interviewTimes });
   }
-  for (const k of VALUES) if (before[k] !== after[k]) patches.push({ list: k, id: "", index: 0, before: before[k] ?? null, after: after[k] ?? null });
+  for (const k of VALUES) if (!same(before[k], after[k])) patches.push({ list: k, id: "", index: 0, before: before[k] ?? null, after: after[k] ?? null });
   return patches;
 }
 

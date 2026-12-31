@@ -2,19 +2,21 @@
 
 import { ArrowRight, Check, DoorOpen } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { DateInput } from "@/components/date-input";
 import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
 import { daysBetween, formatDay, formatDayFull } from "@/domain/dates";
-import { dueHires, missingPapers, PAPERS, PHASES, stageOf, stepsOf, TALK_STEPS, trainingOf } from "@/domain/onboarding";
+import { dueHires, missingPapers, PAPERS, nextOf, PHASES, payToApply, stageOf, stepsOf, TALK_STEPS, trainingOf, trainingPayday, dueOf, unpaidHires } from "@/domain/onboarding";
+import { deptName, placeName } from "@/domain/department";
 import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import { ONBOARDING_STEPS, type Hire, type OnboardingStep, type Workplace } from "@/domain/types";
-import { giveUpJoining, leaveJob, saveTalk, setPapers, setStartDate, setStep, setTraining } from "@/state/actions";
+import { forEach, giveUpJoining, leaveJob, saveTalk, setPapers, setStartDate, setStep, setTraining, setUnpaid, solveUnpaid } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 
-const LABEL: Partial<Record<OnboardingStep, string>> = { 서류: "등본, 사진, 통장사본 받기", "고객사 등록": "고객사에 외부 협력사원으로 등록", "결격사유 확인": "큰 결격사유가 없는지 확인" };
+const LABEL: Partial<Record<OnboardingStep, string>> = { 서류: "등본, 사진, 통장사본 받기", "고객사 등록": "고객사에 외부 협력사원으로 등록", "교육비 신청": "본사에 급여와 함께 교육비 신청", "결격사유 확인": "큰 결격사유가 없는지 확인" };
 const label = (s: OnboardingStep) => LABEL[s] ?? (s.endsWith("째") ? `${s} 이야기 나누기` : s);
 /** 목록에 적을 지금 상태 */
 function nowText(h: Hire, today: string) {
@@ -33,25 +35,26 @@ export function JoiningView({ start }: { start?: string }) {
   const working = w.hires.filter((h) => h.staffId && !h.left).length;
   const preparing = w.hires.filter((h) => !h.staffId).length;
   if (!cur) return <PageTitle title="아직 입사를 준비하는 사람이 없습니다">합격이 정해지면 여기에 나옵니다.</PageTitle>;
-  const columns = "grid min-w-[620px] grid-cols-[64px_44px_88px_84px_minmax(90px,0.8fr)_minmax(130px,1fr)] items-center gap-3";
+  const columns = "grid min-w-[616px] grid-cols-[64px_84px_88px_84px_minmax(90px,0.8fr)_minmax(120px,1fr)] items-center gap-2.5";
   return (
     <>
       <PageTitle title={`${working}명이 발령받아 일하고 있고, ${preparing}명이 교육과 발령을 준비합니다`}>
-        {due.length ? `오늘은 ${due.slice(0, 2).map(({ h, step }) => `${h.name} 님의 ${step.step === "서류" ? missingPapers(h).join(", ") : step.step.endsWith("째") ? `${step.step} 이야기` : step.step}`).join(", ")}${due.length > 2 ? ` 외 ${due.length - 2}건` : ""}을 챙기면 됩니다.` : "오늘 챙길 일은 없습니다."}
+        {due.length ? `오늘은 ${due.slice(0, 2).map(({ h, step }) => `${h.name} 님의 ${step.step === "서류" ? missingPapers(h).join(", ") : step.step.endsWith("째") ? `${step.step} 이야기` : step.step}`).join(", ")}${due.length > 2 ? ` 외 ${due.length - 2}건` : ""}을 챙기면 됩니다.` : unpaidHires(w).length ? `${unpaidHires(w).map((h) => h.name).join(", ")} 님이 교육비를 못 받았다고 해 본사에 확인해야 합니다.` : "오늘 챙길 일은 없습니다."}
       </PageTitle>
+      <PayNotice w={w} />
       <div className="grid grid-cols-1 items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="relative overflow-x-auto overscroll-x-contain">
-          <div className={`${columns} border-b border-line px-3 pb-2.5 text-note text-sub`}><span>이름</span><span>시간대</span><span>지금</span><span>발령일</span><span>끝낸 일</span><span>다음 할 일</span></div>
+          <div className={`${columns} border-b border-line px-3 pb-2.5 text-note text-sub`}><span>이름</span><span>자리</span><span>지금</span><span>발령일</span><span>끝낸 일</span><span>다음 할 일</span></div>
           <ul>
             {list.map((h) => {
               const steps = stepsOf(h, w.today);
               const done = steps.filter((s) => s.done).length;
-              const next = steps.find((s) => !s.done);
+              const next = nextOf(h, w.today);
               return (
                 <li key={h.id}>
                   <button type="button" aria-pressed={h.id === cur.id} onClick={() => setWho(h.id)} className={`${columns} min-h-[64px] w-full rounded-item border-b border-line px-3 text-left transition-colors ${h.id === cur.id ? "bg-fill" : "hover:bg-hover"} ${h.left ? "text-sub" : ""}`}>
                     <strong className="font-semibold">{h.name}</strong>
-                    <span>{shiftName(w.shifts, h.shift)}</span>
+                    <span className="text-label"><strong className="block text-body font-semibold">{shiftName(w.shifts, h.shift)}</strong><span className="text-sub">{deptName(w.departments, h.dept)}</span></span>
                     <span className="text-label">{nowText(h, w.today)}</span>
                     <span className={h.startsOn ? "" : "text-signal"}>{h.startsOn ? formatDay(h.startsOn) : "정하기"}</span>
                     <span className="flex items-center gap-2.5" aria-label={`${ONBOARDING_STEPS.length}가지 중 ${done}가지`}>
@@ -83,6 +86,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
     <div className="flex flex-col gap-7">
       <section>
         <h2 className="text-title font-bold">{h.name} 님의 교육과 30일</h2>
+        <p>{placeName(w, h.dept, h.shift)} 근무{h.staffId && <> <Link href={`/staff/${h.staffId}`} className="inline-block py-1 pl-2 text-label underline">직원 정보 보기</Link></>}</p>
         <p className="text-sub">{h.left ? `${formatDay(h.left.lastDay)}까지 일했습니다.` : h.staffId && h.startsOn ? `발령받아 일한 지 ${daysBetween(h.startsOn, w.today) + 1}일째입니다.` : !t ? "교육 첫날을 정하면 할 일의 날짜가 나옵니다." : { "교육 중": `교육 ${stageOf(h, w.today).day}일째입니다.`, "교육 전": `${formatDay(t.from)}에 교육을 시작합니다.` }[stageOf(h, w.today).stage as string] ?? (h.startsOn ? `교육을 마쳤고 ${formatDay(h.startsOn)} 발령을 기다립니다.` : "교육을 마쳤고 발령일을 정해야 합니다.")}</p>
         {!h.left && (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(168px,1fr))] gap-3 pt-3">
@@ -102,8 +106,8 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
         {PHASES.map((p) => (
           <div key={p.name} className="pt-6">
             <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-ink pb-2 font-bold">
-              {p.name === "교육" ? "교육 기간" : p.name === "발령" ? "발령일" : "발령 뒤 30일"}
-              <span className="text-label font-normal text-sub">{p.name === "교육" ? (t ? `${formatDay(t.from)}부터 ${formatDay(t.to)}까지` : "정하지 않음") : p.name === "발령" ? (h.startsOn ? formatDayFull(h.startsOn) : "정하지 않음") : ""}</span>
+              {{ 교육: "교육 기간", 발령: "발령일", 교육비: "교육비", "30일": "발령 뒤 30일" }[p.name]}
+              <span className="text-label font-normal text-sub">{p.name === "교육" ? (t ? `${formatDay(t.from)}부터 ${formatDay(t.to)}까지` : "정하지 않음") : p.name === "발령" ? (h.startsOn ? formatDayFull(h.startsOn) : "정하지 않음") : p.name === "교육비" ? (t ? `${formatDay(trainingPayday(h, w.payday)!)} 급여일에 들어감` : "") : ""}</span>
             </h3>
             <ol>
               {steps.filter((s) => p.steps.includes(s.step)).map((s) => {
@@ -112,7 +116,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
                 return (
                   <li key={s.step} className="border-b border-line py-1.5">
                     <div className="flex items-center gap-3">
-                      <button type="button" role="checkbox" aria-checked={Boolean(s.done)} aria-label={label(s.step)} disabled={isTalk || s.step === "서류" || Boolean(h.left)} onClick={() => updateWorkplace(setStep(h.id, s.step, !s.done), note(`${s.step}${s.done ? "을 다시 엶" : "을 마침"}`))} className="press flex size-11 shrink-0 items-center justify-center">
+                      <button type="button" role="checkbox" aria-checked={Boolean(s.done)} aria-label={label(s.step)} disabled={isTalk || s.step === "서류" || (Boolean(h.left) && s.step !== "교육비 신청")} onClick={() => updateWorkplace(setStep(h.id, s.step, !s.done), note(`${s.step}${s.done ? "을 다시 엶" : "을 마침"}`))} className="press flex size-11 shrink-0 items-center justify-center">
                         <span className={`flex size-5 items-center justify-center rounded-[4px] border-[1.5px] transition-colors ${s.done ? "border-ink bg-ink text-white" : s.late ? "border-signal" : "border-control"}`}>
                           {s.done && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }}><Check aria-hidden className="size-3.5" strokeWidth={3.6} /></motion.span>}
                         </span>
@@ -128,7 +132,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
                         })}
                       </div>
                     )}
-                    {s.step === "교육비 지급" && !h.left && <p className="pb-2 pl-14 text-note text-sub">지급했는지만 표시합니다. 금액은 적지 않습니다.</p>}
+                    {s.step === "교육비 신청" && t && <Pay h={h} w={w} />}
                     {s.step === "결격사유 확인" && !s.done && !h.left && !h.staffId && <p className="pb-2 pl-14 text-note text-sub">사람이 확인하고 표시합니다. 결격사유가 있으면 맨 아래에서 발령하지 않기로 정할 수 있습니다.</p>}
                     {talk && <p className="pb-2 pl-14 text-label text-sub">{talk.plan}. {talk.note}</p>}
                   </li>
@@ -141,11 +145,62 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
       {!h.left && h.staffId && steps.some((s) => TALK_STEPS.includes(s.step) && !s.done) && <Talk key={h.talks.length} h={h} w={w} step={TALK_STEPS.find((s) => !h.done[s])!} />}
       {h.left ? (
         <section className="flex flex-col items-start gap-4 rounded-panel bg-ink p-7 text-white">
-          <div><h2 className="text-title font-bold">{shiftsWithHours(w.shifts, [h.shift])}에 빈자리가 생겼습니다</h2><p className="text-on-ink-sub">본인이 말한 이유: {h.left.reason}</p></div>
+          <div><h2 className="text-title font-bold">{deptName(w.departments, h.dept)} {shiftsWithHours(w.shifts, [h.shift])}에 빈자리가 생겼습니다</h2><p className="text-on-ink-sub">본인이 말한 이유: {h.left.reason}</p></div>
           <ButtonLink tone="inverse" icon={ArrowRight} href={`/joining/${h.id}/refill`}>그만둔 자리 다시 채우기</ButtonLink>
         </section>
       ) : ending ? <Ending h={h} w={w} onClose={() => setEnding(false)} /> : (
         <div><Button tone="secondary" icon={DoorOpen} onClick={() => setEnding(true)}>{h.staffId ? "그만두기로 했습니다" : "발령하지 않기로 했습니다"}</Button></div>
+      )}
+    </div>
+  );
+}
+
+/** 월말이 다가오면 교육비를 신청할 사람을 한꺼번에 보여 준다. */
+function PayNotice({ w }: { w: Workplace }) {
+  const list = payToApply(w);
+  if (!list.length) return null;
+  const due = list.map((h) => dueOf(h, "교육비 신청")!).sort()[0];
+  const names = list.map((h) => h.name).join(", ");
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-panel border border-signal px-6 py-5">
+      <div className="flex-[1_1_360px]">
+        <h2 className="font-semibold">{formatDay(due)}까지 본사에 교육비를 신청할 사람이 {list.length}명입니다</h2>
+        <p className="text-label text-sub">{names} 님입니다. 직원 급여를 신청할 때 함께 올리면 {formatDay(trainingPayday(list[0], w.payday)!)} 급여일에 들어갑니다.</p>
+      </div>
+      <Button icon={Check} onClick={() => updateWorkplace(forEach(list, (h) => setStep(h.id, "교육비 신청", true)), { kind: "입사", text: `${names} 님의 교육비를 신청함` })}>모두 신청했음</Button>
+    </section>
+  );
+}
+
+/** 신청한 뒤에는 급여일과, 못 받았다는 말이 있었는지만 남긴다. 금액은 다루지 않는다. */
+function Pay({ h, w }: { h: Hire; w: Workplace }) {
+  const [note, setNote] = useState<string | null>(null);
+  const day = trainingPayday(h, w.payday)!;
+  const log = (text: string) => ({ kind: "입사" as const, text: `${h.name} 님, ${text}` });
+  const small = "min-h-11 px-4 text-label";
+  const box = "flex flex-col items-start gap-2 pb-3 pl-14 text-label";
+  if (!h.done["교육비 신청"]) return <p className={`${box} text-note text-sub`}>직원 급여를 신청할 때 함께 올립니다. 금액은 적지 않습니다.</p>;
+  if (h.unpaid) {
+    return (
+      <div className={box}>
+        <p className={h.unpaid.solvedOn ? "text-sub" : "text-signal"}>{formatDay(h.unpaid.saidOn)}에 교육비를 못 받았다고 했습니다.{h.unpaid.note && ` ${h.unpaid.note}`}{h.unpaid.solvedOn && ` ${formatDay(h.unpaid.solvedOn)}에 해결했습니다.`}</p>
+        <div className="flex flex-wrap gap-2">
+          {!h.unpaid.solvedOn && <Button tone="secondary" className={small} onClick={() => updateWorkplace(solveUnpaid(h.id), log("교육비 문제를 해결함"))}>해결했음</Button>}
+          <button type="button" onClick={() => updateWorkplace(setUnpaid(h.id, null), log("교육비 기록을 지움"))} className="min-h-11 px-2 underline">기록 지우기</button>
+        </div>
+      </div>
+    );
+  }
+  if (w.today < day) return <p className={`${box} text-sub`}>{formatDay(day)} 급여일에 들어갑니다. 그날 안 들어오면 말해 달라고 알려 주세요.</p>;
+  return (
+    <div className={box}>
+      <p className="text-sub">{formatDay(day)} 급여일이 지났고, 못 받았다는 말은 없었습니다.</p>
+      {note === null ? <Button tone="secondary" className={small} onClick={() => setNote("")}>못 받았다고 함</Button> : (
+        <div className="flex w-full flex-wrap gap-2">
+          <input aria-label="들은 말" placeholder="들은 말 (비워도 됩니다)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} className={`${inputLook} flex-[1_1_200px]`} />
+          <Button className={small} onClick={() => { updateWorkplace(setUnpaid(h.id, note.trim()), log("교육비를 못 받았다고 함")); setNote(null); }}>기록하기</Button>
+          <Button tone="secondary" className={small} onClick={() => setNote(null)}>취소</Button>
+        </div>
       )}
     </div>
   );
