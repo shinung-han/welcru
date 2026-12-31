@@ -1,36 +1,41 @@
 "use client";
 
-import { ArrowLeftRight, CalendarClock, ClipboardCheck, Clock, GitCompareArrows, NotebookPen, PenLine, Phone, Smartphone } from "lucide-react";
-import Link from "next/link";
+import { withRo } from "@/domain/josa";
+import { CalendarClock, ClipboardCheck, Clock, GitCompareArrows, MessageSquare, NotebookPen, PenLine, RotateCcw, X } from "lucide-react";
+import { useState } from "react";
+import { ActButton } from "@/components/act-button";
+import { ActDialog } from "@/components/act-dialog";
 import { answerFacts } from "@/components/answer-facts";
 import { Button, ButtonLink } from "@/components/button";
+import { InterviewReply } from "@/components/interview-reply";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
-import { SlotPicker } from "@/components/slot-picker";
 import { formatDay, formatStamp } from "@/domain/dates";
-import { daysSinceInterview, formatSlot } from "@/domain/interview";
-import { activeSwapOf, matchApplicant, unclearItems, type Match } from "@/domain/matching";
-import { explainNoSeat } from "@/domain/next-step";
+import { daysSinceInterview } from "@/domain/interview";
+import { matchApplicant, unclearItems, type Match } from "@/domain/matching";
+import { wasAsked } from "@/domain/messages";
+import { explainNoSeat, nextStep, type Mode } from "@/domain/next-step";
 import { shiftsWithHours } from "@/domain/shift-name";
 import { REVIEW_ITEMS, type Applicant, type Workplace } from "@/domain/types";
-import { proposeInterview, setWaiting } from "@/state/actions";
-import { updateWorkplace, useWorkplace } from "@/state/store";
+import { reopen, setWaiting } from "@/state/actions";
+import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 
 function titleOf(a: Applicant, m: Match, w: Workplace): string {
-  if (a.outcome) return a.outcome.result === "합격" ? `${a.name} 님은 합격했습니다` : `${a.name} 님은 ${a.outcome.result}로 정리했습니다`;
+  if (a.outcome) return a.outcome.result === "합격" ? `${a.name} 님은 합격했습니다` : `${a.name} 님은 ${withRo(a.outcome.result)} 정리했습니다`;
   if (a.request) return a.request.status === "확인 요청" ? `${a.name} 님은 소장의 확인을 기다리고 있습니다` : `${a.name} 님은 다시 확인이 필요합니다`;
   if (a.interview?.attended) return `${a.name} 님은 결정을 기다리고 있습니다`;
   if (a.interview) return `${a.name} 님은 ${formatDay(a.interview.on)}에 면접을 봅니다`;
   switch (m.status) {
     case "바로 배치 가능": return `${a.name} 님은 ${shiftsWithHours(w.shifts, m.shifts)}에 바로 배치할 수 있습니다`;
     case "자리 조정 필요": return `${a.name} 님은 근무자가 옮기면 배치할 수 있습니다`;
-    case "답을 기다리는 중": return `${a.name} 님의 답을 기다리고 있습니다`;
+    case "답을 기다리는 중": return wasAsked(w, a.id) ? `${a.name} 님의 답장을 기다리고 있습니다` : `${a.name} 님은 새 지원자입니다`;
     default: return `${a.name} 님에게 지금 맞는 자리가 없습니다`;
   }
 }
 
 export function PersonView({ id }: { id: string }) {
   const w = useWorkplace();
+  const [mode, setMode] = useState<Mode>();
   const a = w.applicants.find((x) => x.id === id);
   const back = { href: "/people", label: "지원자" };
   if (!a || a.erased) return <PageTitle back={back} title={a ? "정보를 지운 지원자입니다" : "지원자를 찾을 수 없습니다"}>{a ? "정한 날이 되어 이름과 연락처, 지원 내용을 모두 지웠습니다." : "처음 상태로 되돌렸거나 지운 지원자입니다."}</PageTitle>;
@@ -39,48 +44,52 @@ export function PersonView({ id }: { id: string }) {
   const past = w.pastRecords.find((p) => p.id === a.pastId);
   const unclear = unclearItems(a);
   const met = a.interview?.attended;
-  const swap = activeSwapOf(a.id, w);
   const open = !a.outcome && !a.request;
-  const needsSeat = open && m.status === "자리 조정 필요" && swap?.status !== "승인";
+  const asked = wasAsked(w, a.id);
+  const step = nextStep(a, w).action;
+  // 면접 답은 아래에 바로 적을 수 있어 버튼을 따로 두지 않는다.
+  const main = step && "mode" in step && step.mode === "면접" && a.interview ? undefined : step;
+  const same = (x: Mode) => main && "mode" in main && main.mode === x;
+  const goes = (href: string) => main && "href" in main && main.href === href;
   return (
     <>
       <PageTitle back={back} title={titleOf(a, m, w)}>
         {open && met && `${formatDay(a.interview!.on)}에 면접을 봤고 ${daysSinceInterview(a, w.today)}일이 지났습니다. `}
         {open && !a.interview && m.status === "맞는 자리 없음" && explainNoSeat(m, w)}
-        {open && m.status === "답을 기다리는 중" && "질문 5가지를 보냈고 아직 답하지 않았습니다."}
+        {open && m.status === "답을 기다리는 중" && (asked ? "근무 조건을 묻는 문자를 보냈고 아직 답장이 없습니다. 답장이 오면 붙여 넣어 적습니다." : "아직 연락하지 않았습니다. 근무 조건을 묻거나, 바로 면접을 제안하거나, 여기서 정리할 수 있습니다.")}
         {unclear.length > 0 && `통화로 ${unclear.join("과 ")}을 확인해 주세요.`}
         {a.outcome && !a.outcome.notifiedOn && met && "본인에게 아직 결과를 알리지 않았습니다."}
       </PageTitle>
       <div className="-mt-3 flex flex-wrap gap-2">
-        {unclear.length > 0 && <ButtonLink icon={Phone} href={`/call/${a.id}`}>통화하러 가기</ButtonLink>}
-        {!a.answers && <ButtonLink icon={Smartphone} href={`/phone/questions/${a.id}`}>지원자 휴대폰에서 답해 보기</ButtonLink>}
-        {needsSeat && <ButtonLink icon={ArrowLeftRight} href={`/match/${a.id}`}>자리 맞추기</ButtonLink>}
-        {met && (a.review || a.request || a.outcome) && <ButtonLink tone={needsSeat || a.outcome ? "secondary" : "primary"} icon={ClipboardCheck} href={`/review/${a.id}`}>{a.outcome ? "결정 기록 보기" : "결정하기"}</ButtonLink>}
-        {a.interview && a.interview.attended !== false && !a.outcome && <ButtonLink tone={met && !a.review ? "primary" : "secondary"} icon={NotebookPen} href={`/interview/${a.id}`}>{a.review ? "면접 메모 고치기" : "면접 메모 적기"}</ButtonLink>}
+        {main && <ActButton action={main} onMode={setMode} tone="primary" />}
+        {open && !met && <>
+          {!a.interview && !same("면접") && <Button tone="secondary" icon={CalendarClock} onClick={() => setMode("면접")}>면접 제안</Button>}
+          {!a.answers && !asked && !same("질문") && <Button tone="secondary" icon={MessageSquare} onClick={() => setMode("질문")}>질문 문자</Button>}
+          {!goes(`/reply/${a.id}`) && <ButtonLink tone="secondary" icon={PenLine} href={`/reply/${a.id}`}>{a.answers ? "조건 고치기" : "근무 조건 적기"}</ButtonLink>}
+        </>}
+        {met && (a.review || a.request || a.outcome) && !goes(`/review/${a.id}`) && <ButtonLink tone="secondary" icon={ClipboardCheck} href={`/review/${a.id}`}>{a.outcome ? "결정 기록 보기" : "결정하기"}</ButtonLink>}
+        {a.interview && a.interview.attended !== false && !a.outcome && !goes(`/interview/${a.id}`) && <ButtonLink tone="secondary" icon={NotebookPen} href={`/interview/${a.id}`}>{a.review ? "면접 메모 고치기" : "면접 메모 적기"}</ButtonLink>}
         {met && a.review && <ButtonLink tone="secondary" icon={GitCompareArrows} href={`/compare?shift=${a.answers?.shifts[0] ?? ""}`}>다른 지원자와 비교</ButtonLink>}
-        {a.answers && open && !met && <ButtonLink tone="secondary" icon={PenLine} href={`/phone/questions/${a.id}`}>답 고치기</ButtonLink>}
-        {open && m.status === "맞는 자리 없음" && (
-          <Button tone={a.waiting ? "secondary" : "primary"} icon={Clock} onClick={() => updateWorkplace(setWaiting(a.id, !a.waiting), { kind: "지원자", text: `${a.name} 님을 대기 명단${a.waiting ? "에서 뺌" : "에 둠"}` })}>
+        {open && a.answers && (a.waiting || m.status === "맞는 자리 없음") && (
+          <Button tone="secondary" icon={Clock} onClick={() => updateWorkplace(setWaiting(a.id, !a.waiting), { kind: "지원자", text: `${a.name} 님을 대기 명단${a.waiting ? "에서 뺌" : "에 둠"}` })}>
             {a.waiting ? "대기 명단에서 빼기" : "대기 명단에 두기"}
           </Button>
         )}
+        {open && !same("보류") && <Button tone="secondary" icon={Clock} onClick={() => setMode("보류")}>보류</Button>}
+        {open && <Button tone="secondary" icon={X} onClick={() => setMode("불합격")}>불합격</Button>}
+        {a.outcome && !["합격", "입사 포기"].includes(a.outcome.result) && <Button tone="secondary" icon={RotateCcw} onClick={() => updateWorkplace(reopen(a.id, stampNow()), { kind: "결정", text: `${a.name} 님을 다시 검토하기로 함` })}>다시 검토하기</Button>}
       </div>
+      {mode && <ActDialog ids={[a.id]} mode={mode} onClose={() => setMode(undefined)} />}
       <div className="grid grid-cols-1 items-start gap-x-[72px] gap-y-10 lg:grid-cols-2">
         <div className="flex flex-col gap-9">
           <section className="flex flex-col gap-2">
-            <h2 className="text-section font-bold">본인이 알려준 조건</h2>
+            <h2 className="text-section font-bold">근무 조건</h2>
             {a.answers ? <Facts items={answerFacts(a, w)} /> : <p className="text-sub">아직 답이 없습니다.</p>}
           </section>
-          {open && !met && a.answers && (
+          {open && a.interview && a.interview.attended === undefined && (
             <section className="flex flex-col gap-3">
-              <h2 className="flex items-center gap-2 text-section font-bold"><CalendarClock aria-hidden className="size-[19px]" />면접 시간</h2>
-              {a.interview && (
-                <p>
-                  {formatSlot(a.interview)}. {{ 참석: "온다고 답했습니다.", 기다림: "답을 기다리고 있습니다.", "보내기 전": "문자를 아직 보내지 않았습니다." }[a.interview.reply]}{" "}
-                  {a.interview.reply === "보내기 전" && <Link href="/messages" className="inline-block py-1 underline">문자 확인하기</Link>}
-                </p>
-              )}
-              <SlotPicker w={w} label={a.interview ? "다른 시간 제안하기" : "시간을 고르면 제안 문자를 준비합니다"} onPick={(slot) => updateWorkplace(proposeInterview(a.id, slot), { kind: "지원자", text: `${a.name} 님에게 ${formatSlot(slot)} 면접을 제안하는 문자를 준비함` })} />
+              <h2 className="flex items-center gap-2 text-section font-bold"><CalendarClock aria-hidden className="size-[19px]" />면접 답 적기</h2>
+              <InterviewReply a={a} w={w} />
             </section>
           )}
           {a.review && (

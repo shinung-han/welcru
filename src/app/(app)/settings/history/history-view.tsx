@@ -41,7 +41,7 @@ export function HistoryView() {
         })}
       </ul>
       {!list.length && <p className="text-sub">아직 기록이 없습니다.</p>}
-      <p className="text-note text-sub">이미 보낸 문자, 본인이 답한 내용, 지운 개인정보는 되돌릴 수 없습니다. 뒤에 같은 내용이 또 바뀐 기록도 되돌리기가 나오지 않습니다.</p>
+      <p className="text-note text-sub">되돌리면 이 앱의 기록만 돌아갑니다. 휴대폰으로 이미 보낸 문자는 취소되지 않고, 지운 개인정보도 되살릴 수 없습니다. 뒤에 같은 내용이 또 바뀐 기록도 되돌리기가 나오지 않습니다.</p>
     </>
   );
 }

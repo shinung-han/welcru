@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { RollText } from "./roll";
 import { DemoGate } from "./shell";
 
-/** 지원자와 근무자가 보는 화면. PC에서는 휴대폰 크기로 가운데에 놓는다. */
+/** 이동 중인 관리자가 보는 화면. PC에서는 휴대폰 크기로 가운데에 놓는다. */
 export function PhoneFrame({ backTo, children }: { backTo: string; children: ReactNode }) {
   return (
     <div data-page="phone" className="flex min-h-dvh flex-col items-center sm:bg-fill sm:py-8">
       <header className="flex w-full items-center justify-between gap-3 bg-fill px-6 py-1 text-note text-sub sm:max-w-[390px] sm:px-2">
-        <span>체험용 휴대폰 화면</span>
-        <Link href={backTo} className="flex min-h-11 items-center text-ink underline">관리자 화면으로</Link>
+        <span>휴대폰에서 보는 화면</span>
+        <Link href={backTo} className="flex min-h-11 items-center text-ink underline">PC 화면으로</Link>
       </header>
       <main className="flex w-full flex-1 flex-col bg-white px-6 pt-8 pb-7 sm:min-h-[780px] sm:max-w-[390px] sm:flex-none rise sm:rounded-[40px]">
         <DemoGate>{children}</DemoGate>

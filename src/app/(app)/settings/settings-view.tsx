@@ -231,12 +231,12 @@ function StaffTable({ shifts, staff, today, onChange }: { shifts: Shift[]; staff
   const shown = staff.filter((p) => (word ? p.name.includes(word) : first.has(p.id) || p.wish || p.lastDay));
   const edit = (id: string, patch: Partial<Staff>) => onChange(staff.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   const nameOf = (id: string) => shiftName(shifts, id);
-  const columns = "grid grid-cols-[80px_72px_56px_minmax(120px,1fr)_minmax(230px,1.4fr)] items-center gap-3.5";
+  const columns = "grid grid-cols-[80px_72px_56px_minmax(120px,1fr)_minmax(256px,1.4fr)] items-center gap-3.5";
   return (
     <>
       <input type="search" aria-label="근무자 이름으로 찾기" placeholder="이름으로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} className={inputLook} />
       <div className="relative overflow-x-auto overscroll-x-contain">
-        <div className="min-w-[640px]">
+        <div className="min-w-[664px]">
           <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}>
             <span>이름</span><span>시간대</span><span>주말</span><span>옮기고 싶은 시간대</span><span>마지막 근무일</span>
           </div>
@@ -260,7 +260,7 @@ function StaffTable({ shifts, staff, today, onChange }: { shifts: Shift[]; staff
                   min={today}
                   value={p.lastDay ?? ""}
                   onDate={(d) => edit(p.id, { lastDay: d || undefined })}
-                  className={`${inputLook} min-w-0 flex-1 px-3`}
+                  className={`${inputLook} flex-1`}
                 />
                 {p.lastDay && (
                   <button type="button" aria-label={`${p.name} 님의 ${formatDay(p.lastDay)} 퇴사 예정 철회`} onClick={() => edit(p.id, { lastDay: undefined })} className="min-h-11 rounded-pill bg-fill px-4 text-label font-semibold">

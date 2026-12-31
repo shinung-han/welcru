@@ -1,10 +1,12 @@
 "use client";
 
-import { ImageUp, ListChecks, Plus, Sparkles, UserPlus } from "lucide-react";
+import { CalendarClock, ImageUp, ListChecks, MessageSquare, Plus, Sparkles, UserPlus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { readSheet } from "read-excel-file/browser";
+import { ActDialog } from "@/components/act-dialog";
 import { Button, ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { FileButton } from "@/components/file-button";
@@ -13,6 +15,7 @@ import { inputLook } from "@/components/text-field";
 import { EXAMPLE_CAPTURE, EXAMPLE_PASTE } from "@/data/example-import";
 import { checkImport, digits, formatPhone, isPhoneComplete, parseApplicantRows, parsePastedApplicants, type ReadApplicant } from "@/domain/import-applicants";
 import { formatDay } from "@/domain/dates";
+import type { Mode } from "@/domain/next-step";
 import type { Workplace } from "@/domain/types";
 import { addApplicants } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
@@ -169,7 +172,7 @@ export function AddView() {
               )}
               <div>
                 <Button icon={UserPlus} disabled={left > 0 || ready.length === 0} onClick={save}>
-                  {left ? `${left}명을 먼저 확인해 주세요` : ready.length ? `${ready.length}명 추가하고 질문 보내기` : "추가할 사람이 없습니다"}
+                  {left ? `${left}명을 먼저 확인해 주세요` : ready.length ? `${ready.length}명을 지원자에 추가하기` : "추가할 사람이 없습니다"}
                 </Button>
               </div>
               <p className="text-note text-sub">사진, 나이, 성별은 가져오지 않습니다.</p>
@@ -239,21 +242,21 @@ function PersonRow({ item, issue, settled, onEdit }: ReturnType<typeof inspect> 
 }
 
 function Added({ people, onMore }: { people: { id: string; name: string }[]; onMore: () => void }) {
+  const router = useRouter();
+  const [mode, setMode] = useState<Mode>();
   return (
     <>
-      <PageTitle back={{ href: "/people", label: "지원자" }} title={`${people.length}명에게 질문을 보냈습니다`}>
-        체험판에서는 실제 문자가 나가지 않습니다. 이름을 누르면 지원자의 휴대폰 화면에서 답해 볼 수 있습니다.
+      <PageTitle back={{ href: "/people", label: "지원자" }} title={`${people.length}명을 지원자에 추가했습니다`}>
+        {people.map((p) => p.name).join(", ")} 님입니다. 다음에 할 일을 고르세요. 지원자 목록에서 한 명씩 정해도 됩니다.
       </PageTitle>
-      <p className="max-w-[560px] rounded-panel bg-fill px-6 py-5">
-        {people[0].name} 님, 지원해 주셔서 감사합니다. 맞는 근무 시간을 찾아 드리려고 5가지만 여쭤봅니다. 2분 정도 걸리고, 전화로 답하셔도 됩니다.
-      </p>
-      <ul className="flex flex-wrap gap-2">
-        {people.map((p) => <li key={p.id}><ButtonLink tone="secondary" href={`/phone/questions/${p.id}`}>{p.name}</ButtonLink></li>)}
-      </ul>
       <div className="flex flex-wrap gap-2">
-        <ButtonLink href="/people">지원자 목록 보기</ButtonLink>
+        <Button icon={MessageSquare} onClick={() => setMode("질문")}>근무 조건 묻기</Button>
+        <Button tone="secondary" icon={CalendarClock} onClick={() => setMode("면접")}>바로 면접 제안하기</Button>
+        <ButtonLink tone="secondary" href="/people?status=새+지원자">지원자 목록에서 고르기</ButtonLink>
         <Button tone="secondary" icon={Plus} onClick={onMore}>더 추가하기</Button>
       </div>
+      <p className="text-label text-sub">지원서만으로 조건을 알기 어려우면 문자로 여섯 가지를 묻고, 바로 만나고 싶으면 면접 시간을 잡습니다.</p>
+      {mode && <ActDialog ids={people.map((p) => p.id)} mode={mode} onClose={() => setMode(undefined)} onDone={() => router.push("/people")} />}
     </>
   );
 }

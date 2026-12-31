@@ -1,5 +1,6 @@
 "use client";
 
+import { withRo } from "@/domain/josa";
 import { Check, MessageSquare, RotateCcw, Send, Sprout } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
@@ -97,7 +98,7 @@ const usable = (v: string) => Boolean(v.trim()) && findUnfair(v).length === 0;
 /** 부소장의 의견. 합격은 소장에게 올리고, 보류와 불합격은 바로 정한다. */
 function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
   const { workplace: w, role } = useDemo();
-  const options = w.shifts.filter((s) => a.answers?.shifts.includes(s.id) && !a.answers.cannotReach.includes(s.id));
+  const options = !a.answers ? w.shifts : w.shifts.filter((s) => a.answers?.shifts.includes(s.id) && !a.answers.cannotReach.includes(s.id));
   const [result, setResult] = useState<"합격" | "보류" | "불합격" | "">(again ? "합격" : "");
   const [shift, setShift] = useState(a.request?.shift ?? options.find((s) => hasSeat(w, a.id, s.id))?.id ?? options[0]?.id ?? "");
   const [trainOn, setTrainOn] = useState(a.request?.trainOn ?? "");
@@ -113,7 +114,7 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
       const r = { shift, trainOn: trainOn || undefined, startsOn, reason: text };
       if (boss) updateWorkplace(accept(a.id, r, stamp), { kind: "결정", text: `${a.name} 님의 합격을 정함` });
       else updateWorkplace(askDirector(a.id, r, stamp), { kind: "결정", text: `${a.name} 님의 합격을 소장에게 확인 요청` });
-    } else if (result) updateWorkplace(decline(a.id, result, text, stamp), { kind: "결정", text: `${a.name} 님을 ${result}로 정함` });
+    } else if (result) updateWorkplace(decline(a.id, result, text, stamp), { kind: "결정", text: `${a.name} 님을 ${withRo(result)} 정함` });
   }
   return (
     <section className="flex flex-col gap-5">
@@ -142,7 +143,7 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
       <Reason value={reason} onChange={setReason} label={again ? "무엇을 확인했나요?" : undefined} />
       <div className="flex flex-wrap gap-2">
         <Button icon={result === "합격" && !boss ? Send : Check} disabled={!result || !usable(reason) || (result === "합격" && !shift)} onClick={submit}>
-          {!result ? "결과를 골라 주세요" : result !== "합격" ? `${result}로 정하기` : boss ? "합격으로 정하기" : again ? "다시 요청하기" : "소장에게 확인 요청하기"}
+          {!result ? "결과를 골라 주세요" : result !== "합격" ? `${withRo(result)} 정하기` : boss ? "합격으로 정하기" : again ? "다시 요청하기" : "소장에게 확인 요청하기"}
         </Button>
         {again && <Button tone="secondary" onClick={() => updateWorkplace(cancelRequest(a.id, stampNow()), { kind: "결정", text: `${a.name} 님의 확인 요청을 거둠` })}>요청 거두기</Button>}
       </div>

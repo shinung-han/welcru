@@ -2,6 +2,8 @@
 
 import { CalendarPlus } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { ActDialog } from "@/components/act-dialog";
 import { ButtonLink } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
 import { addDays, formatClock, formatDay, formatDayFull } from "@/domain/dates";
@@ -13,6 +15,7 @@ import { updateWorkplace, useWorkplace } from "@/state/store";
 
 export function DayBeforeView() {
   const w = useWorkplace();
+  const [acting, setActing] = useState("");
   const day = nextWorkday(w.today);
   const when = day === addDays(w.today, 1) ? "내일" : formatDayFull(day);
   const all = interviewsOf(w);
@@ -25,15 +28,15 @@ export function DayBeforeView() {
     .filter((a) => !a.interview && !a.outcome && !unclearItems(a).length && matchApplicant(a, w).status === "바로 배치 가능")
     .slice(0, 3);
   const TEXT = { 참석: "온다고 답함", 기다림: "아직 답이 없음", "보내기 전": "안내 문자를 아직 안 보냄" };
-  const columns = "grid min-w-[680px] grid-cols-[110px_100px_80px_minmax(200px,1fr)_180px] items-center gap-3.5";
+  const columns = "grid min-w-[680px] grid-cols-[110px_100px_80px_minmax(150px,1fr)_250px] items-center gap-3.5";
   return (
     <>
       <PageTitle back={{ href: "/today", label: "오늘 할 일" }} title={list.length ? `${when} 면접 ${list.length}명 중 ${yes}명이 온다고 답했습니다` : `${when}은 면접이 없습니다`}>
-        {list.length > 0 && (yes === list.length ? "모두 확인했습니다." : "답이 없는 사람만 챙기면 됩니다.")}
+        {list.length > 0 && (yes === list.length ? "모두 확인했습니다." : "답이 없는 사람에게만 전화하거나 문자해 보고, 들은 답을 적습니다.")}
       </PageTitle>
       {list.length > 0 && (
         <div className="relative overflow-x-auto overscroll-x-contain">
-          <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}><span>시간</span><span>이름</span><span>시간대</span><span>답</span><span>할 일</span></div>
+          <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}><span>시간</span><span>이름</span><span>시간대</span><span>답</span><span className="text-right">할 일</span></div>
           <ul>
             {[...list, ...moved].map(({ a, i }) => {
               const gone = i.on !== day;
@@ -44,10 +47,15 @@ export function DayBeforeView() {
                   <Link href={`/people/${a.id}`} className="flex min-h-11 items-center font-semibold hover:underline">{a.name}</Link>
                   <span>{a.answers && shiftNames(w.shifts, a.answers.shifts)}</span>
                   <span className={!gone && i.reply !== "참석" ? "text-signal" : ""}>{gone ? `${formatDay(i.on)}로 옮김` : TEXT[i.reply]}</span>
-                  {gone ? <span>빈 시간이 생김</span>
-                    : i.reply === "보내기 전" ? <Link href="/messages" className="flex min-h-11 items-center underline">문자 확인하기</Link>
-                      : i.reply === "기다림" ? <a href={`tel:${a.phone}`} className="flex min-h-11 items-center underline">전화해 보기</a>
-                        : <Link href={`/interview/${a.id}`} className="flex min-h-11 items-center underline">면접 메모 열기</Link>}
+                  {gone ? <span className="text-right">빈 시간이 생김</span>
+                    : (
+                      <span className="flex items-center justify-end gap-3">
+                        {i.reply === "보내기 전" ? <Link href="/messages" className="flex min-h-11 items-center underline">문자 보내기</Link>
+                          : i.reply === "기다림" ? <a href={`tel:${a.phone}`} className="flex min-h-11 items-center underline">전화하기</a>
+                            : <Link href={`/interview/${a.id}`} className="flex min-h-11 items-center underline">면접 메모</Link>}
+                        <button type="button" onClick={() => setActing(a.id)} className="press min-h-11 rounded-pill bg-fill px-4 text-label font-semibold hover:bg-line">{i.reply === "참석" ? "답 바꾸기" : "답 적기"}</button>
+                      </span>
+                    )}
                 </li>
               );
             })}
@@ -72,6 +80,7 @@ export function DayBeforeView() {
           </ul>
         </section>
       )}
+      {acting && <ActDialog ids={[acting]} mode="면접" onClose={() => setActing("")} />}
       <div><ButtonLink tone="secondary" href="/calendar">캘린더 보기</ButtonLink></div>
     </>
   );

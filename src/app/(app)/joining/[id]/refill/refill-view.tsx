@@ -38,14 +38,14 @@ export function RefillView({ id }: { id: string }) {
                 <li key={p.id} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line py-3.5">
                   <strong className="w-16 font-semibold">{p.name}</strong>
                   <span className="min-w-0 flex-[1_1_220px]">{p.shifts ? `${shiftNames(w.shifts, p.shifts)} 가능` : "가능한 시간대 기록 없음"}<span className="block text-note text-sub">{can ? p.reason : `${name}도 가능한지는 확인이 필요합니다. ${p.reason}`}</span></span>
-                  <Button tone={on || !can ? "secondary" : "primary"} icon={MessageSquare} disabled={on} onClick={() => updateWorkplace(askAgain(p.id, h.shift), { kind: "지원자", text: `${p.name} 님에게 조건을 다시 묻는 문자를 준비함` })}>{on ? "문자 준비됨" : "조건 다시 묻기"}</Button>
+                  <Button tone={on || !can ? "secondary" : "primary"} icon={MessageSquare} disabled={on} onClick={() => updateWorkplace(askAgain(p.id, h.shift), { kind: "지원자", text: `${p.name} 님에게 조건을 다시 묻는 문자를 준비함` })}>{on ? "문자 준비됨" : "문자 준비하기"}</Button>
                 </li>
               );
             })}
           </ul>
           {!past.length && <p className="py-4 text-sub">보관에 동의한 보류 지원자가 없습니다.</p>}
           <div className="flex flex-wrap items-center gap-3 pt-6">
-            {past.some((p) => asked(p.id)) && <ButtonLink icon={MessageSquare} href="/messages">문자 확인하고 보내기</ButtonLink>}
+            {past.some((p) => asked(p.id)) && <ButtonLink icon={MessageSquare} href="/messages">문자 보내러 가기</ButtonLink>}
             <ButtonLink tone="secondary" icon={Megaphone} href="/postings/new">공고 초안 만들기</ButtonLink>
             <span className="text-label text-sub">맞는 사람이 없을 때 새로 모집합니다.</span>
           </div>

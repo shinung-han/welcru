@@ -55,14 +55,14 @@ export type Hire = {
   left?: { lastDay: IsoDate; reason: string };
 };
 
-/** 사전 질문 답. null은 답이 없거나 서로 달라 확인이 필요하다는 뜻이다. */
+/** 문자로 물은 근무 조건의 답. null은 답이 없거나 서로 달라 확인이 필요하다는 뜻이다. */
 export type Answers = {
   shifts: ShiftId[];
   /** 고른 시간대 중 시작 시각까지 오기 어려운 것 */
   cannotReach: ShiftId[];
   weekend: "매주" | "격주" | "평일만" | null;
   canStartOn: IsoDate | null;
-  experience: "1년 이상" | "1년 미만" | "처음";
+  experience: "1년 이상" | "1년 미만" | "처음" | null;
 };
 
 export type Applicant = {
@@ -72,7 +72,7 @@ export type Applicant = {
   phone: string;
   /** 지원서에서 가져온 한 줄 */
   note: string;
-  /** 사전 질문에 아직 답하지 않았으면 null */
+  /** 근무 조건을 아직 듣지 못했으면 null */
   answers: Answers | null;
   /** 연결된 지난 지원 기록 */
   pastId?: string;
@@ -128,7 +128,7 @@ export type Message = {
   applicantId: string;
   name: string;
   text: string;
-  /** 보내기 전이면 null */
+  /** 관리자가 자기 휴대폰으로 보냈다고 표시한 시각. 아직이면 null */
   sentAt: string | null;
 };
 

@@ -21,7 +21,7 @@ export function CallForm({ a, w, onSaved }: { a: Applicant; w: Workplace; onSave
   const items = unclearItems(a);
   const starts: Record<string, string> = { "바로": w.today, "2주 안에": addDays(w.today, 14), "한 달 안에": w.startBy, "한 달 뒤부터": addDays(w.startBy, 1) };
   const asks = items.map((item) => item === "주말"
-    ? { item, q: "주말에 어느 정도 일할 수 있나요?", why: "질문에 적은 답과 지원서에 적은 내용이 서로 다릅니다.", options: ["매주 가능", "격주 가능", "평일만"] }
+    ? { item, q: "주말에 어느 정도 일할 수 있나요?", why: "문자로 받은 답과 지원서에 적은 내용이 서로 다릅니다.", options: ["매주 가능", "격주 가능", "평일만"] }
     : { item, q: "언제부터 일할 수 있나요?", why: "시작 가능한 날짜를 답하지 않았습니다.", options: Object.keys(starts) });
   const ready = asks.every((x) => picked[x.item]);
 
@@ -52,7 +52,7 @@ export function CallForm({ a, w, onSaved }: { a: Applicant; w: Workplace; onSave
       <MemoField label="통화 메모" value={memo} onChange={setMemo} rows={3} placeholder="궁금해한 점이나 따로 알려 준 내용을 적어 주세요" />
       <div className="flex flex-wrap gap-2">
         <Button icon={Save} disabled={!ready} onClick={save}>통화 내용 기록하기</Button>
-        <Button tone="secondary" icon={MessageSquare} onClick={leaveText}>받지 않아 문자 남기기</Button>
+        <Button tone="secondary" icon={MessageSquare} onClick={leaveText}>받지 않아 문자 준비하기</Button>
       </div>
       <p className="text-note text-sub">통화는 녹음하지 않습니다. 고른 답과 적은 메모만 남깁니다.</p>
     </div>

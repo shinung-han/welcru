@@ -1,18 +1,19 @@
 "use client";
 
-import { Check, LayoutGrid, Smartphone } from "lucide-react";
+import { Check, LayoutGrid, MessageCircle, PenLine, UserX } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
 import { RollText } from "@/components/roll";
+import { SendBox } from "@/components/send-box";
 import { formatHours } from "@/domain/dates";
 import { activeSwapOf, matchApplicant, pendingSwaps, type Swap } from "@/domain/matching";
 import { explainNoSeat } from "@/domain/next-step";
 import { countSeats, planOf, totalGap } from "@/domain/seats";
 import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import type { Applicant, SwapCase, Workplace } from "@/domain/types";
-import { approveSwap, askToMove, cancelSwap, draftMessage, sendMessages, setWaiting } from "@/state/actions";
+import { answerMove, approveSwap, askToMove, cancelSwap, draftMessage, markSent, setWaiting } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 
 const back = { href: "/people?status=자리+조정+필요", label: "지원자" };
@@ -48,7 +49,7 @@ export function MatchView({ id }: { id: string }) {
   return <Choose key={m.swaps.map((s) => s.staff.id).join()} a={a} swaps={m.swaps} w={w} />;
 }
 
-type Choice = { title: string; result: string; to: string; message: string; action: string; run: () => void };
+type Choice = { title: string; result: string; to: string; phone?: string; message: string; sentLabel?: string; run: (text: string) => void };
 
 function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) {
   const [i, setI] = useState(0);
@@ -67,22 +68,20 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
       title: `${s.staff.name} 님에게 ${name(s.to)}로 옮길지 물어보기`,
       result: `${Number(s.staff.wish!.saidOn.slice(5, 7))}월에 희망을 말했습니다. 함께 배치하면 ${name(s.to)} 빈자리는 ${gapAfter(s).gap}명이 되고, ${name(s.from)} 인원은 그대로입니다.`,
       to: s.staff.name,
-      message: `${s.staff.name} 님, 전에 ${name(s.to)} 근무(${hours(s.to)})를 희망한다고 말씀해 주셨는데 지금도 같은 생각이신가요? 아직 확정된 것은 아니며, 답을 주시면 자세히 상의드리겠습니다.`,
-      action: "이 문자 보내기",
+      message: `${s.staff.name} 님, 전에 ${name(s.to)} 근무(${hours(s.to)})를 희망한다고 말씀해 주셨는데 지금도 같은 생각이신가요? 아직 확정된 것은 아니며, 답을 주시면 자세히 상의드리겠습니다. 답장이나 전화로 편하게 알려 주세요.`,
       run: () => updateWorkplace(askToMove({ applicantId: a.id, staffId: s.staff.id, from: s.from, to: s.to }), { kind: "배치", text: `${s.staff.name} 님에게 ${name(s.to)}로 옮길지 물어봄` }),
     })),
     {
       title: `${a.name} 님에게 다른 시간대를 물어보기`,
       result: `${open.map((s) => s.shift.name).join(", ")}에는 빈자리가 있습니다.`,
       to: a.name,
-      message: `${a.name} 님, 지원해 주셔서 감사합니다. 지금은 ${open.map((s) => `${s.shift.name}(${formatHours(s.shift)})`).join(", ")}에 자리가 있습니다. 이 중 가능한 시간대가 있으신가요?`,
-      action: "이 문자 보내기",
-      run: () => {
-        const text = choices[i].message;
+      message: `${a.name} 님, 지원해 주셔서 감사합니다. 지금은 ${open.map((s) => `${s.shift.name}(${formatHours(s.shift)})`).join(", ")}에 자리가 있습니다. 이 중 가능한 시간대가 있으시면 답장 부탁드립니다.`,
+      phone: a.phone,
+      run: (text) => {
         updateWorkplace((x) => {
-          const drafted = draftMessage(a.id, "다른 시간대 묻기", { text })(x);
-          return sendMessages(drafted.messages.filter((m) => m.applicantId === a.id && m.kind === "다른 시간대 묻기").map((m) => m.id), stampNow())(drafted);
-        }, { kind: "문자", text: `${a.name} 님에게 다른 시간대를 물어봄`, final: true });
+          const y = draftMessage(a.id, "다른 시간대 묻기", { text })(x);
+          return markSent(y.messages.at(-1)!.id, text, stampNow())(y);
+        }, { kind: "문자", text: `${a.name} 님에게 다른 시간대를 물었다고 표시함` });
         setSentTo(true);
       },
     },
@@ -91,7 +90,8 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
       result: "언제든 다시 결정할 수 있습니다.",
       to: a.name,
       message: `${a.name} 님, 지원해 주셔서 감사합니다. 희망하신 ${from} 시간대에는 지금 빈자리가 없습니다. 자리가 나면 먼저 연락드려도 괜찮으실까요?`,
-      action: "대기 명단에 두고 알리기",
+      phone: a.phone,
+      sentLabel: "보냈음, 대기 명단에 두기",
       run: () => updateWorkplace(setWaiting(a.id, true), { kind: "지원자", text: `${a.name} 님을 대기 명단에 둠` }),
     },
   ];
@@ -119,20 +119,16 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
           </label>
         ))}
       </fieldset>
-      <section className="flex flex-col gap-2.5">
-        <h2 className="text-label font-semibold">{cur.to} 님에게 보낼 문자</h2>
-        <p className="rounded-item bg-fill px-6 py-5">{cur.message}</p>
-      </section>
-      <div className="flex flex-wrap items-center gap-2" role="status">
+      <section className="max-w-[640px]" role="status">
         {sentTo ? (
-          <>
-            <span className="pr-2">문자를 보냈습니다.</span>
-            <ButtonLink icon={Smartphone} href={`/phone/questions/${a.id}`}>{a.name} 님 휴대폰에서 답하기</ButtonLink>
-          </>
-        ) : <Button onClick={cur.run}>{cur.action}</Button>}
-        <Link href="/people" className="flex min-h-12 items-center px-4 text-sub">나중에 결정하기</Link>
-      </div>
-      <p className="text-note text-sub">체험판에서는 실제 문자가 나가지 않습니다.</p>
+          <div className="flex flex-wrap items-center gap-2"><span className="pr-2">보냈다고 표시했습니다. 답장이 오면 적어 주세요.</span><ButtonLink icon={PenLine} href={`/reply/${a.id}`}>받은 답 적기</ButtonLink></div>
+        ) : (
+          <SendBox key={i} name={cur.to} phone={cur.phone} text={cur.message} sentLabel={cur.sentLabel} onSent={cur.run}>
+            {cur.sentLabel && <Button tone="secondary" onClick={() => cur.run("")}>문자 없이 대기 명단에 두기</Button>}
+          </SendBox>
+        )}
+      </section>
+      <div><Link href="/people" className="inline-flex min-h-11 items-center text-sub underline">나중에 결정하기</Link></div>
     </>
   );
 }
@@ -141,14 +137,15 @@ function Progress({ a, c, w }: { a: Applicant; c: SwapCase; w: Workplace }) {
   const staff = w.staff.find((p) => p.id === c.staffId)?.name ?? "근무자";
   const [from, to] = [shiftName(w.shifts, c.from), shiftName(w.shifts, c.to)];
   const [title, text] = {
-    "묻는 중": [`${staff} 님의 답을 기다리고 있습니다`, `${to}로 옮길지 물어봤습니다. 동의해도 관리자가 승인하기 전에는 아무것도 바뀌지 않습니다.`],
+    "묻는 중": [`${staff} 님의 답을 기다리고 있습니다`, `${to}로 옮길지 물어봤습니다. 답을 들으면 아래에서 골라 주세요. 동의해도 관리자가 승인하기 전에는 아무것도 바뀌지 않습니다.`],
     동의: [`${staff} 님이 ${to}로 옮기는 데 동의했습니다`, `승인하면 ${a.name} 님이 합격할 때 ${staff} 님은 ${to}로, ${a.name} 님은 ${from}로 함께 배치합니다.`],
-    "상담 원함": [`${staff} 님이 먼저 이야기하고 싶어 합니다`, "전화로 이야기한 뒤 본인이 답을 바꾸면 이어서 진행합니다."],
+    "상담 원함": [`${staff} 님이 먼저 이야기하고 싶어 합니다`, "전화나 면담으로 이야기한 뒤 정한 답을 골라 주세요."],
     승인: [`${staff} 님의 이동을 승인했습니다`, `${a.name} 님이 합격하고 입사하면 이동을 시작합니다. 합격하지 않거나 입사를 포기하면 ${staff} 님도 옮기지 않습니다.`],
     거절: ["", ""],
     완료: ["", ""],
   }[c.status];
   const [before, after] = [totalGap(countSeats(w)), totalGap(countSeats(w, planOf([c])))];
+  const answer = (status: Parameters<typeof answerMove>[1], text: string) => updateWorkplace(answerMove(c.id, status), { kind: "배치", text: `${staff} 님${text}` });
   const steps = ["의사 묻기", "본인 동의", "관리자 승인"];
   const done = { "묻는 중": 1, "상담 원함": 1, 동의: 2, 승인: 3, 거절: 0, 완료: 3 }[c.status];
   return (
@@ -169,7 +166,9 @@ function Progress({ a, c, w }: { a: Applicant; c: SwapCase; w: Workplace }) {
       )}
       <div className="flex flex-wrap items-center gap-2">
         {c.status === "동의" && <Button icon={Check} onClick={() => updateWorkplace(approveSwap(c.id), { kind: "배치", text: `${staff} 님이 ${to}로 옮기는 것을 승인함` })}>승인하기</Button>}
-        {c.status !== "승인" && <ButtonLink tone={c.status === "동의" ? "secondary" : "primary"} icon={Smartphone} href={`/phone/move/${c.id}?from=${a.id}`}>{staff} 님 휴대폰 보기</ButtonLink>}
+        {(c.status === "묻는 중" || c.status === "상담 원함") && <Button icon={Check} onClick={() => answer("동의", "이 옮기는 데 동의함")}>동의함</Button>}
+        {c.status === "묻는 중" && <Button tone="secondary" icon={MessageCircle} onClick={() => answer("상담 원함", "이 먼저 이야기하고 싶다고 함")}>먼저 이야기하고 싶어 함</Button>}
+        {(c.status === "묻는 중" || c.status === "상담 원함") && <Button tone="secondary" icon={UserX} onClick={() => answer("거절", "이 지금 자리에 있겠다고 함")}>지금 자리에 있겠다고 함</Button>}
         {c.status === "승인" && <ButtonLink href={`/people/${a.id}`}>{a.name} 님 이어서 보기</ButtonLink>}
         {c.status === "승인" && <ButtonLink tone="secondary" icon={LayoutGrid} href="/board">배치판 보기</ButtonLink>}
         <Button tone="secondary" onClick={() => updateWorkplace(cancelSwap(c.id), { kind: "배치", text: `${staff} 님의 자리 조정을 취소함` })}>{c.status === "승인" ? "승인 취소하기" : "묻기 취소하기"}</Button>

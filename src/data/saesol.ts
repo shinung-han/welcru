@@ -82,7 +82,7 @@ function met(on: string, at: string, memo: string, scores: (number | null)[], wh
     trail: [
       { at: `${on} ${at === "10:00" ? "10:35" : "15:10"}`, who: DEPUTY, text: "면접 메모 작성" },
       { at: `${on} ${at}`, who: DEPUTY, text: "면접에 참석함" },
-      { at: "2027-01-07 13:20", who: "본인", text: "사전 질문에 답함" },
+      { at: "2027-01-07 13:20", who: DEPUTY, text: "문자로 받은 답을 적음" },
     ],
   };
 }
@@ -282,7 +282,7 @@ const newcomer: Hire = {
 /** 1월 8일부터 쌓인 변경 기록. 체험을 시작하기 전의 일이라 되돌릴 수 없다. */
 const log: LogEntry[] = (
   [
-    ["2027-01-13 17:20", "본인이 휴대폰에서 답함", "지원자", "백이레 님의 면접을 1월 18일로 옮김"],
+    ["2027-01-13 17:20", DEPUTY, "지원자", "백이레 님이 답장한 대로 면접을 1월 18일로 옮김"],
     ["2027-01-13 16:02", DEPUTY, "문자", "면접 안내 4건을 보냄"],
     ["2027-01-13 15:40", DEPUTY, "결정", "면접을 본 4명을 불합격으로 정함"],
     ["2027-01-06 09:31", DEPUTY, "지원자", "캡처에서 지원자 6명을 추가"],
@@ -313,4 +313,11 @@ const seedMessages = ([["문하람", "면접 시간 제안"], ["노다온", "면
   return { id: `message-${i + 1}`, kind, applicantId: a.id, name, text: writeMessage(kind, a, base), sentAt: null };
 });
 
-export const saesol: Workplace = { ...base, messages: seedMessages };
+/** 어제 지원해 아직 묻지도 정하지도 않은 사람 */
+const NEW_FACES = ["원미르", "장시내", "주잔디", "천하람", "허라온"];
+/** 1월 5일에 근무 조건을 물었지만 아직 답장이 없는 사람 */
+const askedMessages = applicants.filter((a) => !a.answers && !a.outcome && !NEW_FACES.includes(a.name)).map((a, i): Message => ({
+  id: `message-${i + 4}`, kind: "답 부탁", applicantId: a.id, name: a.name, text: writeMessage("답 부탁", a, base), sentAt: "2027-01-05 10:00",
+}));
+
+export const saesol: Workplace = { ...base, messages: [...seedMessages, ...askedMessages] };

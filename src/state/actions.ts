@@ -2,7 +2,7 @@ import { defaultStart, trainingOf } from "@/domain/onboarding";
 import type { ReadRoster } from "@/domain/import-roster";
 import { emptyReview, type Slot } from "@/domain/interview";
 import { pendingSwaps } from "@/domain/matching";
-import { shortPlace, writeMessage } from "@/domain/messages";
+import { messageLabel, shortPlace, writeMessage } from "@/domain/messages";
 import { ERASED_NAME, KEEP_MONTHS, purgeOn } from "@/domain/privacy";
 import { addMonths, isWeekend } from "@/domain/dates";
 import { countSeats, planOf } from "@/domain/seats";
@@ -31,8 +31,10 @@ export const answerQuestions = (id: string, answers: Answers): Change => (w) => 
   swaps: w.swaps.filter((c) => c.applicantId !== id),
 });
 
-export const setKeepConsent = (id: string, keepConsent: boolean) => patchApplicant(id, { keepConsent });
 export const setWaiting = (id: string, waiting: boolean) => patchApplicant(id, { waiting });
+
+/** 여러 명에게 같은 일을 한다. */
+export const forEach = <T,>(list: T[], f: (x: T) => Change): Change => chain(...list.map(f));
 
 export const addApplicants = (people: Omit<Applicant, "id" | "answers">[]): Change => (w) => {
   const last = Math.max(0, ...w.applicants.map((a) => Number(a.id.split("-")[1])));
@@ -135,7 +137,7 @@ export const editMessage = (id: string, text: string): Change => (w) => ({
 });
 export const dropMessage = (id: string): Change => (w) => ({ ...w, messages: w.messages.filter((m) => m.id !== id || m.sentAt) });
 
-/** 승인한 문자를 보낸 것으로 기록한다. 실제 문자는 나가지 않는다. */
+/** 관리자가 자기 휴대폰으로 보낸 문자를 보냈다고 표시한다. 앱은 문자를 보내지 않는다. */
 export const sendMessages = (ids: string[], stamp: Stamp): Change => (w) => {
   const going = w.messages.filter((m) => ids.includes(m.id) && !m.sentAt);
   return {
@@ -150,11 +152,22 @@ export const sendMessages = (ids: string[], stamp: Stamp): Change => (w) => {
         ...a,
         ...(asksInterview && a.interview?.reply === "보내기 전" ? { interview: { ...a.interview, reply: "기다림" as const } } : {}),
         ...(tellsResult && a.outcome ? { outcome: { ...a.outcome, notifiedOn: w.today } } : {}),
-        trail: [...mine.map((m) => ({ ...stamp, text: `문자 보냄: ${m.kind}` })), ...(a.trail ?? [])],
+        trail: [...mine.map((m) => ({ ...stamp, text: `문자 보냄: ${messageLabel(m.kind)}` })), ...(a.trail ?? [])],
       };
     }),
   };
 };
+
+/** 보내기 직전에 고친 문구까지 담아 보냈다고 표시한다. */
+export const markSent = (id: string, text: string, stamp: Stamp): Change => chain(editMessage(id, text.trim()), sendMessages([id], stamp));
+
+/** 문자로 받은 답을 관리자가 확인해 적는다. */
+export const saveReply = (id: string, answers: Answers, keepConsent: boolean | undefined, reply: string, stamp: Stamp): Change => chain(
+  answerQuestions(id, answers),
+  patchApplicant(id, { keepConsent }),
+  dropPending(id, "답 부탁"),
+  addTrail(id, stamp, reply.trim() ? `문자로 받은 답: ${reply.trim()}` : "근무 조건을 적음"),
+);
 
 /* 면접 */
 
@@ -168,14 +181,15 @@ export const answerInterview = (id: string, answer: "참석" | "지원 취소" |
   if (answer === "지원 취소") {
     return chain(settle(id, { result: "지원 취소", reason: "본인이 취소함" }, stamp), dropPending(id))(w);
   }
-  if (answer === "참석") return chain(patchApplicant(id, { interview: { ...a.interview, reply: "참석" }, outcome: undefined }), addTrail(id, stamp, "면접에 온다고 답함"))(w);
+  if (answer === "참석") return chain(patchApplicant(id, { interview: { ...a.interview, reply: "참석" }, outcome: undefined }), dropPending(id, "면접"), addTrail(id, stamp, "면접에 온다고 답함"))(w);
   const movedFrom = `${a.interview.on} ${a.interview.at}`;
   return chain(
     patchApplicant(id, { interview: { ...answer, reply: "참석", movedFrom }, outcome: undefined }),
+    dropPending(id, "면접"),
     addTrail(id, stamp, "면접 시간을 바꿈"),
   )(w);
 };
-const dropPending = (applicantId: string): Change => (w) => ({ ...w, messages: w.messages.filter((m) => m.sentAt || m.applicantId !== applicantId) });
+const dropPending = (applicantId: string, kind = ""): Change => (w) => ({ ...w, messages: w.messages.filter((m) => m.sentAt || m.applicantId !== applicantId || !m.kind.startsWith(kind)) });
 
 export const setAttended = (id: string, attended: boolean, stamp: Stamp): Change => (w) => {
   const a = w.applicants.find((x) => x.id === id);
@@ -232,7 +246,16 @@ export const accept = (id: string, r: { shift: ShiftId; trainOn?: IsoDate; start
   const next = settle(id, { result: "합격", reason: r.reason }, stamp)(w);
   return { ...next, hires: [...next.hires.filter((h) => h.id !== hire.id), hire] };
 };
-export const decline = (id: string, result: "보류" | "불합격", reason: string, stamp: Stamp) => settle(id, { result, reason }, stamp);
+export const decline = (id: string, result: "보류" | "불합격", reason: string, stamp: Stamp) => chain(settle(id, { result, reason }, stamp), dropPending(id));
+/** 정한 결과를 거두고 다시 검토한다. 면접을 보지 않은 사람은 약속도 비운다. 합격은 입사 준비에서 다룬다. */
+export const reopen = (id: string, stamp: Stamp): Change => (w) => {
+  const a = w.applicants.find((x) => x.id === id);
+  if (!a?.outcome || a.erased || a.outcome.result === "합격" || a.outcome.result === "입사 포기") return w;
+  return chain(
+    patchApplicant(id, { outcome: undefined, interview: a.interview?.attended ? a.interview : undefined }),
+    dropPending(id), addTrail(id, stamp, `${a.outcome.result} 결정을 거두고 다시 검토함`),
+  )(w);
+};
 
 /** 그 시간대에 받을 자리가 있는지. 이 지원자를 위해 잡아 둔 자리 조정도 센다. */
 export function hasSeat(w: Workplace, applicantId: string, shift: ShiftId): boolean {

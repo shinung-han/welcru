@@ -51,6 +51,6 @@ describe("교육과 발령", () => {
     const old: Hire = { ...aram, trainOn: undefined, done: { 서류: "2026-12-16", "고객사 등록": "2026-12-17", "본사 등록": "2026-12-18", "업무 교육": "2026-12-21", "위치 교육": "2026-12-24", "7일째": "2026-12-28", "14일째": "2027-01-04" } };
     const w = repair({ ...saesol, hires: [{ ...sol, trainOn: undefined }, old] });
     expect(stepsOf(w.hires[1], w.today).filter((s) => s.late)).toEqual([]);
-    expect(tasksOf(w, "부소장")).toHaveLength(9);
+    expect(tasksOf(w, "부소장")).toHaveLength(10);
   });
 });

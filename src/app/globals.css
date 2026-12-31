@@ -100,6 +100,26 @@ textarea:focus-visible {
 }
 
 /* 움직임. 자리를 밀지 않도록 위치(transform)와 투명도만 바꾼다. */
+/* 누를 수 있는 줄. 글자와 선은 제자리에 두고, 회색 바탕만 글자보다 넓게 깐다. */
+@utility row-hover {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 3px -14px;
+    z-index: -1;
+    border-radius: 14px;
+    background: var(--color-hover);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  &:hover::before,
+  &:focus-visible::before {
+    opacity: 1;
+  }
+}
+
 @utility press {
   transition: background-color 0.18s, color 0.18s, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
   &:active:not(:disabled) {
@@ -177,4 +197,14 @@ a:hover .logo-new { animation: sit 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
 /* 창이 떠오르는 움직임 */
 @utility pop {
   &[open] { animation: rise 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+}
+
+/* 날짜 칸. "2027. 01. 18."과 달력 아이콘이 함께 들어갈 너비를 지킨다. */
+input[type="date"] {
+  min-width: 168px;
+  padding-inline: 14px 12px;
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+  margin-inline-start: 4px;
+  padding: 0;
 }

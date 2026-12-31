@@ -9,12 +9,12 @@ import { FindStaff } from "@/components/find-staff";
 import { PageTitle } from "@/components/page-title";
 import { CountRow } from "@/components/rows";
 import { formatHours } from "@/domain/dates";
-import { MATCH_STATUSES, activeSwapOf, matchApplicant } from "@/domain/matching";
+import { activeSwapOf, matchApplicant } from "@/domain/matching";
 import { capacityOf, countSeats, planOf, totalGap } from "@/domain/seats";
 import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import { buildTimeline } from "@/domain/timeline";
 import type { SwapCase, Workplace } from "@/domain/types";
-import { tasksOf } from "@/domain/today";
+import { PEOPLE_STATUSES, statusOf, tasksOf } from "@/domain/today";
 import { Roll } from "@/components/roll";
 import { useDemo } from "@/state/store";
 
@@ -50,7 +50,7 @@ export function BoardView() {
   const filled = seats.reduce((n, s) => n + s.filled, 0);
   const leaving = w.staff.filter((p) => p.lastDay).length;
   const nameOf = (id: string) => shiftName(w.shifts, id);
-  const matches = w.applicants.map((a) => matchApplicant(a, w).status);
+  const matches = w.applicants.map((a) => statusOf(a, w));
   const coming = w.hires.filter((h) => !h.staffId).length;
   const tasks = Map.groupBy(tasksOf(w, role), (t) => t.group);
 
@@ -163,7 +163,7 @@ export function BoardView() {
         )}
         <section>
           <h2 className="pb-2 text-section font-bold">지원자 {w.applicants.length}명</h2>
-          {MATCH_STATUSES.map((s) => {
+          {PEOPLE_STATUSES.map((s) => {
             const count = matches.filter((m) => m === s).length;
             return count > 0 && <CountRow key={s} href={`/people?status=${encodeURIComponent(s)}`} label={s} count={count} />;
           })}

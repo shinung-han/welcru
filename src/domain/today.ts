@@ -1,18 +1,26 @@
 import { formatDay } from "./dates";
 import { unreadCells } from "./import-roster";
 import { LATE_DAYS, daysSinceInterview, undecided } from "./interview";
-import { activeSwapOf, matchApplicant, unclearItems } from "./matching";
-import { toNotify, waitingMessages } from "./messages";
+import { activeSwapOf, MATCH_STATUSES, matchApplicant, unclearItems } from "./matching";
+import { messageLabel, toNotify, waitingFor, waitingMessages, wasAsked } from "./messages";
 import { dueHires, missingPapers } from "./onboarding";
 import { shiftName, shiftNames } from "./shift-name";
-import type { Workplace } from "./types";
+import type { Applicant, Workplace } from "./types";
 
 export type Task = { id: string; group: string; name: string; text: string; tag: string; href: string; action: string };
 
 const MESSAGE_TEXT = {
-  "면접 시간 제안": "면접 시간을 제안합니다", "면접 안내": "면접 시간과 장소를 안내합니다", "답 부탁": "질문에 답해 달라고 한 번 더 부탁합니다",
+  "면접 시간 제안": "면접 시간을 제안합니다", "면접 안내": "면접 시간과 장소를 안내합니다", "답 부탁": "일할 수 있는 시간과 조건을 묻습니다",
   "조건 다시 묻기": "다시 일할 수 있는지 묻습니다", "결과 안내": "면접 결과를 알립니다", "통화 부탁": "통화할 시간을 묻습니다", "다른 시간대 묻기": "다른 시간대도 되는지 묻습니다",
 } as const;
+
+/** 명단에 올린 뒤 아직 묻지도 정하지도 않은 사람 */
+export const isFresh = (a: Applicant, w: Workplace) =>
+  !a.answers && !a.outcome && !a.interview && !a.erased && !wasAsked(w, a.id) && !waitingFor(w, a.id);
+
+export const PEOPLE_STATUSES = ["새 지원자", ...MATCH_STATUSES] as const;
+/** 목록과 배치판에서 지원자를 나누는 이름 */
+export const statusOf = (a: Applicant, w: Workplace): (typeof PEOPLE_STATUSES)[number] => (isFresh(a, w) ? "새 지원자" : matchApplicant(a, w).status);
 
 /** 오늘 할 일. 기록에서 계산하므로 일을 끝내면 저절로 사라진다. */
 export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
@@ -45,7 +53,7 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
     href: `/review/${a.id}`, action: "확인하기",
   }));
   const messages = waitingMessages(w).map((m): Task => ({
-    id: m.id, group: "보내기 전 확인할 문자", name: m.name, text: MESSAGE_TEXT[m.kind], tag: m.kind, href: `/messages?open=${m.id}`, action: "문자 보기",
+    id: m.id, group: "내 휴대폰으로 보낼 문자", name: m.name, text: MESSAGE_TEXT[m.kind], tag: messageLabel(m.kind), href: `/messages?open=${m.id}`, action: "문자 보내기",
   }));
   const calls = w.applicants.filter((a) => unclearItems(a).length > 0).map((a): Task => ({
     id: `call-${a.id}`, group: "전화할 사람", name: a.name, text: `${unclearItems(a).join("과 ")} 답을 확인합니다`, tag: shiftsOf(a),
@@ -66,9 +74,13 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
     text: step.step === "서류" ? `${missingPapers(h).join(", ")}이 필요합니다` : step.step.endsWith("째") ? `${step.step} 이야기를 나눌 때입니다` : `${step.step}이 남았습니다`,
     href: `/joining?who=${h.id}`, action: "열기",
   }));
+  const fresh = w.applicants.filter((a) => isFresh(a, w));
+  const newcomers: Task[] = fresh.length
+    ? [{ id: "fresh", group: "새 지원자", name: `${fresh.length}명`, text: "질문을 보낼지, 면접을 제안할지, 보류할지 정합니다", tag: "처리 전", href: "/people?status=새+지원자", action: "목록 보기" }]
+    : [];
   const unread = unreadCells(w).map(({ staff, day, raw }): Task => ({
     id: `roster-${staff.id}-${day}`, group: "근무표에서 읽지 못한 칸", name: staff.name, tag: raw, href: "/roster", action: "칸 채우기",
     text: `${formatDay(`${w.roster.month}-${String(day + 1).padStart(2, "0")}`)} 근무가 무엇인지 정합니다`,
   }));
-  return [...rechecks, ...swaps, ...messages, ...calls, ...late, ...notify, ...hires, ...unread];
+  return [...rechecks, ...swaps, ...newcomers, ...messages, ...calls, ...late, ...notify, ...hires, ...unread];
 }

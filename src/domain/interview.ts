@@ -3,10 +3,10 @@ import { REVIEW_ITEMS, type Applicant, type IsoDate, type Review, type Workplace
 
 export type Slot = { on: IsoDate; at: string };
 
-/** 아직 살아 있는 면접 약속. 취소한 사람의 시간은 다시 비워 둔다. */
+/** 아직 살아 있는 면접 약속. 면접 전에 취소하거나 결과를 정한 사람의 시간은 다시 비워 둔다. */
 export const interviewsOf = (w: Workplace) =>
   w.applicants
-    .flatMap((a) => (a.interview && a.outcome?.result !== "지원 취소" ? [{ a, i: a.interview }] : []))
+    .flatMap((a) => (a.interview && (!a.outcome || a.interview.attended !== undefined) ? [{ a, i: a.interview }] : []))
     .sort((x, y) => `${x.i.on} ${x.i.at}`.localeCompare(`${y.i.on} ${y.i.at}`));
 
 /** 내일부터 열려 있고 비어 있는 면접 시간 */
@@ -49,7 +49,7 @@ export const emptyReview = (by: string, on: IsoDate): Review => ({
 export const totalScore = (r: Review) => REVIEW_ITEMS.reduce((n, k) => n + (r.scores[k].score ?? 0), 0);
 export const missingItems = (r?: Review) => REVIEW_ITEMS.filter((k) => !r || r.scores[k].score === null);
 
-/** 지원서와 사전 질문에서 비어 있는 것만 면접에서 묻게 한다. 답이 있으면 다시 묻지 않는다. */
+/** 지원서와 문자로 받은 답에서 비어 있는 것만 면접에서 묻게 한다. 답이 있으면 다시 묻지 않는다. */
 export function questionsToAsk(a: Applicant, w: Workplace): { q: string; why: string }[] {
   const list: { q: string; why: string }[] = [];
   const early = w.shifts.find((s) => a.answers?.shifts.includes(s.id));

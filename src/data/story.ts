@@ -3,6 +3,7 @@ import { formatDay } from "@/domain/dates";
 import { activeSwapOf, matchApplicant } from "@/domain/matching";
 import { toNotify, waitingMessages } from "@/domain/messages";
 import { defaultStart, PHASES } from "@/domain/onboarding";
+import { isFresh } from "@/domain/today";
 import { type Applicant, type IsoDate, type OnboardingStep, type Workplace } from "@/domain/types";
 import {
   accept, answerMove, approveSwap, askToMove, decline, draftMessage, eraseDue, hasSeat, leaveJob, saveCall,
@@ -132,7 +133,9 @@ const TRAINED = PHASES[0].steps;
 const APPOINTED = PHASES[1].steps;
 
 function toJan22(w: Workplace): Workplace {
-  let x = send("2027-01-14", "17:30")(w);
+  // 아직 연락하지 않은 새 지원자에게는 근무 조건을 물은 것으로 한다.
+  const fresh = w.applicants.filter((a) => isFresh(a, w));
+  let x = send("2027-01-14", "17:30")(each(w, fresh, (a) => draftMessage(a.id, "답 부탁")));
   x = { ...x, applicants: x.applicants.map((a) => (a.interview && !a.outcome && a.interview.attended === undefined ? { ...a, interview: { ...a.interview, reply: "참석" as const } } : a)) };
   x = interviewsUntil(x, "2027-01-20");
   x = finish(on(x, "2027-01-15"), "구해솔", TRAINED);

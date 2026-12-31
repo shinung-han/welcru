@@ -8,20 +8,31 @@ const shiftOf = (a: Applicant, w: Workplace) => w.shifts.find((s) => a.answers?.
 export const shortPlace = (name: string) => name.trim().replace(/\s+(시설)?(운영|관리)$/, "");
 const place = (w: Workplace) => shortPlace(w.name);
 
-/** 상황에 맞는 문자 초안. 보내기 전에 사람이 읽고 고칠 수 있다. */
+/** 문자 안에 그대로 적는 질문. 지원자는 답장으로 답한다. */
+const questions = (w: Workplace) => [
+  `1. 일할 수 있는 시간을 모두: ${w.shifts.map((s) => `${s.name}(${formatHours(s)})`).join(", ")}`,
+  "2. 주말 근무: 매주, 격주, 평일만 중 하나",
+  "3. 고른 시간에 맞춰 출근할 수 있는지",
+  "4. 시작할 수 있는 날짜",
+  "5. 비슷한 일을 한 기간(처음이어도 괜찮습니다)",
+  "6. 이번에 자리가 없으면 6개월 동안 연락처를 두고 다시 연락드려도 되는지",
+].join("\n");
+const REPLY = "번호와 함께 짧게 답장해 주세요.";
+
+/** 상황에 맞는 문자 초안. 관리자가 읽고 고쳐 자기 휴대폰으로 보낸다. */
 export function writeMessage(kind: Message["kind"], a: Applicant, w: Workplace, extra: { shift?: ShiftId } = {}): string {
   const s = w.shifts.find((x) => x.id === extra.shift) ?? shiftOf(a, w);
   const work = s ? `${s.name} 근무(${formatHours(s)})` : "근무";
   const when = a.interview ? `${formatDayFull(a.interview.on)} ${formatClock(a.interview.at)}` : "";
   switch (kind) {
     case "면접 시간 제안":
-      return `${a.name} 님, ${place(w)} ${work} 면접을 ${when}로 제안드립니다. 가능하신지 아래에서 골라 주세요.`;
+      return `${a.name} 님, ${place(w)}입니다. ${when}에 ${work} 면접을 보려고 합니다. 장소는 ${PLACE}이고 20분 정도 걸립니다. 오실 수 있는지 답장 부탁드립니다. 어려우시면 가능한 날짜와 시간을 알려 주세요.`;
     case "면접 안내":
-      return `${a.name} 님, ${when}에 ${place(w)} ${PLACE}에서 뵙겠습니다. 면접은 20분 정도입니다. 오실 수 있는지 아래에서 알려 주세요.`;
+      return `${a.name} 님, ${when}에 ${place(w)} ${PLACE}에서 뵙겠습니다. 면접은 20분 정도입니다. 오실 수 있는지 답장으로 알려 주세요.`;
     case "답 부탁":
-      return `${a.name} 님, 지원해 주셔서 감사합니다. 맞는 근무 시간을 찾아 드리려고 5가지만 여쭤봅니다. 2분 정도 걸리고, 전화로 답하셔도 됩니다.`;
+      return `${a.name} 님, ${place(w)}입니다. 지원해 주셔서 감사합니다. 맞는 근무 시간을 찾으려고 여쭤봅니다. ${REPLY}\n${questions(w)}`;
     case "조건 다시 묻기":
-      return `${a.name} 님, ${place(w)}입니다. 지난번에 다시 연락드려도 된다고 하셔서 여쭤봅니다. ${work}에 자리가 났습니다. 지금도 일할 수 있는 시간을 아래에서 알려 주세요.`;
+      return `${a.name} 님, ${place(w)}입니다. 지난번에 다시 연락드려도 된다고 하셔서 여쭤봅니다. ${work}에 자리가 났습니다. 지금 상황에 맞춰 ${REPLY}\n${questions(w)}`;
     case "통화 부탁":
       return `${a.name} 님, 지원하신 내용 중 한 가지를 여쭤보려고 전화드렸습니다. 편하신 시간을 답해 주시면 다시 전화드리겠습니다.`;
     case "다른 시간대 묻기":
@@ -32,7 +43,7 @@ export function writeMessage(kind: Message["kind"], a: Applicant, w: Workplace, 
 }
 
 function writeResult(a: Applicant, w: Workplace): string {
-  const hello = `${a.name} 님, ${place(w)} 면접에 와 주셔서 감사합니다.`;
+  const hello = `${a.name} 님, ${place(w)}${a.interview?.attended ? " 면접에 와" : "에 지원해"} 주셔서 감사합니다.`;
   // 서류는 알린 날부터 7일 안에 지운다.
   const drop = `지원 서류는 ${formatDay(addDays(w.today, 7))}에 파기합니다.`;
   if (a.outcome?.result === "합격") {
@@ -49,17 +60,16 @@ function writeResult(a: Applicant, w: Workplace): string {
   return `${hello} 아쉽지만 이번에는 함께하지 못하게 되었습니다. ${drop}`;
 }
 
-/** 지원자가 문자에서 누르는 화면 */
-export function linkOf(m: Message): string | null {
-  switch (m.kind) {
-    case "면접 시간 제안":
-    case "면접 안내": return `/phone/interview/${m.applicantId}`;
-    case "답 부탁":
-    case "조건 다시 묻기":
-    case "다른 시간대 묻기": return `/phone/questions/${m.applicantId}`;
-    default: return null;
-  }
-}
+/** 화면에 보이는 문자 종류의 이름 */
+export const messageLabel = (kind: Message["kind"]) => (kind === "답 부탁" ? "조건 질문" : kind);
+const ASKS: Message["kind"][] = ["답 부탁", "조건 다시 묻기", "다른 시간대 묻기"];
+/** 근무 조건을 묻는 문자를 보냈다고 표시한 적이 있는지 */
+export const wasAsked = (w: Workplace, id: string) => w.messages.some((m) => m.applicantId === id && m.sentAt && ASKS.includes(m.kind));
+export const waitingFor = (w: Workplace, id: string) => w.messages.filter((m) => m.applicantId === id && !m.sentAt).at(-1);
+
+/** 문자 앱을 번호와 문구가 채워진 채로 여는 주소. 보내는 것은 사람이 문자 앱에서 한다. */
+export const smsLink = (phone: string, text: string, android: boolean) =>
+  `sms:${phone.replace(/\D/g, "")}${android ? "?" : "&"}body=${encodeURIComponent(text)}`;
 
 export const waitingMessages = (w: Workplace) => w.messages.filter((m) => m.sentAt === null);
 

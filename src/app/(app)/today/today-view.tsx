@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, ArrowRight, Check, ClipboardCheck, Clock, MessageSquare, Phone, RotateCcw, Send, Sprout, Table2, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Check, ClipboardCheck, Clock, MessageSquare, Phone, RotateCcw, Send, Sprout, Table2, Users, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button";
@@ -9,7 +9,7 @@ import { tasksOf } from "@/domain/today";
 import { useDemo } from "@/state/store";
 
 const ICONS: Record<string, LucideIcon> = {
-  "소장이 다시 확인해 달라고 한 일": RotateCcw, "자리 조정": ArrowLeftRight, "보내기 전 확인할 문자": MessageSquare, "전화할 사람": Phone,
+  "소장이 다시 확인해 달라고 한 일": RotateCcw, "자리 조정": ArrowLeftRight, "새 지원자": Users, "내 휴대폰으로 보낼 문자": MessageSquare, "전화할 사람": Phone,
   "결정이 늦어진 지원자": Clock, "결과 안내": Send, "입사와 30일": Sprout, "확인할 합격 의견": ClipboardCheck, "근무표에서 읽지 못한 칸": Table2,
 };
 
@@ -41,7 +41,7 @@ export function TodayView() {
                 <AnimatePresence initial={false}>
                   {list.map((t) => (
                     <motion.li key={t.id} layout="position" exit={{ opacity: 0, x: 40 }}>
-                      <Link href={t.href} className="group grid min-h-[68px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-line py-2.5 transition-colors hover:bg-hover sm:grid-cols-[84px_minmax(0,1fr)_auto_116px]">
+                      <Link href={t.href} className="group grid min-h-[68px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-line py-2.5 row-hover sm:grid-cols-[84px_minmax(0,1fr)_auto_116px]">
                         <strong className="font-semibold">{t.name}</strong>
                         <span className="col-span-2 row-start-2 text-sub sm:col-span-1 sm:row-start-auto">{t.text}</span>
                         <span className="text-note text-signal">{t.tag}</span>

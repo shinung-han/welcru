@@ -1,4 +1,5 @@
 import { isDate } from "./dates";
+import { writeMessage } from "./messages";
 import { trainingOf } from "./onboarding";
 import type { Hire, IsoDate, OnboardingStep, Workplace } from "./types";
 
@@ -24,6 +25,11 @@ export function repair(w: Workplace): Workplace {
     ...w,
     staff: w.staff.map((p) => (p.lastDay && !isDate(p.lastDay) ? { ...p, lastDay: undefined } : p)),
     hires: w.hires.map((h) => repairHire(h, w.today)),
+    // 링크로 답하던 때에 준비한 문자는 답장을 받는 문구로 다시 쓴다.
+    messages: w.messages.map((m) => {
+      const a = !m.sentAt && /아래에서|2분 정도 걸리고/.test(m.text) && w.applicants.find((x) => x.id === m.applicantId);
+      return a ? { ...m, text: writeMessage(m.kind, a, w) } : m;
+    }),
     applicants: w.applicants.map((a) =>
       a.request && (orNull(a.request.startsOn) !== a.request.startsOn || orNone(a.request.trainOn) !== a.request.trainOn)
         ? { ...a, request: { ...a.request, startsOn: orNull(a.request.startsOn), trainOn: orNone(a.request.trainOn) } } : a),

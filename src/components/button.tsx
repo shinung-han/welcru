@@ -12,14 +12,14 @@ const tones = {
 type Tone = keyof typeof tones;
 type Look = { tone?: Tone; icon?: LucideIcon };
 
-const look = (tone: Tone, className = "") =>
+export const buttonLook = (tone: Tone, className = "") =>
   `press inline-flex min-h-12 items-center justify-center gap-2 rounded-pill px-6 text-body font-semibold disabled:bg-line disabled:text-sub ${tones[tone]} ${className}`;
 const Icon = ({ icon: I }: { icon?: LucideIcon }) => I ? <I aria-hidden className="-ml-1 size-[18px] shrink-0" strokeWidth={2.2} /> : null;
 
 export function Button({ tone = "primary", icon, className, type = "button", children, ...props }: ComponentProps<"button"> & Look) {
-  return <button type={type} className={look(tone, className)} {...props}><Icon icon={icon} />{children}</button>;
+  return <button type={type} className={buttonLook(tone, className)} {...props}><Icon icon={icon} />{children}</button>;
 }
 
 export function ButtonLink({ tone = "primary", icon, className, children, ...props }: ComponentProps<typeof Link> & Look & { className?: string }) {
-  return <Link className={look(tone, className)} {...props}><Icon icon={icon} />{children}</Link>;
+  return <Link className={buttonLook(tone, className)} {...props}><Icon icon={icon} />{children}</Link>;
 }

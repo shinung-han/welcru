@@ -86,7 +86,7 @@ export function CalendarView() {
           <ul key={`${day}${filter}`} className="rise">
             {picked.map((e, i) => (
               <li key={`${e.kind}${e.name}${e.text}${i}`}>
-                <Link href={e.href} className="group grid grid-cols-[104px_minmax(0,1fr)_16px] items-center gap-2 border-b border-line py-3 hover:bg-hover">
+                <Link href={e.href} className="group grid grid-cols-[104px_minmax(0,1fr)_16px] items-center gap-2 border-b border-line py-3 row-hover">
                   <span className="text-label text-sub">{describeTime(e)}</span>
                   <span><strong className="block font-semibold">{e.name}</strong><span className={`text-label ${e.signal ? "text-signal" : "text-sub"}`}>{e.text}</span></span>
                   <ArrowRight aria-hidden className="size-4 text-control transition-transform group-hover:translate-x-0.5" />

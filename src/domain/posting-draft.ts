@@ -31,7 +31,7 @@ export function writePosting({ place, seats, weekend, pay }: DraftInput): string
     `주말: ${WEEKEND_TEXT[weekend]}`,
     `급여: ${pay.trim() || "(급여를 입력해 주세요)"}`,
     "",
-    "지원하시면 근무 조건 5가지를 문자로 여쭤본 뒤 면접을 안내합니다.",
+    "지원하시면 근무 조건 몇 가지를 문자로 여쭤본 뒤 면접을 안내합니다.",
   ].join("\n");
 }
 

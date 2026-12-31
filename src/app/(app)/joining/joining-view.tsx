@@ -85,14 +85,14 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
         <h2 className="text-title font-bold">{h.name} 님의 교육과 30일</h2>
         <p className="text-sub">{h.left ? `${formatDay(h.left.lastDay)}까지 일했습니다.` : h.staffId && h.startsOn ? `발령받아 일한 지 ${daysBetween(h.startsOn, w.today) + 1}일째입니다.` : !t ? "교육 첫날을 정하면 할 일의 날짜가 나옵니다." : { "교육 중": `교육 ${stageOf(h, w.today).day}일째입니다.`, "교육 전": `${formatDay(t.from)}에 교육을 시작합니다.` }[stageOf(h, w.today).stage as string] ?? (h.startsOn ? `교육을 마쳤고 ${formatDay(h.startsOn)} 발령을 기다립니다.` : "교육을 마쳤고 발령일을 정해야 합니다.")}</p>
         {!h.left && (
-          <div className="grid grid-cols-2 gap-3 pt-3 sm:grid-cols-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(168px,1fr))] gap-3 pt-3">
             {([
               ["교육 첫날", t?.from ?? "", undefined, (d: string) => setTraining(h.id, d)],
               ["교육 마지막 날", t?.to ?? "", t?.from, (d: string) => setTraining(h.id, t?.from ?? d, d)],
               ["발령일", h.startsOn ?? "", undefined, (d: string) => setStartDate(h.id, d)],
             ] as const).map(([name, value, min, change]) => (
               <label key={name} className="flex flex-col gap-1 text-note text-sub">{name}
-                <DateInput min={min} value={value} onDate={(d) => d && updateWorkplace(change(d), note(`${name}을 ${formatDay(d)}로 정함`))} className={`${inputLook} w-full min-w-0 px-3`} />
+                <DateInput min={min} value={value} onDate={(d) => d && updateWorkplace(change(d), note(`${name}을 ${formatDay(d)}로 정함`))} className={`${inputLook} w-full`} />
               </label>
             ))}
           </div>
