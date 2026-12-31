@@ -4,6 +4,7 @@ import { ArrowRight, Check, DoorOpen } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
+import { DateInput } from "@/components/date-input";
 import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
 import { daysBetween, formatDay } from "@/domain/dates";
@@ -76,7 +77,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
         <p className="text-sub">{h.left ? `${formatDay(h.left.lastDay)}까지 일했습니다.` : h.staffId && h.startsOn ? `일을 시작한 지 ${daysBetween(h.startsOn, w.today) + 1}일째입니다.` : h.startsOn ? `${formatDay(h.startsOn)}에 시작합니다.` : "시작일을 정하면 할 일의 날짜가 나옵니다."}</p>
         {!h.staffId && !h.left && (
           <label className="flex flex-wrap items-center gap-3 pt-3 text-label text-sub">시작일
-            <input type="date" min={w.today} value={h.startsOn ?? ""} onChange={(e) => e.target.value && updateWorkplace(setStartDate(h.id, e.target.value), note(`시작일을 ${formatDay(e.target.value)}로 정함`))} className={inputLook} />
+            <DateInput key={h.id} min={w.today} value={h.startsOn ?? ""} onDate={(d) => d && updateWorkplace(setStartDate(h.id, d), note(`시작일을 ${formatDay(d)}로 정함`))} className={inputLook} />
           </label>
         )}
         <ol className="pt-3">
@@ -158,7 +159,7 @@ function Ending({ h, w, onClose }: { h: Hire; w: Workplace; onClose: () => void 
   return (
     <section className="slide-in flex flex-col gap-3 rounded-panel border border-line p-6">
       <h2 className="text-section font-bold">{h.staffId ? "그만두는 날과 이유" : "입사하지 않는 이유"}</h2>
-      {h.staffId && <input type="date" aria-label="마지막 근무일" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} className={inputLook} />}
+      {h.staffId && <DateInput aria-label="마지막 근무일" value={day} onDate={(d) => d && setDay(d)} className={inputLook} />}
       <input aria-label="본인이 말한 이유" placeholder="본인이 말한 이유만 적어 주세요" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} className={inputLook} />
       <div className="flex gap-2"><Button disabled={!reason.trim()} onClick={save}>기록하기</Button><Button tone="secondary" onClick={onClose}>취소</Button></div>
     </section>

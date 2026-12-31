@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
+import { DateInput } from "@/components/date-input";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
 import { inputLook } from "@/components/text-field";
@@ -124,7 +125,7 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
               <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}>{options.map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}</select>
             </label>
             <label className="flex flex-col gap-1.5 text-label text-sub">시작일 (비워 두면 나중에 정합니다)
-              <input type="date" min={w.today} value={startsOn} onChange={(e) => setStartsOn(e.target.value)} className={inputLook} />
+              <DateInput min={w.today} value={startsOn} onDate={setStartsOn} className={inputLook} />
             </label>
           </div>
           {!seat && (

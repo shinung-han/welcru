@@ -1,3 +1,4 @@
+import { repairDates } from "./repair";
 import { sortShifts } from "./shift-time";
 import type { LogEntry, Patch, Workplace } from "./types";
 
@@ -73,7 +74,7 @@ export function toggleEntry(w: Workplace, id: string): Workplace {
   if (!entry || !canToggle(w, entry)) return w;
   const flipped = entry.patches.map(flip).reverse();
   return {
-    ...flipped.reduce(put, w),
+    ...repairDates(flipped.reduce(put, w)),
     log: w.log.map((e) => (e.id === id ? { ...e, patches: flipped, undone: !e.undone } : e)),
   };
 }

@@ -3,8 +3,16 @@ import type { IsoDate } from "./types";
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const toUtc = (date: IsoDate) => new Date(`${date}T00:00:00Z`);
 
+/** 달력에 있는 2000~2099년 날짜인지. 날짜 칸은 연도를 적는 도중의 값(0002년, 20270년)도 보내므로 저장하기 전에 거른다. */
+export function isDate(date: unknown): date is IsoDate {
+  if (typeof date !== "string" || !/^20\d\d-\d\d-\d\d$/.test(date)) return false;
+  const d = toUtc(date);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(date);
+}
+
 export function addDays(date: IsoDate, days: number): IsoDate {
   const d = toUtc(date);
+  if (Number.isNaN(d.getTime())) return date; // 잘못된 날짜 하나 때문에 화면이 멈추지 않게 한다.
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }

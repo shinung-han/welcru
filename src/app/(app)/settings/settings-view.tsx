@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { RollText } from "@/components/roll";
 import { Button } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
+import { DateInput } from "@/components/date-input";
 import { PageTitle } from "@/components/page-title";
 import { ResetButton } from "@/components/reset-button";
 import { inputLook, TextField } from "@/components/text-field";
@@ -254,12 +255,11 @@ function StaffTable({ shifts, staff, today, onChange }: { shifts: Shift[]; staff
                 {shifts.filter((s) => s.id !== p.shift).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
               <span className="flex items-center gap-2">
-                <input
-                  type="date"
+                <DateInput
                   aria-label={`${p.name} 님의 마지막 근무일`}
                   min={today}
                   value={p.lastDay ?? ""}
-                  onChange={(e) => edit(p.id, { lastDay: e.target.value || undefined })}
+                  onDate={(d) => edit(p.id, { lastDay: d || undefined })}
                   className={`${inputLook} min-w-0 flex-1 px-3`}
                 />
                 {p.lastDay && (
