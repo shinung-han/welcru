@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
 import { ButtonLink } from "@/components/button";
@@ -66,16 +66,15 @@ export function CompareView({ start }: { start?: string }) {
           })}
         </ul>
       </div>
-      <AnimatePresence mode="wait">
-        <motion.section key={`${cur.id}${k}`} aria-live="polite" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="flex flex-wrap items-center justify-between gap-5 rounded-panel bg-fill px-7 py-6">
-          <div className="min-w-0 flex-[1_1_320px]">
-            <h2 className="text-section font-bold">{cur.name} 님, {k}{now.score ? ` ${now.score}점` : ""}</h2>
-            <p>{now.score ? now.why || "이유를 적지 않았습니다." : "면접에서 묻지 못했습니다."}</p>
-            <p className="text-note text-sub">{now.score ? `${cur.review!.by}이 면접 메모에서 적음` : "통화로 물어본 뒤 점수를 적을 수 있습니다"}</p>
-          </div>
-          <ButtonLink tone="inverse" href={`/review/${cur.id}`}>{cur.name} 님 결정하기</ButtonLink>
-        </motion.section>
-      </AnimatePresence>
+      {/* 상자는 그대로 두고 글만 바꾼다. 상자까지 바꾸면 화면이 열리는 움직임과 겹쳐 튄다. */}
+      <section aria-live="polite" className="flex min-h-[132px] flex-wrap items-center justify-between gap-5 rounded-panel bg-fill px-7 py-6">
+        <motion.div key={`${cur.id}${k}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: "easeOut" }} className="min-w-0 flex-[1_1_320px]">
+          <h2 className="text-section font-bold">{cur.name} 님, {k}{now.score ? ` ${now.score}점` : ""}</h2>
+          <p>{now.score ? now.why || "이유를 적지 않았습니다." : "면접에서 묻지 못했습니다."}</p>
+          <p className="text-note text-sub">{now.score ? `${cur.review!.by}이 면접 메모에서 적음` : "통화로 물어본 뒤 점수를 적을 수 있습니다"}</p>
+        </motion.div>
+        <ButtonLink tone="inverse" href={`/review/${cur.id}`}>{cur.name} 님 결정하기</ButtonLink>
+      </section>
       <p className="text-note text-sub">점수는 면접관이 직접 적습니다. AI는 점수를 매기거나 누구를 뽑으라고 권하지 않고, 합계가 높다고 자동으로 합격하지 않습니다.</p>
     </>
   );

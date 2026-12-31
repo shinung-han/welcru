@@ -27,9 +27,9 @@ export function TodayView() {
         <Link href="/day-before" className="inline-block py-1 text-ink underline">다음 면접 확인</Link>
       </PageTitle>
       {tasks.length === 0 && (
-        <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex size-24 items-center justify-center self-center rounded-pill bg-fill">
+        <div className="self-center"><motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex size-24 items-center justify-center rounded-pill bg-fill">
           <Check aria-hidden className="size-10" />
-        </motion.div>
+        </motion.div></div>
       )}
       <div className="rise flex flex-col gap-9">
         {groups.map(([group, list]) => {

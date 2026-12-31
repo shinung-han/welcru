@@ -37,30 +37,37 @@ export function Header() {
     if (on) nav.current!.scrollTo({ left: on.offsetLeft - (nav.current!.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
   }, [path]);
   return (
-    <header className="flex flex-wrap items-center gap-x-6 px-4 pt-3 pb-1 text-label sm:px-8 xl:flex-nowrap xl:pb-3">
-      <Link href={demo.accounts[demo.role].home} aria-label="Welcru 첫 화면" className="press flex min-h-11 items-center px-1"><Logo /></Link>
-      <nav ref={nav} aria-label="주 메뉴" className="relative no-bar order-last -mx-4 flex w-screen shrink-0 overflow-x-auto overscroll-x-contain px-2 sm:-mx-8 sm:px-6 xl:order-none xl:mx-0 xl:w-auto xl:overflow-visible xl:px-0">
+    <header className="border-b border-line">
+      {/* 윗줄: 어디의 누구인지. 아랫줄: 갈 수 있는 화면. */}
+      <div className="flex min-h-16 items-center gap-4 px-4 sm:px-8">
+        <Link href={demo.accounts[demo.role].home} aria-label="Welcru 첫 화면" className="press flex min-h-11 items-center"><Logo /></Link>
+        <p className="hidden items-baseline gap-2.5 border-l border-control pl-4 text-label whitespace-nowrap md:flex">
+          <span className="font-semibold">{w.name}</span><span className="text-sub">{formatDayFull(w.today)}</span>
+        </p>
+        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <Link href="/tour" className="press flex min-h-11 items-center gap-1.5 rounded-pill border border-control px-4 text-note font-semibold whitespace-nowrap hover:bg-fill">
+            <Compass aria-hidden className="size-[17px]" />체험 안내
+          </Link>
+          <AccountMenu />
+        </div>
+      </div>
+      <nav ref={nav} aria-label="주 메뉴" className="no-bar relative flex gap-1 overflow-x-auto overscroll-x-contain px-1 sm:px-5">
         {NAV.map(({ href, label, icon: Icon, also }) => {
           const on = [href, ...(also ?? [])].some(inside);
           return (
-            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`press relative flex min-h-11 shrink-0 items-center gap-1.5 px-3 font-medium ${on ? "text-ink" : "text-sub hover:text-ink"}`}>
-              {on && <motion.span layoutId="nav" className="absolute inset-x-0.5 inset-y-1 -z-10 rounded-pill bg-fill" />}
-              <Icon aria-hidden className="size-[17px]" strokeWidth={2} />
-              {label}
-              {href === "/today" && todo > 0 && (
-                <span className="ml-0.5 min-w-5 rounded-pill bg-signal px-1.5 text-center text-[12px] leading-5 font-semibold text-white"><Roll value={todo} /></span>
-              )}
+            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`relative flex min-h-[52px] shrink-0 items-center px-3 pb-1.5 text-body font-semibold transition-colors ${on ? "text-ink" : "text-sub hover:text-ink"}`}>
+              <span className="press flex items-center gap-2">
+                <Icon aria-hidden className="size-[19px]" strokeWidth={on ? 2.4 : 2} />
+                {label}
+                {href === "/today" && todo > 0 && (
+                  <span className="min-w-5 rounded-pill bg-signal px-1.5 text-center text-[12px] leading-5 font-semibold text-white"><Roll value={todo} /></span>
+                )}
+              </span>
+              {on && <motion.span layoutId="nav" className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-pill bg-ink" />}
             </Link>
           );
         })}
       </nav>
-      <div className="ml-auto flex items-center gap-1">
-        <span className="hidden pr-2 text-note whitespace-nowrap text-sub 2xl:inline">{w.name}</span>
-        <Link href="/tour" className="press flex min-h-11 items-center gap-1.5 rounded-pill px-3 text-note font-medium whitespace-nowrap text-sub hover:bg-fill hover:text-ink">
-          <Compass aria-hidden className="size-[17px]" /><span className="hidden sm:inline">{formatDayFull(w.today)}, </span>체험 안내
-        </Link>
-        <AccountMenu />
-      </div>
     </header>
   );
 }
