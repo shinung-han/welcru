@@ -45,7 +45,7 @@ export function PostingsView() {
         공고마다 지원자를 나눠서 봅니다.
       </PageTitle>
       <ChoiceGroup label="공고 나누어 보기" options={TABS} value={[tab]} onPick={setTab} />
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto overscroll-x-contain">
         <div className="min-w-[660px]">
           <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}>
             <span>공고</span><span>시간대</span><span>올린 날</span><span>지원자</span><span>상태</span>

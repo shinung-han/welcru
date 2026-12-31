@@ -104,7 +104,7 @@ export function RosterView({ loadExample }: { loadExample: boolean }) {
             <Button tone="secondary" disabled={!inMonth(addDays(week, -1))} onClick={() => setWeek(addDays(week, -7))}>지난주</Button>
             <Button tone="secondary" disabled={!inMonth(addDays(week, 7))} onClick={() => setWeek(addDays(week, 7))}>다음 주</Button>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[620px] table-fixed text-center">
               <caption className="sr-only">{formatDay(week)}부터 일주일의 시간대별 인원</caption>
               <thead>
@@ -192,7 +192,7 @@ function DayPanel({ date, shiftId }: { date: string; shiftId: string }) {
         {have}명이 일하고 정원은 {need}명입니다.{gap > 0 && ` ${gap}명이 부족합니다.`}
       </p>
       <input type="search" aria-label="근무자 이름으로 찾기" placeholder="이름으로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} className={inputLook} />
-      <ul className="max-h-[420px] overflow-y-auto pr-1">
+      <ul className="max-h-[420px] overflow-y-auto overscroll-contain pr-1 [scrollbar-gutter:stable]">
         {people.map((p) => {
           const cell = cellOf(p.id);
           if (!cell) return null;

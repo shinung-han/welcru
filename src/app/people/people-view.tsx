@@ -68,7 +68,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
           onPick={(l) => setFilter(labels.get(l)!)}
         />
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto overscroll-x-contain">
         <div className="min-w-[820px]">
           <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}>
             <span>이름</span><span>상태</span><span>가능한 시간대</span><span>주말</span><span>시작 가능일</span><span>다음 할 일</span>

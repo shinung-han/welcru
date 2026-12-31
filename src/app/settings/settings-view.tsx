@@ -117,7 +117,7 @@ function ShiftTable({ shifts, staff, hired, onChange }: { shifts: Shift[]; staff
   const columns = "grid grid-cols-[104px_minmax(238px,1fr)_134px_134px] items-center gap-3.5";
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto overscroll-x-contain">
         <div className="min-w-[680px]">
           <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}>
             <span>시간대 이름</span><span>시작과 끝</span><span>평일 정원</span><span>주말 정원</span>
@@ -159,7 +159,7 @@ function StaffTable({ shifts, staff, today, onChange }: { shifts: Shift[]; staff
   return (
     <>
       <input type="search" aria-label="근무자 이름으로 찾기" placeholder="이름으로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} className={inputLook} />
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto overscroll-x-contain">
         <div className="min-w-[640px]">
           <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}>
             <span>이름</span><span>시간대</span><span>주말</span><span>옮기고 싶은 시간대</span><span>마지막 근무일</span>

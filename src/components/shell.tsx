@@ -31,7 +31,11 @@ export function Shell({ active, width = "page", children }: { active: Section; w
       aria-current={href === active ? "page" : undefined}
       className={`flex min-h-11 items-center px-2.5 sm:px-3.5 ${href === active ? "font-semibold text-ink" : "text-sub"}`}
     >
-      {label}
+      {/* 굵은 글자의 폭을 미리 잡아, 고른 메뉴가 바뀌어도 옆 메뉴가 밀리지 않게 한다. */}
+      <span className="grid">
+        <span className="col-start-1 row-start-1">{label}</span>
+        <span aria-hidden className="invisible col-start-1 row-start-1 font-semibold">{label}</span>
+      </span>
     </Link>
   );
   return (

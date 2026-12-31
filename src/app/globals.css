@@ -48,6 +48,14 @@
 }
 
 @layer base {
+  /* 스크롤바 자리를 늘 비워 두어, 긴 화면과 짧은 화면을 오갈 때 내용이 옆으로 밀리지 않게 한다. */
+  html {
+    scrollbar-gutter: stable;
+    overscroll-behavior-y: none;
+  }
+  html:has([data-page="phone"]) {
+    background: var(--color-fill);
+  }
   body {
     background: var(--color-white);
     color: var(--color-ink);
