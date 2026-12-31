@@ -1,17 +1,17 @@
 "use client";
 
-import { History, Plus, ShieldCheck, Table2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { RollText } from "@/components/roll";
-import { Button, ButtonLink } from "@/components/button";
+import { Button } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { PageTitle } from "@/components/page-title";
 import { ResetButton } from "@/components/reset-button";
 import { inputLook, TextField } from "@/components/text-field";
 import { saesol } from "@/data/saesol";
 import { addDays, formatDay, mondayOf } from "@/domain/dates";
-import { countDay, countSeats, totalGap } from "@/domain/seats";
+import { capacityOf, countDay, countSeats, totalGap } from "@/domain/seats";
 import { shiftName } from "@/domain/shift-name";
 import { finishTime, isTime, sortShifts, typeTime } from "@/domain/shift-time";
 import type { Shift, Staff } from "@/domain/types";
@@ -33,8 +33,8 @@ function problemOf(name: string, shifts: Shift[]): string | null {
 export function SettingsView({ start }: { start: Tab }) {
   const w = useWorkplace();
   const [tab, setTab] = useState<Tab>(start);
-  const [draft, setDraft] = useState({ name: w.name, shifts: w.shifts, staff: w.staff });
-  const [state, setState] = useState<"same" | "changed" | "saved">("same");
+  const [draft, setDraft] = useState({ name: w.name, capacity: capacityOf(w).total, shifts: w.shifts, staff: w.staff });
+  const [state, setState] = useState<"same" | "changed">("same");
   const edit = (next: Partial<typeof draft>) => { setDraft({ ...draft, ...next }); setState("changed"); };
 
   const next = { ...w, ...draft };
@@ -51,10 +51,11 @@ export function SettingsView({ start }: { start: Tab }) {
   function save() {
     const done = { ...draft, name: draft.name.trim(), shifts: sortShifts(draft.shifts.map((s) => ({ ...s, start: finishTime(s.start), end: finishTime(s.end) }))) };
     const renamed = done.name !== w.name;
-    updateWorkplace(applySettings(done), { kind: "배치", text: renamed ? `사업장 이름과 설정을 저장함: ${done.name}` : "시간대, 정원, 근무자 설정을 바꿈" });
+    updateWorkplace(applySettings(done), { kind: "배치", text: renamed ? `사업장 이름과 설정을 저장함: ${done.name}` : "총원, 시간대, 근무자 설정을 저장함" });
     setDraft(done);
-    setState("saved");
+    setState("same");
   }
+  const { split, rest } = capacityOf(draft);
   const problem = problemOf(draft.name, draft.shifts);
 
   return (
@@ -69,7 +70,21 @@ export function SettingsView({ start }: { start: Tab }) {
         <section className="flex min-w-0 flex-[1_1_640px] flex-col gap-4">
           {tab === "시간대와 정원"
             ? <>
-              <TextField label="사업장 이름" value={draft.name} maxLength={24} onChange={(e) => edit({ name: e.target.value })} className="mb-4 max-w-[420px]" />
+              <div className="flex flex-wrap items-start gap-x-10 gap-y-4">
+                <TextField label="사업장 이름" value={draft.name} maxLength={24} onChange={(e) => edit({ name: e.target.value })} className="w-full max-w-[320px]" />
+                <div className="flex flex-col gap-1.5 text-label text-sub">
+                  <span>총원 (평일)</span>
+                  <span className="flex min-h-12 items-center text-body text-ink"><Stepper label="총원" value={draft.capacity} onChange={(capacity) => edit({ capacity })} /></span>
+                </div>
+              </div>
+              <div aria-live="polite" className="mb-3 flex min-h-11 flex-wrap items-center gap-x-4 text-label">
+                <span className={rest ? "font-semibold text-signal" : "text-sub"}>
+                  {rest > 0 ? `총원에서 ${rest}명을 아직 시간대에 나누지 않았습니다.`
+                    : rest < 0 ? `시간대별 평일 정원이 총원보다 ${-rest}명 많습니다.`
+                    : `총원 ${split}명을 시간대에 모두 나눴습니다.`}
+                </span>
+                {rest !== 0 && <button type="button" onClick={() => edit({ capacity: split })} className="min-h-11 underline">총원을 {split}명으로 맞추기</button>}
+              </div>
               <ShiftTable shifts={draft.shifts} staff={draft.staff} hired={w.hires.map((h) => h.shift)} onChange={(shifts) => edit({ shifts })} />
             </>
             : tab === "면접 시간" ? <InterviewTimes />
@@ -99,17 +114,13 @@ export function SettingsView({ start }: { start: Tab }) {
             disabled={state !== "changed" || problem !== null}
             onClick={save}
           >
-            {state === "saved" ? "저장했습니다" : "저장하기"}
+            저장하기
           </Button>
         </aside>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6">
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink tone="secondary" icon={History} href="/settings/history">변경 기록</ButtonLink>
-          <ButtonLink tone="secondary" icon={ShieldCheck} href="/settings/privacy">지원자 정보 보관</ButtonLink>
-          <ButtonLink tone="secondary" icon={Table2} href="/roster">근무표 올리기</ButtonLink>
-        </div>
-        <ResetButton onReset={() => { setDraft({ name: saesol.name, shifts: saesol.shifts, staff: saesol.staff }); setState("same"); }} />
+        <p className="text-label text-sub">바꾼 내용을 모두 지우고 처음부터 다시 볼 수 있습니다.</p>
+        <ResetButton onReset={() => { setDraft({ name: saesol.name, capacity: capacityOf(saesol).total, shifts: saesol.shifts, staff: saesol.staff }); setState("same"); }} />
       </div>
     </>
   );
@@ -120,7 +131,12 @@ function Stepper({ label, value, onChange }: { label: string; value: number; onC
   return (
     <span className="flex items-center gap-1">
       <button type="button" aria-label={`${label} 줄이기`} className={look} onClick={() => onChange(Math.max(0, value - 1))}>−</button>
-      <strong className="min-w-[34px] text-center font-semibold">{value}</strong>
+      <input
+        aria-label={label} inputMode="numeric" value={value}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, "").slice(0, 3)))}
+        className="h-11 w-11 rounded-input border border-transparent bg-transparent text-center font-semibold hover:border-line"
+      />
       <button type="button" aria-label={`${label} 늘리기`} className={look} onClick={() => onChange(value + 1)}>+</button>
     </span>
   );
@@ -165,11 +181,11 @@ function ShiftTable({ shifts, staff, hired, onChange }: { shifts: Shift[]; staff
       requestAnimationFrame(() => focused?.focus({ preventScroll: true }));
     }, 220);
   }
-  const columns = "grid grid-cols-[104px_minmax(238px,1fr)_134px_134px] items-center gap-3.5";
+  const columns = "grid grid-cols-[104px_minmax(238px,1fr)_142px_142px] items-center gap-3.5";
   return (
     <>
       <div className="relative overflow-x-auto overscroll-x-contain">
-        <div className="min-w-[680px]">
+        <div className="min-w-[700px]">
           <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}>
             <span>시간대 이름</span><span>시작과 끝</span><span>평일 정원</span><span>주말 정원</span>
           </div>

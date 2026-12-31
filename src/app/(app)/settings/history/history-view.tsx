@@ -19,7 +19,7 @@ export function HistoryView() {
   const list = w.log.filter((e) => tab === "전체" || e.kind === tab);
   return (
     <>
-      <PageTitle back={{ href: "/settings", label: "설정" }} title="누가 언제 무엇을 바꿨는지 남습니다">잘못 바꿨다면 여기서 되돌립니다. 되돌린 일은 줄을 그어 남겨 둡니다.</PageTitle>
+      <PageTitle title="누가 언제 무엇을 바꿨는지 남습니다">잘못 바꿨다면 여기서 되돌립니다. 되돌린 일은 줄을 그어 남겨 둡니다.</PageTitle>
       <ChoiceGroup label="종류" options={TABS} value={[tab]} onPick={setTab} />
       <ul key={tab} className="rise">
         {list.map((e) => {

@@ -10,7 +10,7 @@ import { PageTitle } from "@/components/page-title";
 import { CountRow } from "@/components/rows";
 import { formatHours } from "@/domain/dates";
 import { MATCH_STATUSES, activeSwapOf, matchApplicant } from "@/domain/matching";
-import { countSeats, planOf, totalGap } from "@/domain/seats";
+import { capacityOf, countSeats, planOf, totalGap } from "@/domain/seats";
 import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import { buildTimeline } from "@/domain/timeline";
 import type { SwapCase, Workplace } from "@/domain/types";
@@ -46,7 +46,7 @@ export function BoardView() {
   const seats = countSeats(w, showAfter ? plan : {});
   const gap = totalGap(seats);
   const line = buildTimeline(w.shifts);
-  const need = w.shifts.reduce((n, s) => n + s.weekdayNeed, 0);
+  const { total: need, rest } = capacityOf(w);
   const filled = seats.reduce((n, s) => n + s.filled, 0);
   const leaving = w.staff.filter((p) => p.lastDay).length;
   const nameOf = (id: string) => shiftName(w.shifts, id);
@@ -84,6 +84,9 @@ export function BoardView() {
           <FindStaff className="mr-2 inline-block py-1 text-ink underline">근무자 찾기</FindStaff>{" "}
           <Link href="/postings" className="inline-block py-1 text-ink underline">공고 보기</Link>
         </p>}
+        {rest !== 0 && !showAfter && (
+          <p className="text-signal">{rest > 0 ? `총원에서 ${rest}명은 아직 시간대에 나누지 않아 빈자리에 세지 않았습니다.` : `시간대별 정원이 총원보다 ${-rest}명 많습니다.`} <Link href="/settings" className="text-ink underline">설정에서 맞추기</Link></p>
+        )}
       </PageTitle>
 
       <section aria-label={showAfter ? "옮긴 뒤 미리보기" : "시간대별 배치"} className={`-m-4 rounded-panel border-2 border-dashed p-4 transition-colors duration-300 ${showAfter ? "border-ink" : "border-transparent"}`}>

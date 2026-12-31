@@ -2,6 +2,9 @@ import { sortShifts } from "./shift-time";
 import type { LogEntry, Patch, Workplace } from "./types";
 
 const LISTS = ["shifts", "staff", "hires", "postings", "applicants", "pastRecords", "swaps", "messages", "reports"] as const;
+/** 목록이 아니라 값 하나인 설정 */
+const VALUES = ["name", "capacity"] as const;
+const isValue = (list: string): list is (typeof VALUES)[number] => (VALUES as readonly string[]).includes(list);
 type List = (typeof LISTS)[number];
 type Item = { id: string };
 
@@ -32,20 +35,20 @@ export function diff(before: Workplace, after: Workplace): Patch[] {
   if (!same(before.interviewTimes, after.interviewTimes)) {
     patches.push({ list: "interviewTimes", id: "", index: 0, before: before.interviewTimes, after: after.interviewTimes });
   }
-  if (before.name !== after.name) patches.push({ list: "name", id: "", index: 0, before: before.name, after: after.name });
+  for (const k of VALUES) if (before[k] !== after[k]) patches.push({ list: k, id: "", index: 0, before: before[k] ?? null, after: after[k] ?? null });
   return patches;
 }
 
 const current = (w: Workplace, p: Patch): unknown => {
   if (p.list === "roster") return w.roster.cells[p.id] ?? null;
   if (p.list === "interviewTimes") return w.interviewTimes;
-  if (p.list === "name") return w.name;
+  if (isValue(p.list)) return w[p.list] ?? null;
   return (w[p.list as List] as Item[]).find((x) => x.id === p.id) ?? null;
 };
 const flip = (p: Patch): Patch => ({ ...p, before: p.after, after: p.before });
 
 function put(w: Workplace, p: Patch): Workplace {
-  if (p.list === "name") return { ...w, name: p.after as string };
+  if (isValue(p.list)) return { ...w, [p.list]: p.after ?? undefined };
   if (p.list === "interviewTimes") return { ...w, interviewTimes: p.after as Workplace["interviewTimes"] };
   if (p.list === "roster") {
     const cells = { ...w.roster.cells };

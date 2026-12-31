@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Compass, LogOut, Search, Settings, UserRound } from "lucide-react";
+import { ChevronDown, Compass, History, LogOut, Search, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -97,8 +97,10 @@ function AccountMenu() {
           >
             <Link href="/settings/profile" onClick={() => setOpen(false)} className={row}><UserRound aria-hidden className="size-[18px]" />내 정보</Link>
             <Link href="/settings" onClick={() => setOpen(false)} className={row}><Settings aria-hidden className="size-[18px]" />사업장 설정</Link>
-            <Link href="/tour" onClick={() => setOpen(false)} className={row}><Compass aria-hidden className="size-[18px]" />체험 안내</Link>
+            <Link href="/settings/history" onClick={() => setOpen(false)} className={row}><History aria-hidden className="size-[18px]" />변경 기록</Link>
+            <Link href="/settings/privacy" onClick={() => setOpen(false)} className={row}><ShieldCheck aria-hidden className="size-[18px]" />지원자 정보 보관</Link>
             <hr className="mx-3 my-1.5 border-line" />
+            <Link href="/tour" onClick={() => setOpen(false)} className={row}><Compass aria-hidden className="size-[18px]" />체험 안내</Link>
             <button type="button" onClick={() => { signOut(); router.push("/"); }} className={row}><LogOut aria-hidden className="size-[18px]" />로그아웃</button>
           </motion.div>
         )}

@@ -12,6 +12,7 @@ import { shortPlace } from "@/domain/messages";
 import { findBias, writePosting, type WeekendRule } from "@/domain/posting-draft";
 import { countSeats } from "@/domain/seats";
 import { addPosting } from "@/state/actions";
+import { notify } from "@/state/notice";
 import { updateWorkplace, useWorkplace } from "@/state/store";
 
 const WEEKENDS: WeekendRule[] = ["매주", "격주", "협의"];
@@ -110,9 +111,9 @@ export function DraftView() {
           <div className="flex flex-wrap gap-2">
             <Button
               disabled={total === 0 || bias.length > 0}
-              onClick={() => navigator.clipboard.writeText(text).then(() => setCopy("done"), () => setCopy("failed"))}
+              onClick={() => navigator.clipboard.writeText(text).then(() => { setCopy("done"); notify("공고를 복사했습니다"); }, () => setCopy("failed"))}
             >
-              {copy === "done" ? "복사했습니다" : "공고 복사하기"}
+              공고 복사하기
             </Button>
             {custom === null && <Button tone="secondary" icon={Pencil} onClick={() => setCustom(text)}>문장 고치기</Button>}
           </div>

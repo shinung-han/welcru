@@ -68,3 +68,10 @@ export function countDay(w: Workplace, shift: Shift, date: IsoDate): { have: num
   const have = staffOn(w, shift.id, date).length + joined;
   return { have, gap: Math.max(0, (weekend ? shift.weekendNeed : shift.weekdayNeed) - have) };
 }
+
+/** 사업장 총원과, 시간대에 나눈 정원의 차이. rest가 양수면 덜 나눴고 음수면 넘친다. */
+export function capacityOf({ capacity, shifts }: Pick<Workplace, "capacity" | "shifts">) {
+  const split = shifts.reduce((n, s) => n + s.weekdayNeed, 0);
+  const total = capacity ?? split;
+  return { total, split, rest: total - split };
+}

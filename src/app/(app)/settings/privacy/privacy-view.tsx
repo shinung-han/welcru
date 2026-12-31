@@ -28,7 +28,7 @@ export function PrivacyView() {
   const columns = "grid min-w-[760px] grid-cols-[90px_minmax(150px,1fr)_minmax(200px,1.4fr)_130px_170px] items-center gap-3.5";
   return (
     <>
-      <PageTitle back={{ href: "/settings", label: "설정" }} title={soon ? `7일 안에 지울 기록이 ${soon}건 있습니다` : "7일 안에 지울 기록이 없습니다"} actions={<ChoiceGroup label="나누어 보기" options={TABS} value={[tab]} onPick={setTab} />}>
+      <PageTitle title={soon ? `7일 안에 지울 기록이 ${soon}건 있습니다` : "7일 안에 지울 기록이 없습니다"} actions={<ChoiceGroup label="나누어 보기" options={TABS} value={[tab]} onPick={setTab} />}>
         정한 날이 되면 자동으로 지우고, 지원자가 부탁하면 바로 지웁니다.
       </PageTitle>
       <div className="relative overflow-x-auto overscroll-x-contain">

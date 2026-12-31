@@ -172,6 +172,8 @@ export type SwapCase = {
 
 export type Workplace = {
   name: string;
+  /** 사업장 총원(평일). 정하지 않았으면 시간대별 정원을 더한 값이다. */
+  capacity?: number;
   today: IsoDate;
   /** 이 날까지 시작할 수 있어야 이번 빈자리에 맞는다. */
   startBy: IsoDate;

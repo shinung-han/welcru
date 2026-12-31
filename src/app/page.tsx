@@ -1,12 +1,14 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/button";
 import { CheckBox } from "@/components/check-box";
 import { Logo, LogoMark } from "@/components/logo";
+import { Roll } from "@/components/roll";
+import { inputLook } from "@/components/text-field";
 import { checkPassword, LOGIN_IDS } from "@/state/password";
 import { editAccount, signIn, useDemoOrNull, type Demo, type Role } from "@/state/store";
 
@@ -24,13 +26,34 @@ export default function LoginPage() {
     <main className="grid min-h-dvh lg:grid-cols-2">
       <Welcome />
       <div className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-[380px]">{demo && !home && <LoginForm demo={demo} />}</div>
+        <div className="w-full max-w-[400px]">{demo && !home && <Enter demo={demo} />}</div>
       </div>
     </main>
   );
 }
 
-const field = "h-14 w-full min-w-0 rounded-input border border-transparent bg-fill px-4 text-body font-medium text-ink transition-colors focus:border-ink focus:bg-white focus:outline-none";
+/** 처음 온 사람은 바로 체험하기로, 계정이 있는 사람은 아이디로 들어간다. */
+function Enter({ demo }: { demo: Demo }) {
+  const router = useRouter();
+  return (
+    <div className="rise flex flex-col gap-7">
+      <div>
+        <Logo className="mb-9 lg:hidden" />
+        <h1 className="text-[30px] leading-[1.35] font-bold tracking-[-0.035em] text-pretty">지원자 확인부터 입사 후 30일까지, 직접 해 보세요</h1>
+        <p className="pt-2 text-sub">가입 없이 가상 사업장으로 시작합니다. 사람과 숫자는 모두 지어낸 것입니다.</p>
+      </div>
+      <div className="flex flex-col gap-1">
+        <Button icon={ArrowRight} className="min-h-14 w-full text-[17px]" onClick={() => router.push("/demo")}>바로 체험하기</Button>
+        <p className="text-center text-note text-sub">
+          부소장 역할로 시작합니다.{" "}
+          <button type="button" onClick={() => signIn("소장", false)} className="min-h-11 text-ink underline">소장으로 들어가기</button>
+        </p>
+      </div>
+      <p className="flex items-center gap-4 text-note text-sub before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">계정이 있다면</p>
+      <LoginForm demo={demo} />
+    </div>
+  );
+}
 
 function LoginForm({ demo }: { demo: Demo }) {
   const [id, setId] = useState(savedId);
@@ -53,20 +76,16 @@ function LoginForm({ demo }: { demo: Demo }) {
   }
 
   return (
-    <form onSubmit={submit} className="rise flex flex-col gap-6">
-      <div>
-        <Logo className="mb-10 lg:hidden" />
-        <h1 className="text-page font-bold">로그인</h1>
-      </div>
-      <div className="flex flex-col gap-4">
+    <form onSubmit={submit} aria-label="아이디로 로그인" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <label className="flex flex-col gap-1.5 text-label font-medium">
           아이디
-          <input name="username" value={id} onChange={(e) => { setId(e.target.value); setError(null); }} autoComplete="username" autoCapitalize="none" spellCheck={false} required className={field} />
+          <input name="username" value={id} onChange={(e) => { setId(e.target.value); setError(null); }} autoComplete="username" autoCapitalize="none" spellCheck={false} required className={`${inputLook} w-full`} />
         </label>
         <label className="flex flex-col gap-1.5 text-label font-medium">
           비밀번호
           <span className="relative">
-            <input name="password" type={show ? "text" : "password"} value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} autoComplete="current-password" required className={`${field} pr-14`} />
+            <input name="password" type={show ? "text" : "password"} value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} autoComplete="current-password" required className={`${inputLook} w-full pr-14`} />
             <button type="button" aria-label={show ? "비밀번호 숨기기" : "비밀번호 보기"} onClick={() => setShow(!show)} className="press absolute inset-y-0 right-1.5 flex w-11 items-center justify-center text-sub hover:text-ink">
               {show ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
             </button>
@@ -90,35 +109,73 @@ function LoginForm({ demo }: { demo: Demo }) {
             </motion.div>
           )}
         </AnimatePresence>
-        <Button type="submit" className="min-h-14 w-full text-[17px]">로그인</Button>
+        <Button type="submit" tone="secondary" className="w-full">로그인</Button>
       </div>
     </form>
   );
 }
 
-/** 빈자리에 사람이 한 명씩 들어오는 모습 */
-const SEATS = [..."fofffffffoffoffffffffffo"];
+/** 시간대마다 비어 있던 자리에 사람이 한 명씩 들어오는 배치판 */
+const ROWS = [
+  { name: "D", hours: "06시~15시", seats: "ffofffof", left: "0%" },
+  { name: "A", hours: "09시~18시", seats: "fffffoff", left: "10%" },
+  { name: "E", hours: "14시~23시", seats: "ffffffff", left: "24%" },
+  { name: "N", hours: "23시~08시", seats: "fofffoff", left: "38%" },
+];
+const EMPTY = ROWS.reduce((n, r) => n + [...r.seats].filter((s) => s === "o").length, 0);
+const FIRST = 1500, EACH = 550;
+
 function Welcome() {
+  const [left, setLeft] = useState(EMPTY);
+  useEffect(() => {
+    if (left === 0) return;
+    const t = setTimeout(() => setLeft(left - 1), left === EMPTY ? FIRST : EACH);
+    return () => clearTimeout(t);
+  }, [left]);
+  const done = EMPTY - left;
   return (
-    <div aria-hidden className="hidden p-4 lg:flex">
+    <div className="hidden p-4 lg:flex">
       <section className="flex w-full flex-col justify-between gap-10 rounded-panel bg-ink p-12 text-white">
         <span className="flex items-center gap-2.5 text-[20px] font-bold"><LogoMark animated className="size-9" />Welcru</span>
-        <div className="grid w-full max-w-[520px] grid-cols-6 gap-4 self-center">
-          {SEATS.map((s, i) => {
-            const order = s === "o" ? SEATS.slice(0, i).filter((x) => x === "o").length : 0;
+        <div aria-hidden className="mx-auto w-full max-w-[600px]">
+          <p className="mb-5 flex items-baseline justify-between text-label text-on-ink-sub">
+            <span>오늘의 배치판</span>
+            <span className="text-title font-bold text-white">{left ? <>빈자리 <Roll value={left} />명</> : "빈자리 없음"}</span>
+          </p>
+          {ROWS.map((r, n) => {
+            const before = ROWS.slice(0, n).reduce((k, x) => k + [...x.seats].filter((s) => s === "o").length, 0);
             return (
-              <span key={i} className="relative aspect-square rounded-pill border-[1.5px] border-dashed border-white/30">
-                <motion.span
-                  className={`absolute -inset-px rounded-pill ${s === "o" ? "bg-signal-dot" : "bg-white/90"}`}
-                  initial={{ scale: 0, opacity: 0, y: s === "o" ? -26 : 0 }}
-                  animate={{ scale: 1, opacity: 1, y: 0 }}
-                  transition={{ type: "spring", stiffness: 190, damping: 17, delay: s === "o" ? 1.3 + order * 0.35 : 0.15 + i * 0.03 }}
-                />
-              </span>
+              <div key={r.name} className="flex items-center gap-5 border-t border-white/15 py-4">
+                <b className="w-5 text-title">{r.name}</b>
+                <div className="flex-1"><div className="grow-x flex w-[62%] flex-col gap-2 rounded-item bg-white/10 px-4 py-3" style={{ marginLeft: r.left, animationDelay: `${n * 0.1}s` }}>
+                  <span className="text-note text-on-ink-sub">{r.hours}</span>
+                  <span className="grid grid-cols-8 gap-1.5">
+                    {[...r.seats].map((s, i) => {
+                      const order = before + [...r.seats.slice(0, i)].filter((x) => x === "o").length;
+                      const on = s === "f" || order < done;
+                      return (
+                        <span key={i} className="relative aspect-square rounded-pill border-[1.5px] border-dashed border-white/40">
+                          {on && (
+                            <motion.span
+                              className={`absolute -inset-px rounded-pill ${s === "o" ? "bg-signal-dot" : "bg-white/90"}`}
+                              initial={{ scale: 0, opacity: 0, y: s === "o" ? -18 : 0 }}
+                              animate={{ scale: 1, opacity: 1, y: 0 }}
+                              transition={{ type: "spring", stiffness: 200, damping: 17, delay: s === "o" ? 0 : 0.3 + n * 0.1 + i * 0.03 }}
+                            />
+                          )}
+                        </span>
+                      );
+                    })}
+                  </span>
+                </div></div>
+              </div>
             );
           })}
         </div>
-        <p className="text-page font-bold">빈자리가 생긴 날부터<br />새 동료가 자리 잡는 날까지</p>
+        <div className="flex flex-col gap-2">
+          <p className="text-page font-bold">빈자리가 생긴 날부터<br />새 동료가 자리 잡는 날까지</p>
+          <p className="text-on-ink-sub">현장 인력의 채용과 배치를 한 흐름으로 잇습니다.</p>
+        </div>
       </section>
     </div>
   );

@@ -104,7 +104,7 @@ export const applyRoster = (read: Pick<ReadRoster, "staff" | "cells">): Change =
 });
 
 /** 설정에서 고친 시간대와 근무자를 반영한다. 근거가 사라진 자리 조정은 지운다. */
-export const applySettings = (next: Pick<Workplace, "name" | "shifts" | "staff">): Change => (w) => ({
+export const applySettings = (next: Pick<Workplace, "name" | "capacity" | "shifts" | "staff">): Change => (w) => ({
   ...w,
   ...next,
   shifts: sortShifts(next.shifts),

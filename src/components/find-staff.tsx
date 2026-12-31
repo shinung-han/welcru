@@ -2,7 +2,8 @@
 
 import { Search, X } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { formatDay, weekdayOf } from "@/domain/dates";
 import { findStaff, weekOf } from "@/domain/find-staff";
 import { shiftName, shiftsWithHours } from "@/domain/shift-name";
@@ -12,21 +13,21 @@ import { inputLook } from "./text-field";
 
 /** 어느 화면에서든 근무자를 이름으로 찾는 창. 누르는 버튼의 모양은 쓰는 곳에서 정한다. */
 export function FindStaff({ className, children }: { className: string; children: ReactNode }) {
-  const box = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const close = () => box.current?.close();
+  const close = () => setOpen(false);
   return (
     <>
-      <button type="button" aria-haspopup="dialog" className={className} onClick={() => { setOpen(true); box.current?.showModal(); }}>{children}</button>
-      <dialog
-        ref={box}
+      <button type="button" aria-haspopup="dialog" className={className} onClick={() => setOpen(true)}>{children}</button>
+      {/* 문장 안에서도 쓸 수 있게 창은 문서 맨 바깥에 그린다. */}
+      {open && createPortal(<dialog
+        ref={(el) => { if (el && !el.open) el.showModal(); }}
         aria-label="근무자 찾기"
-        onClose={() => setOpen(false)}
-        onClick={(e) => { if (e.target === box.current) close(); }}
+        onClose={close}
+        onClick={(e) => { if (e.target === e.currentTarget) close(); }}
         className="pop m-auto mt-[9vh] w-[min(620px,calc(100vw-32px))] rounded-panel bg-white p-0 text-left text-ink backdrop:bg-ink/40"
       >
-        {open && <Finder onClose={close} />}
-      </dialog>
+        <Finder onClose={close} />
+      </dialog>, document.body)}
     </>
   );
 }

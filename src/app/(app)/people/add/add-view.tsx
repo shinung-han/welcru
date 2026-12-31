@@ -109,7 +109,7 @@ export function AddView() {
           {way === "캡처 올리기" && (
             <>
               <div className={`relative overflow-hidden rounded-panel ${busy ? "scan" : ""}`}>
-                <Image src="/samples/applicants.png" alt="가상 지원자 여섯 명이 보이는 예시 캡처. 소이든 님의 연락처가 잘려 있습니다." width={760} height={780} className="h-auto w-full bg-fill" />
+                <Image src="/samples/applicants.png" alt="가상 지원자 여섯 명이 보이는 예시 캡처. 소이든 님의 연락처가 잘려 있습니다." width={760} height={780} loading="eager" className="h-auto w-full bg-fill" />
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button icon={ImageUp} onClick={() => run(readExample, "예시")} disabled={busy}>{busy ? "나누는 중입니다" : "이 캡처로 명단 만들기"}</Button>

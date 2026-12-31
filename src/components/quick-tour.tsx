@@ -8,7 +8,7 @@ import { updateWorkplace, useDemoOrNull } from "@/state/store";
 
 const REPORT_DAY = "2027-01-29";
 const SCENES = [
-  { href: "/board", title: "빈자리 6명 확인하기", text: "정원 100명인 현장에서 어느 시간대가 비었는지 봅니다" },
+  { href: "/board", title: "빈자리 6명 확인하기", text: "어느 시간대에 몇 명이 비었는지 한눈에 봅니다" },
   { href: "/match/applicant-1", title: "근무자를 옮겨 지원자 자리 만들기", text: "옮기고 싶어 하던 근무자에게 묻고, 동의를 받아 승인합니다" },
   { href: "/interview/applicant-10?example=memo", title: "면접 메모에서 나이 이야기 빼기", text: "\"젊어서 빨리 배울 것 같음\"은 평가 이유로 저장되지 않습니다" },
   { href: "/report", title: "2주 뒤 주간 보고 보기", text: "1월 29일로 날짜를 넘겨 빈자리가 어떻게 채워졌는지 봅니다" },

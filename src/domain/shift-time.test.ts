@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { saesol } from "@/data/saesol";
+import { capacityOf } from "./seats";
 import { record, toggleEntry } from "./history";
 import { finishTime, sortShifts, typeTime } from "./shift-time";
 import { buildTimeline } from "./timeline";
@@ -19,10 +20,13 @@ test("시간대는 시작이 이른 순서로 놓인다", () => {
 });
 
 test("바꾼 이름은 변경 기록에서 되돌릴 수 있다", () => {
-  const after = applySettings({ name: "한빛 빌딩", shifts: [...saesol.shifts, b], staff: saesol.staff })(saesol);
+  const after = applySettings({ name: "한빛 빌딩", capacity: 110, shifts: [...saesol.shifts, b], staff: saesol.staff })(saesol);
   const w = record(saesol, after, { at: "2027-01-14 09:00", who: "권이안 부소장", kind: "배치", text: "" }, false);
   const back = toggleEntry(w, w.log[0].id);
+  expect(after.capacity).toBe(110);
+  expect(capacityOf(after)).toEqual({ total: 110, split: 100, rest: 10 });
   expect(back.name).toBe(saesol.name);
+  expect(back.capacity).toBeUndefined();
   expect(back.shifts).toEqual(saesol.shifts);
 });
 

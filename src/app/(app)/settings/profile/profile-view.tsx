@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, KeyRound, LogOut, Save } from "lucide-react";
+import { KeyRound, LogOut, Save } from "lucide-react";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -11,6 +11,7 @@ import { PageTitle } from "@/components/page-title";
 import { TextField } from "@/components/text-field";
 import { formatPhone } from "@/domain/import-applicants";
 import { checkPassword, hashPassword, LOGIN_IDS, MIN_PASSWORD } from "@/state/password";
+import { notify } from "@/state/notice";
 import { editAccount, setCalm, signOut, useDemo } from "@/state/store";
 
 const HOMES = { 배치판: "/board", "오늘 할 일": "/today" } as const;
@@ -63,35 +64,27 @@ function Line({ label, help, children }: { label: string; help?: string; childre
     </div>
   );
 }
-const Done = ({ children }: { children: ReactNode }) => (
-  <motion.span initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} className="flex items-center gap-1.5 text-label"><Check aria-hidden className="size-4" />{children}</motion.span>
-);
-
 function NameForm() {
   const demo = useDemo();
   const account = demo.accounts[demo.role];
   const [name, setName] = useState(account.name);
   const [phone, setPhone] = useState(account.phone);
-  const [saved, setSaved] = useState(false);
   const same = name.trim() === account.name && phone === account.phone;
   const submit = (e: FormEvent) => {
     e.preventDefault();
     editAccount(demo.role, { name: name.trim(), phone: formatPhone(phone) });
     setPhone(formatPhone(phone));
-    setSaved(true);
+    notify("이름과 연락처를 저장했습니다");
   };
   return (
     <Block title="이름과 연락처">
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <TextField label="이름" value={name} maxLength={10} required onChange={(e) => { setName(e.target.value); setSaved(false); }} />
-          <TextField label="연락처" value={phone} inputMode="tel" maxLength={13} onChange={(e) => { setPhone(e.target.value); setSaved(false); }} />
+          <TextField label="이름" value={name} maxLength={10} required onChange={(e) => setName(e.target.value)} />
+          <TextField label="연락처" value={phone} inputMode="tel" maxLength={13} onChange={(e) => setPhone(e.target.value)} />
         </div>
         <p className="text-note text-sub">이름은 앞으로 남는 결정 기록과 변경 기록에 쓰입니다. 실제 연락처는 넣지 마세요.</p>
-        <div className="flex items-center gap-3">
-          <Button type="submit" icon={Save} disabled={same || !name.trim()}>저장하기</Button>
-          <span role="status">{saved && same && <Done>저장했습니다</Done>}</span>
-        </div>
+        <div><Button type="submit" icon={Save} disabled={same || !name.trim()}>저장하기</Button></div>
       </form>
     </Block>
   );
@@ -102,18 +95,18 @@ function PasswordForm() {
   const account = demo.accounts[demo.role];
   const empty = { now: "", next: "", again: "" };
   const [v, setV] = useState(empty);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const edit = (k: keyof typeof empty) => (e: { target: { value: string } }) => { setV({ ...v, [k]: e.target.value }); setMessage(null); };
+  const [message, setMessage] = useState("");
+  const edit = (k: keyof typeof empty) => (e: { target: { value: string } }) => { setV({ ...v, [k]: e.target.value }); setMessage(""); };
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const fail = (text: string) => setMessage({ ok: false, text });
+    const fail = (text: string) => setMessage(text);
     if (!(await checkPassword(account, v.now))) return fail("지금 비밀번호가 다릅니다.");
     if (v.next.length < MIN_PASSWORD) return fail(`새 비밀번호를 ${MIN_PASSWORD}자 이상 적어 주세요.`);
     if (v.next === v.now) return fail("지금 비밀번호와 다르게 적어 주세요.");
     if (v.next !== v.again) return fail("새 비밀번호가 서로 다릅니다.");
     editAccount(demo.role, { passwordHash: await hashPassword(v.next) });
     setV(empty);
-    setMessage({ ok: true, text: "비밀번호를 바꿨습니다" });
+    notify("비밀번호를 바꿨습니다");
   }
   return (
     <Block title="비밀번호 변경">
@@ -126,7 +119,7 @@ function PasswordForm() {
         <p className="text-note text-sub">체험용이라 이 브라우저에만 적용됩니다. 다른 곳에서 쓰는 비밀번호는 넣지 마세요.</p>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" icon={KeyRound} disabled={!v.now || !v.next || !v.again}>비밀번호 바꾸기</Button>
-          <span role="status">{message && (message.ok ? <Done>{message.text}</Done> : <span className="text-label text-signal">{message.text}</span>)}</span>
+          <span role="alert" className="text-label text-signal">{message}</span>
         </div>
       </form>
     </Block>

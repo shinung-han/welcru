@@ -10,6 +10,7 @@ import { formatStamp } from "@/domain/dates";
 import { draftReport, funnelOf, reportRows } from "@/domain/report";
 import { saveReport } from "@/state/actions";
 import { downloadSheet } from "@/state/download";
+import { notify } from "@/state/notice";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 
 export function ReportView() {
@@ -20,7 +21,7 @@ export function ReportView() {
   const rows = reportRows(w);
   const [pick, setPick] = useState(3);
   const [text, setText] = useState<string | null>(null);
-  const [copied, setCopied] = useState("");
+  const [failed, setFailed] = useState(false);
   const shown = text ?? saved?.text ?? draft.text;
   const max = Math.max(1, funnel[0].count);
   const people = (names: string[]) => names.join(", ") || "없음";
@@ -29,9 +30,10 @@ export function ReportView() {
     const table = rows.map((r) => `${r.name}: 정원 ${r.need}, 지금 ${r.now}, 시작 예정 ${people(r.coming)}, 빈자리 ${r.gap}`).join("\n");
     try {
       await navigator.clipboard.writeText(`${draft.label} 주간 보고\n${draft.title}\n\n${funnel.map((f) => `${f.label} ${f.count}명`).join(", ")}\n\n${table}\n\n${shown}`);
-      setCopied("복사했습니다");
+      setFailed(false);
+      notify("주간 보고를 복사했습니다");
     } catch {
-      setCopied("복사하지 못했습니다. 글을 직접 골라 복사해 주세요.");
+      setFailed(true);
     }
   }
   return (
@@ -74,11 +76,11 @@ export function ReportView() {
           : <textarea aria-label="보고 문장" value={text} rows={10} maxLength={3000} onChange={(e) => setText(e.target.value)} className="rounded-input border border-control p-5" />}
       </section>
       <div className="flex flex-wrap items-center gap-2">
-        <Button icon={Check} disabled={!shown.trim() || (text === null && Boolean(saved))} onClick={() => { updateWorkplace(saveReport({ id: draft.id, from: draft.from, to: draft.to, text: shown.trim(), savedAt: stampNow().at }), { kind: "입사", text: `${draft.label} 주간 보고를 저장함` }); setText(null); }}>{text === null && saved ? "저장했습니다" : "확인하고 보고서로 저장"}</Button>
+        <Button icon={Check} disabled={!shown.trim() || (text === null && Boolean(saved))} onClick={() => { updateWorkplace(saveReport({ id: draft.id, from: draft.from, to: draft.to, text: shown.trim(), savedAt: stampNow().at }), { kind: "입사", text: `${draft.label} 주간 보고를 저장함` }); setText(null); }}>확인하고 보고서로 저장</Button>
         {text === null && <Button tone="secondary" icon={Pencil} onClick={() => setText(shown)}>문장 고치기</Button>}
         {text === null && <Button tone="secondary" icon={Copy} onClick={copy}>복사하기</Button>}
         <Button tone="secondary" icon={FileSpreadsheet} onClick={() => downloadSheet(`주간보고-${draft.from}`, ["시간대", "정원", "지금", "시작 예정", "남는 빈자리"], rows.map((r) => [r.name, r.need, r.now, people(r.coming), r.gap]))}>엑셀로 받기</Button>
-        <span role="status" className="px-2 text-label text-sub">{copied}</span>
+        {failed && <span role="alert" className="px-2 text-label text-signal">복사하지 못했습니다. 글을 직접 골라 복사해 주세요.</span>}
       </div>
       <p className="text-note text-sub">모든 수는 이 체험판의 가상 기록에서 셌습니다.</p>
     </>

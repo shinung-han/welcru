@@ -89,6 +89,14 @@
   }
 }
 
+/* 입력칸은 바깥 선을 그리지 않고, 원래 테두리만 조금 진하게 한다. 바깥 선은 스크롤 상자 안에서 잘려 보인다. */
+input:not([type="checkbox"], [type="radio"], [type="file"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  border-color: var(--color-sub);
+}
+
 /* 움직임. 자리를 밀지 않도록 위치(transform)와 투명도만 바꾼다. */
 @utility press {
   transition: background-color 0.18s, color 0.18s, transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
