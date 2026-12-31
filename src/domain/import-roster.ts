@@ -6,7 +6,8 @@ export type ReadRoster = {
   staff: Staff[];
   cells: Record<string, RosterCell[]>;
   added: string[];
-  missing: string[];
+  /** 재직 중인데 파일에 없는 사람. 퇴사인지는 사람이 정한다. */
+  missing: Staff[];
 };
 
 const OFF = /^(|-|\/|x|off|o|쉼|휴|휴무|휴가|연차|반차|비번|주휴|대휴)$/i;
@@ -72,7 +73,7 @@ export function parseRosterRows(rows: unknown[][], w: Workplace): ReadRoster | {
     return { error: `근무 시간대(${w.shifts.map((s) => s.name).join(", ")})를 찾지 못했습니다.` };
   }
   const kept = new Set(staff.map((p) => p.id));
-  return { staff, cells, added, missing: working.filter((p) => !p.lastDay && !kept.has(p.id)).map((p) => p.name) };
+  return { staff, cells, added, missing: working.filter((p) => !p.lastDay && !kept.has(p.id)) };
 }
 
 const dateOf = (month: string, i: number) => `${month}-${String(i + 1).padStart(2, "0")}`;

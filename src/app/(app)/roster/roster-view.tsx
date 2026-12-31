@@ -13,6 +13,7 @@ import { inputLook } from "@/components/text-field";
 import { addDays, formatDay, formatDayFull, mondayOf, weekdayOf } from "@/domain/dates";
 import { parseRosterRows, unreadCells, type ReadRoster } from "@/domain/import-roster";
 import { deptName } from "@/domain/department";
+import type { Department } from "@/domain/types";
 import { workingStaff } from "@/domain/staff";
 import { countDay, staffOn } from "@/domain/seats";
 import { applyRoster, setRosterCell } from "@/state/actions";
@@ -87,7 +88,8 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
         {read && (
           <ReadSummary
             read={read}
-            onApply={() => { updateWorkplace(applyRoster(read), { kind: "배치", text: `근무표에서 ${read.staff.length}명의 근무를 반영함` }); setRead(null); }}
+            departments={w.departments}
+            onApply={(leave) => { updateWorkplace(applyRoster(read, leave), { kind: "배치", text: `근무표에서 ${read.staff.length}명의 근무를 반영함${leave.length ? `, ${leave.length}명을 퇴사로 옮김` : ""}` }); setRead(null); }}
             onCancel={() => setRead(null)}
           />
         )}
@@ -170,24 +172,42 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
   );
 }
 
-function ReadSummary({ read, onApply, onCancel }: { read: ReadRoster; onApply: () => void; onCancel: () => void }) {
+function ReadSummary({ read, departments, onApply, onCancel }: { read: ReadRoster; departments: Department[]; onApply: (leave: string[]) => void; onCancel: () => void }) {
+  // 이름 오타나 휴직일 수 있어, 고르지 않으면 재직으로 둔다.
+  const [leave, setLeave] = useState<string[]>([]);
   const unread = Object.values(read.cells).flat().filter((c) => "unread" in c).length;
   const some = (names: string[]) => names.slice(0, 5).join(", ") + (names.length > 5 ? ` 외 ${names.length - 5}명` : "");
   return (
+    <div className="flex flex-col gap-4">
     <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-panel bg-ink p-7 text-white">
       <div className="flex min-w-0 flex-col gap-1">
         <h2 className="text-title font-bold">파일에서 {read.staff.length}명을 읽었습니다</h2>
         <ul className="text-label text-on-ink-sub">
           <li>{read.added.length ? `새로 생긴 이름: ${some(read.added)}. 부서 열이 없으면 첫 부서에 두니 직원 메뉴에서 고쳐 주세요.` : "새로 생긴 이름은 없습니다."}</li>
-          <li>{read.missing.length ? `파일에 없어 퇴사한 직원으로 옮기는 사람: ${some(read.missing)}` : "파일에서 빠진 직원도 없습니다."}</li>
+          <li>{read.missing.length ? `파일에 없는 직원이 ${read.missing.length}명 있습니다. ${leave.length ? `${leave.length}명은 퇴사로 옮기고 나머지는 재직으로 둡니다.` : "아래에서 퇴사로 고르지 않으면 모두 재직으로 둡니다."}` : "파일에서 빠진 직원도 없습니다."}</li>
           <li>{unread ? `읽지 못한 칸 ${unread}개는 반영한 뒤 하나씩 여쭤봅니다.` : "모든 칸을 읽었습니다."}</li>
         </ul>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button tone="inverse" icon={Check} onClick={onApply}>배치판에 반영하기</Button>
+        <Button tone="inverse" icon={Check} onClick={() => onApply(leave)}>배치판에 반영하기</Button>
         <button type="button" onClick={onCancel} className="min-h-12 px-4 font-semibold focus-visible:outline-white">취소</button>
       </div>
     </section>
+    {read.missing.length > 0 && (
+      <section className="rounded-panel border border-line px-7 py-6">
+        <h2 className="text-section font-bold">근무표에 없는 {read.missing.length}명</h2>
+        <p className="text-label text-sub">이름이 잘못 적혔다면 취소하고 파일을 고쳐 다시 올려 주세요. 퇴사로 고르면 마지막 근무일을 어제로 적으며, 직원 메뉴에서 고칠 수 있습니다.</p>
+        <ul className="mt-3 max-h-[360px] overflow-y-auto overscroll-y-contain">
+          {read.missing.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-2.5">
+              <span><strong className="mr-2.5 font-semibold">{p.name}</strong><span className="text-label text-sub">{deptName(departments, p.dept)}</span></span>
+              <ChoiceGroup label={`${p.name} 님`} options={["재직 유지", "퇴사"]} value={[leave.includes(p.id) ? "퇴사" : "재직 유지"]} onPick={(x) => setLeave([...leave.filter((id) => id !== p.id), ...(x === "퇴사" ? [p.id] : [])])} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+    </div>
   );
 }
 

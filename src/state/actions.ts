@@ -101,18 +101,19 @@ export const setPostingClosed = (id: string, closed: boolean): Change => (w) => 
 });
 
 /** 올린 근무표로 직원과 시간대를 바꾼다. 근무표에 없는 사람은 지우지 않고 퇴사한 직원으로 옮긴다. */
-export const applyRoster = (read: Pick<ReadRoster, "staff" | "cells">): Change => (w) => {
+/** 파일에 없는 사람은 근무까지 그대로 두고, 사용자가 퇴사로 고른 사람(leave)만 퇴사로 옮긴다. */
+export const applyRoster = (read: Pick<ReadRoster, "staff" | "cells">, leave: string[] = []): Change => (w) => {
   const kept = new Set(read.staff.map((p) => p.id));
   const others = w.staff.filter((p) => !kept.has(p.id));
-  const gone = others.filter((p) => !p.lastDay);
+  const gone = others.filter((p) => !p.lastDay && leave.includes(p.id));
   const next: Workplace = {
     ...w,
     staff: [...read.staff, ...others],
-    roster: { ...w.roster, cells: read.cells },
+    roster: { ...w.roster, cells: { ...w.roster.cells, ...read.cells } },
     hires: w.hires.map((h) => { const p = read.staff.find((x) => x.id === h.staffId); return p ? { ...h, dept: p.dept, shift: p.shift } : h; }),
-    swaps: w.swaps.filter((c) => c.status === "완료" || read.staff.some((p) => p.id === c.staffId && p.shift === c.from)),
+    swaps: w.swaps.filter((c) => c.status === "완료" || !read.staff.some((p) => p.id === c.staffId && p.shift !== c.from)),
   };
-  return forEach(gone, (p) => setLeaving(p.id, addDays(w.today, -1), "올린 근무표에 이름이 없음"))(next);
+  return forEach(gone, (p) => setLeaving(p.id, addDays(w.today, -1), ""))(next);
 };
 
 /** 설정에서 고친 시간대와 정원을 반영한다. */

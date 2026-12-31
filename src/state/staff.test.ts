@@ -80,9 +80,15 @@ describe("직원", () => {
     expect([total(w), w.hires.length - saesol.hires.length]).toEqual([5, 1]);
     expect(addStaff({ ...info, joinedOn: "2026-01-12" })(saesol).hires).toHaveLength(saesol.hires.length);
   });
-  it("근무표에 없는 사람은 지우지 않고 퇴사한 직원으로 옮긴다", () => {
+  it("근무표에 없는 사람은 고르지 않으면 재직으로 두고, 퇴사로 고른 사람만 옮긴다", () => {
     const keep = workingStaff(saesol).filter((p) => p.name !== "도지오");
-    const w = applyRoster({ staff: keep, cells: saesol.roster.cells })(saesol);
+    const cells = Object.fromEntries(keep.map((p) => [p.id, saesol.roster.cells[p.id]]));
+    const id = person(saesol, "도지오").id;
+    const same = applyRoster({ staff: keep, cells })(saesol);
+    expect(staffState(person(same, "도지오"), same.today)).toBe("재직");
+    expect(same.roster.cells[id]).toEqual(saesol.roster.cells[id]);
+    expect(countSeats(same).map((s) => s.gap)).toEqual(countSeats(saesol).map((s) => s.gap));
+    const w = applyRoster({ staff: keep, cells }, [id])(saesol);
     expect(w.staff).toHaveLength(saesol.staff.length);
     expect(staffState(person(w, "도지오"), w.today)).toBe("퇴사");
     expect(person(w, "석다온").leftReason).toBe("이사로 출근이 멀어짐");
