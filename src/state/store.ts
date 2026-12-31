@@ -43,7 +43,9 @@ const listeners = new Set<() => void>();
 function read(): Demo {
   try {
     const saved = localStorage.getItem(KEY);
-    if (saved) return JSON.parse(saved) as Demo;
+    const demo = saved ? (JSON.parse(saved) as Partial<Demo> | null) : null;
+    // 빠진 부분이 있는 저장은 쓰지 않는다. 화면이 멈추는 것보다 처음부터 보이는 편이 낫다.
+    if (demo?.accounts && demo.role && demo.workplace && Object.keys(saesol).every((k) => k in demo.workplace!)) return demo as Demo;
   } catch {
     // 저장소를 쓸 수 없는 브라우저에서는 새로고침 전까지만 유지된다.
   }

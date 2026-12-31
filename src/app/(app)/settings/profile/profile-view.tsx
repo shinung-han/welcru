@@ -83,7 +83,7 @@ function NameForm() {
   return (
     <Block title="이름과 연락처">
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="이름" value={name} maxLength={10} required onChange={(e) => { setName(e.target.value); setSaved(false); }} />
           <TextField label="연락처" value={phone} inputMode="tel" maxLength={13} onChange={(e) => { setPhone(e.target.value); setSaved(false); }} />
         </div>
@@ -119,7 +119,7 @@ function PasswordForm() {
     <Block title="비밀번호 변경">
       <form onSubmit={submit} className="flex flex-col gap-4">
         <TextField label="지금 비밀번호" type="password" autoComplete="current-password" value={v.now} onChange={edit("now")} className="sm:max-w-[calc(50%-8px)]" />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label={`새 비밀번호 (${MIN_PASSWORD}자 이상)`} type="password" autoComplete="new-password" value={v.next} onChange={edit("next")} />
           <TextField label="새 비밀번호 한 번 더" type="password" autoComplete="new-password" value={v.again} onChange={edit("again")} />
         </div>

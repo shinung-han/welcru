@@ -32,7 +32,7 @@ export function InterviewReply({ id }: { id: string }) {
     done: cancelled ? "알려 주셔서 감사합니다. 마음이 바뀌면 다시 답해 주세요." : `${formatSlot(i)}, ${PLACE}로 오시면 됩니다.`,
   }[view];
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <div className="flex flex-1 flex-col"><AnimatePresence mode="wait" initial={false}>
       <motion.div key={view} initial={{ opacity: 0, x: 28 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -28 }} transition={{ duration: 0.2 }} className="flex flex-1 flex-col gap-6">
         <span className="flex min-h-11 items-center text-label text-sub">
           {view === "change" || view === "sure" ? <button type="button" className="min-h-11 pr-3 font-medium text-ink" onClick={() => setStep("ask")}>이전</button> : w.name}
@@ -58,6 +58,6 @@ export function InterviewReply({ id }: { id: string }) {
         )}
         {view === "done" && <div className="mt-auto"><PhoneButton kind="light" onClick={() => { if (cancelled) answer("참석"); setStep("ask"); }}>{cancelled ? "다시 지원할게요" : "답 바꾸기"}</PhoneButton></div>}
       </motion.div>
-    </AnimatePresence>
+    </AnimatePresence></div>
   );
 }

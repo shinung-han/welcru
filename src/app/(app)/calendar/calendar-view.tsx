@@ -63,7 +63,7 @@ export function CalendarView() {
                   return (
                     <button
                       key={d} type="button" aria-pressed={on} aria-label={`${formatDay(d)}${list.length ? `, ${list.map((e) => `${e.name} ${e.text}`).join(", ")}` : ""}`} onClick={() => setDay(d)}
-                      className={`flex h-[74px] min-w-0 flex-col items-center gap-0.5 rounded-item px-0.5 py-1.5 transition-colors sm:h-[96px] sm:items-start sm:px-2 ${on ? "bg-fill" : "hover:bg-hover"} ${d.startsWith(month) ? "" : "text-control"}`}
+                      className={`flex h-[74px] min-w-0 flex-col items-center gap-0.5 rounded-item px-0.5 py-1.5 transition-colors sm:h-[96px] sm:items-start sm:px-2 ${on ? "bg-fill" : "hover:bg-hover"} ${d.startsWith(month) ? "" : "text-sub"}`}
                     >
                       <span className={`flex size-7 items-center justify-center rounded-pill text-label ${today ? "bg-ink font-semibold text-white" : ""}`}>{Number(d.slice(8))}</span>
                       <span className="hidden w-full flex-col text-left text-[12.5px] leading-[1.45] sm:flex">

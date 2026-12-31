@@ -53,7 +53,7 @@ export function ReportView() {
       </section>
       <section>
         <h2 className="pb-3 text-section font-bold">시간대별 인원</h2>
-        <div className="relative overflow-x-auto overscroll-x-contain">
+        <div role="region" aria-label="시간대별 인원 표" tabIndex={0} className="relative overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[560px]">
             <thead><tr className="border-b border-line text-left text-note text-sub">{["시간대", "정원", "지금", "시작 예정", "남는 빈자리"].map((h) => <th key={h} scope="col" className="pb-2.5 font-normal">{h}</th>)}</tr></thead>
             <tbody>

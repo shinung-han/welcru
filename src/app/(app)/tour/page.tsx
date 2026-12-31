@@ -43,7 +43,7 @@ export default function TourPage() {
         </div>
         <SceneButtons />
       </section>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <section className="flex flex-col items-start gap-3.5 rounded-panel bg-fill p-7">
           <div>
             <h2 className="text-section font-bold">예시 자료</h2>
