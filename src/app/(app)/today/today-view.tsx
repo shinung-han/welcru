@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, ArrowRight, Check, ClipboardCheck, Clock, MessageSquare, Phone, RotateCcw, Send, Sprout, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, Check, ClipboardCheck, Clock, MessageSquare, Phone, RotateCcw, Send, Sprout, Table2, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button";
@@ -10,7 +10,7 @@ import { useDemo } from "@/state/store";
 
 const ICONS: Record<string, LucideIcon> = {
   "소장이 다시 확인해 달라고 한 일": RotateCcw, "자리 조정": ArrowLeftRight, "보내기 전 확인할 문자": MessageSquare, "전화할 사람": Phone,
-  "결정이 늦어진 지원자": Clock, "결과 안내": Send, "입사와 30일": Sprout, "확인할 합격 의견": ClipboardCheck,
+  "결정이 늦어진 지원자": Clock, "결과 안내": Send, "입사와 30일": Sprout, "확인할 합격 의견": ClipboardCheck, "근무표에서 읽지 못한 칸": Table2,
 };
 
 export function TodayView() {

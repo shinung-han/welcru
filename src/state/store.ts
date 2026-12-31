@@ -31,7 +31,7 @@ const START: Demo = {
   role: "부소장",
   accounts: {
     부소장: { name: "권이안", phone: "010-0000-0001", home: "/board" },
-    소장: { name: "도하진", phone: "010-0000-0002", home: "/today" },
+    소장: { name: "도하진", phone: "010-0000-0002", home: "/board" },
   },
   calm: false,
   workplace: saesol,

@@ -2,13 +2,14 @@ import { GitCompareArrows, ImageUp, LayoutGrid, ListChecks, MessageSquare, Noteb
 import Link from "next/link";
 import { ButtonLink } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
+import { QuickTour } from "@/components/quick-tour";
 import { ResetButton } from "@/components/reset-button";
 import { SceneButtons } from "@/components/scene-buttons";
 import { Shell } from "@/components/shell";
 
 const STEPS: { href: string; icon: LucideIcon; title: string; text: string }[] = [
   { href: "/board", icon: LayoutGrid, title: "빈자리 확인하기", text: "어느 시간대에 몇 명이 부족한지 봅니다" },
-  { href: "/people/add?example=capture", icon: ImageUp, title: "캡처로 지원자 추가하기", text: "명단을 만들고 잘린 연락처를 알려 줍니다" },
+  { href: "/people/add", icon: ImageUp, title: "캡처로 지원자 추가하기", text: "명단을 만들고 잘린 연락처를 알려 줍니다" },
   { href: "/today", icon: ListChecks, title: "오늘 할 일 처리하기", text: "근무자를 옮겨 자리를 맞추고, 필요한 사람에게만 전화합니다" },
   { href: "/messages", icon: MessageSquare, title: "문자 승인하고 도착한 모습 보기", text: "지원자의 휴대폰에서 직접 답해 봅니다" },
   { href: "/calendar", icon: NotebookPen, title: "면접 메모를 항목별로 나누기", text: "내일 만날 하늘찬 님을 눌러 메모와 점수를 적습니다" },
@@ -20,8 +21,10 @@ export default function TourPage() {
   return (
     <Shell width="list">
       <PageTitle title="빈자리부터 새 동료가 자리 잡을 때까지">
-        순서대로 눌러 보세요. 이름과 숫자는 모두 가상이고 실제 문자는 나가지 않습니다.
+        이름과 숫자는 모두 가상이고 실제 문자는 나가지 않습니다.
       </PageTitle>
+      <QuickTour />
+      <h2 className="-mb-6 text-title font-bold">더 자세히 보기</h2>
       <ol className="rise">
         {STEPS.map((s, i) => (
           <li key={s.href}>
@@ -36,10 +39,10 @@ export default function TourPage() {
           </li>
         ))}
       </ol>
-      <section className="flex flex-col gap-5 rounded-panel bg-ink p-7 text-white">
+      <section className="flex flex-col gap-5 rounded-panel bg-fill p-7">
         <div>
           <h2 className="text-title font-bold">날짜 넘기기</h2>
-          <p className="text-on-ink-sub">가상 인물들이 그동안의 일을 대신 채웁니다. 직접 정한 것은 바꾸지 않습니다.</p>
+          <p className="text-sub">가상 인물들이 그동안의 일을 대신 채웁니다. 직접 정한 것은 바꾸지 않습니다.</p>
         </div>
         <SceneButtons />
       </section>
@@ -50,7 +53,7 @@ export default function TourPage() {
             <p className="text-sub">준비된 파일로 바로 넣어 볼 수 있습니다.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <ButtonLink tone="inverse" href="/people/add?example=capture">예시 캡처 넣기</ButtonLink>
+            <ButtonLink tone="inverse" href="/people/add">예시 캡처 보기</ButtonLink>
             <ButtonLink tone="inverse" href="/roster?example=1">예시 근무표 넣기</ButtonLink>
           </div>
         </section>

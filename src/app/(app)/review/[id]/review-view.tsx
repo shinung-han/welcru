@@ -13,7 +13,7 @@ import { formatDay, formatStamp } from "@/domain/dates";
 import { missingItems } from "@/domain/interview";
 import { activeSwapOf } from "@/domain/matching";
 import { findUnfair } from "@/domain/memo";
-import { shiftName, shiftNames } from "@/domain/shift-name";
+import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import type { Applicant } from "@/domain/types";
 import { accept, askDirector, askRecheck, cancelRequest, decline, hasSeat } from "@/state/actions";
 import { signIn, stampNow, updateWorkplace, useDemo } from "@/state/store";
@@ -53,7 +53,7 @@ export function ReviewView({ id }: { id: string }) {
             <h2 className="pb-1 text-section font-bold">정리한 내용</h2>
             <Facts items={[
               ...(r ? [{ label: "의견", value: `합격, ${shiftName(w.shifts, r.shift)} 근무${r.startsOn ? `, ${formatDay(r.startsOn)} 시작` : ", 시작일은 상의"}` }, { label: "이유", value: r.reason }] : []),
-              { label: "근무 조건", value: a.answers ? `${shiftNames(w.shifts, a.answers.shifts)} 가능, 주말 ${a.answers.weekend ?? "확인 필요"}` : "확인 필요" },
+              { label: "근무 조건", value: a.answers ? `${shiftsWithHours(w.shifts, a.answers.shifts)} 가능, 주말 ${a.answers.weekend ?? "확인 필요"}` : "확인 필요" },
               { label: "지난 지원", value: (() => { const p = w.pastRecords.find((x) => x.id === a.pastId); return p ? `${formatDay(p.appliedOn)}, ${p.result}. ${p.reason}` : "없음"; })() },
               { label: "모르는 것", value: missing.length ? <span className="text-signal">{missing.join(", ")}은 묻지 못했습니다</span> : "없습니다" },
             ]} />
@@ -121,7 +121,7 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
         <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-4">
             <label className="flex flex-col gap-1.5 text-label text-sub">시간대
-              <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}>{options.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+              <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}>{options.map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}</select>
             </label>
             <label className="flex flex-col gap-1.5 text-label text-sub">시작일 (비워 두면 나중에 정합니다)
               <input type="date" min={w.today} value={startsOn} onChange={(e) => setStartsOn(e.target.value)} className={inputLook} />

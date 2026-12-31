@@ -1,4 +1,5 @@
 import { formatDay } from "./dates";
+import { unreadCells } from "./import-roster";
 import { LATE_DAYS, daysSinceInterview, undecided } from "./interview";
 import { activeSwapOf, matchApplicant, unclearItems } from "./matching";
 import { toNotify, waitingMessages } from "./messages";
@@ -65,5 +66,9 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
     text: step.step === "서류" ? `${missingPapers(h).join(", ")}이 필요합니다` : step.step.endsWith("째") ? `${step.step} 이야기를 나눌 때입니다` : `${step.step}이 남았습니다`,
     href: `/joining?who=${h.id}`, action: "열기",
   }));
-  return [...rechecks, ...swaps, ...messages, ...calls, ...late, ...notify, ...hires];
+  const unread = unreadCells(w).map(({ staff, day, raw }): Task => ({
+    id: `roster-${staff.id}-${day}`, group: "근무표에서 읽지 못한 칸", name: staff.name, tag: raw, href: "/roster", action: "칸 채우기",
+    text: `${formatDay(`${w.roster.month}-${String(day + 1).padStart(2, "0")}`)} 근무가 무엇인지 정합니다`,
+  }));
+  return [...rechecks, ...swaps, ...messages, ...calls, ...late, ...notify, ...hires, ...unread];
 }

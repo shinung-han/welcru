@@ -13,7 +13,6 @@ import { countSeats, planOf, totalGap } from "@/domain/seats";
 import { shiftName } from "@/domain/shift-name";
 import { buildTimeline } from "@/domain/timeline";
 import type { SwapCase, Workplace } from "@/domain/types";
-import { unreadCells } from "@/domain/import-roster";
 import { tasksOf } from "@/domain/today";
 import { Roll } from "@/components/roll";
 import { useDemo } from "@/state/store";
@@ -51,7 +50,6 @@ export function BoardView() {
   const leaving = w.staff.filter((p) => p.lastDay).length;
   const nameOf = (id: string) => shiftName(w.shifts, id);
   const matches = w.applicants.map((a) => matchApplicant(a, w).status);
-  const unread = unreadCells(w).length;
   const coming = w.hires.filter((h) => !h.staffId).length;
   const tasks = Map.groupBy(tasksOf(w, role), (t) => t.group);
 
@@ -174,8 +172,7 @@ export function BoardView() {
         <section>
           <h2 className="pb-2 text-section font-bold">오늘 할 일</h2>
           {[...tasks].map(([group, list]) => <CountRow key={group} href={list.length === 1 ? list[0].href : "/today"} label={group} count={list.length} signal />)}
-          {unread > 0 && <CountRow href="/roster" label="근무표에서 읽지 못한 칸" count={unread} signal />}
-          {!tasks.size && !unread && <p className="text-sub">지금 챙길 일이 없습니다.</p>}
+          {!tasks.size && <p className="text-sub">지금 챙길 일이 없습니다.</p>}
         </section>
       </div>
     </>

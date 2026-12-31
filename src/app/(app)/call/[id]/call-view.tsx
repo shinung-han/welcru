@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/button";
 import { CallForm } from "@/components/call-form";
 import { PageTitle } from "@/components/page-title";
 import { unclearItems } from "@/domain/matching";
-import { shiftNames } from "@/domain/shift-name";
+import { shiftsWithHours } from "@/domain/shift-name";
 import { useWorkplace } from "@/state/store";
 
 export function CallView({ id }: { id: string }) {
@@ -27,7 +27,7 @@ export function CallView({ id }: { id: string }) {
   return (
     <>
       <PageTitle back={back} title={`${a.name} 님에게 ${n === 1 ? "한" : "두"} 가지만 물어보면 됩니다`}>
-        {a.answers && `${shiftNames(w.shifts, a.answers.shifts)} 근무가 가능한 지원자입니다. `}답이 없거나 서로 다른 사람에게만 통화를 권합니다.
+        {a.answers && `${shiftsWithHours(w.shifts, a.answers.shifts)} 근무가 가능한 지원자입니다. `}답이 없거나 서로 다른 사람에게만 통화를 권합니다.
       </PageTitle>
       <a href={`tel:${a.phone}`} className="press flex min-h-14 items-center gap-3 self-start rounded-pill bg-fill py-2 pr-6 pl-2.5 font-semibold hover:bg-line">
         <span className="flex size-10 items-center justify-center rounded-pill bg-ink text-white"><Phone aria-hidden className="size-[18px]" /></span>{a.phone}

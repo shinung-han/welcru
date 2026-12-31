@@ -10,7 +10,7 @@ import { inputLook } from "@/components/text-field";
 import { formatDay } from "@/domain/dates";
 import { matchApplicant, unclearItems, type Match } from "@/domain/matching";
 import { nextStep } from "@/domain/next-step";
-import { shiftNames } from "@/domain/shift-name";
+import { shiftNames, shiftsWithHours } from "@/domain/shift-name";
 import type { Applicant } from "@/domain/types";
 import { isConfirmed } from "@/domain/report";
 import { downloadSheet } from "@/state/download";
@@ -59,7 +59,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
           <input type="search" aria-label="지원자 이름으로 찾기" placeholder="이름으로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} className={`${inputLook} flex-[1_1_240px]`} />
           <select aria-label="가능한 시간대" value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}>
             <option value="">모든 시간대</option>
-            {w.shifts.map((s) => <option key={s.id} value={s.id}>{s.name} 가능</option>)}
+            {w.shifts.map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}
           </select>
           {askable.length > 1 && (
             <select aria-label="공고" value={posting} onChange={(e) => setPosting(e.target.value)} className={inputLook}>

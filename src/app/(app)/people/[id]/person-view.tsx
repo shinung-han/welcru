@@ -11,7 +11,7 @@ import { formatDay, formatStamp } from "@/domain/dates";
 import { daysSinceInterview, formatSlot } from "@/domain/interview";
 import { activeSwapOf, matchApplicant, unclearItems, type Match } from "@/domain/matching";
 import { explainNoSeat } from "@/domain/next-step";
-import { shiftNames } from "@/domain/shift-name";
+import { shiftsWithHours } from "@/domain/shift-name";
 import { REVIEW_ITEMS, type Applicant, type Workplace } from "@/domain/types";
 import { proposeInterview, setWaiting } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
@@ -22,7 +22,7 @@ function titleOf(a: Applicant, m: Match, w: Workplace): string {
   if (a.interview?.attended) return `${a.name} 님은 결정을 기다리고 있습니다`;
   if (a.interview) return `${a.name} 님은 ${formatDay(a.interview.on)}에 면접을 봅니다`;
   switch (m.status) {
-    case "바로 배치 가능": return `${a.name} 님은 ${shiftNames(w.shifts, m.shifts)}에 바로 배치할 수 있습니다`;
+    case "바로 배치 가능": return `${a.name} 님은 ${shiftsWithHours(w.shifts, m.shifts)}에 바로 배치할 수 있습니다`;
     case "자리 조정 필요": return `${a.name} 님은 근무자가 옮기면 배치할 수 있습니다`;
     case "답을 기다리는 중": return `${a.name} 님의 답을 기다리고 있습니다`;
     default: return `${a.name} 님에게 지금 맞는 자리가 없습니다`;

@@ -14,7 +14,7 @@ import { inputLook } from "@/components/text-field";
 import { formatClock, formatDay, formatDayFull } from "@/domain/dates";
 import { emptyReview, questionsToAsk } from "@/domain/interview";
 import { findUnfair, removeSentence, type Sentence } from "@/domain/memo";
-import { shiftNames } from "@/domain/shift-name";
+import { shiftsWithHours } from "@/domain/shift-name";
 import { REVIEW_ITEMS, type Applicant, type ReviewItem, type Workplace } from "@/domain/types";
 import { saveReview, setAttended } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
@@ -22,7 +22,7 @@ import { sortWithAi } from "./sort-with-ai";
 
 const SAMPLE = "비슷한 시설 일을 1년 했고 손님 안내도 해 봤다고 함. 길을 헷갈려 하는 손님을 직접 데려다줬다고 함. D 근무는 계속 가능. 젊어서 빨리 배울 것 같음.";
 
-export function InterviewView({ id }: { id: string }) {
+export function InterviewView({ id, sample }: { id: string; sample?: boolean }) {
   const w = useWorkplace();
   const a = w.applicants.find((x) => x.id === id);
   if (!a?.interview || a.erased) {
@@ -33,14 +33,14 @@ export function InterviewView({ id }: { id: string }) {
       </>
     );
   }
-  return <Form key={a.id} a={a} w={w} />;
+  return <Form key={a.id} a={a} w={w} sample={sample} />;
 }
 
-function Form({ a, w }: { a: Applicant; w: Workplace }) {
+function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }) {
   const router = useRouter();
   const i = a.interview!;
   const first = a.review ?? emptyReview("", w.today);
-  const [memo, setMemo] = useState(first.memo);
+  const [memo, setMemo] = useState(first.memo || (sample ? SAMPLE : ""));
   const [scores, setScores] = useState(first.scores);
   const [sorted, setSorted] = useState<Sentence[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,7 +61,7 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
     setBusy(true);
     const { list, by } = await sortWithAi(memo);
     apply(list);
-    setNote(by === "AI" ? "AI가 메모의 문장을 항목별로 나눴습니다." : "정해 둔 낱말로 문장을 나눴습니다. AI가 연결되면 더 잘 나눕니다.");
+    setNote(by === "AI" ? "AI가 메모의 문장을 항목별로 나눴습니다." : "정해 둔 낱말로 문장을 나눴습니다. 항목이 맞지 않으면 아래에서 직접 고쳐 주세요.");
     setBusy(false);
   }
   const changeMemo = (v: string) => { setMemo(v); setSorted(null); };
@@ -81,7 +81,7 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
           <Button tone="secondary" icon={UserX} onClick={() => { updateWorkplace(setAttended(a.id, false, stampNow()), { kind: "결정", text: `${a.name} 님이 면접에 오지 않음` }); router.push("/calendar"); }}>오지 않았습니다</Button>
         )}
       >
-        {a.answers && `${shiftNames(w.shifts, a.answers.shifts)} 근무 지원. `}{!i.attended && `${formatDayFull(i.on)} 면접입니다. `}{early && "체험에서는 면접 날 전에도 미리 적어 볼 수 있습니다."}
+        {a.answers && `${shiftsWithHours(w.shifts, a.answers.shifts)} 근무 지원. `}{!i.attended && `${formatDayFull(i.on)} 면접입니다. `}{early && "체험에서는 면접 날 전에도 미리 적어 볼 수 있습니다."}
       </PageTitle>
       <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <div className="flex flex-col gap-9">

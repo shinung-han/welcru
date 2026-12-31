@@ -5,7 +5,7 @@ import { Button, ButtonLink } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
 import { daysBetween, formatDay } from "@/domain/dates";
-import { shiftName, shiftNames } from "@/domain/shift-name";
+import { shiftName, shiftNames, shiftsWithHours } from "@/domain/shift-name";
 import { askAgain } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
 
@@ -23,7 +23,7 @@ export function RefillView({ id }: { id: string }) {
   const asked = (pastId: string) => w.applicants.some((a) => a.pastId === pastId && !a.outcome);
   return (
     <>
-      <PageTitle back={back} title={`${h.name} 님이 그만두어 ${name}에 빈자리가 1명 생겼습니다`}>
+      <PageTitle back={back} title={`${h.name} 님이 그만두어 ${shiftsWithHours(w.shifts, [h.shift])}에 빈자리가 1명 생겼습니다`}>
         일을 시작한 지 {h.startsOn && daysBetween(h.startsOn, h.left.lastDay) + 1}일째였습니다. 공고를 새로 올리기 전에 지난 지원자부터 확인합니다.
       </PageTitle>
       <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">

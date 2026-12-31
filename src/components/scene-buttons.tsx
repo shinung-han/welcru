@@ -23,16 +23,16 @@ export function SceneButtons() {
           const passed = s.to < w.today;
           return (
             <li key={s.to} aria-current={now ? "date" : undefined} className="relative grid grid-cols-[20px_92px_minmax(0,1fr)] gap-x-3 pb-4 last:pb-0 before:absolute before:top-3 before:bottom-[-12px] before:left-[6.5px] before:w-px before:bg-control last:before:hidden">
-              <span aria-hidden className={`relative mt-1.5 size-3.5 rounded-pill border-2 transition-colors ${now ? "border-white bg-signal-dot" : passed ? "border-white bg-white" : "border-control bg-ink"}`} />
-              <span className={now ? "font-semibold" : "text-on-ink-sub"}>{formatDay(s.to)}</span>
-              <span><span className="font-semibold">{s.title}</span><span className="block text-note text-on-ink-sub">{s.text}</span></span>
+              <span aria-hidden className={`relative mt-1.5 size-3.5 rounded-pill border-2 transition-colors ${now ? "border-ink bg-signal-dot" : passed ? "border-ink bg-ink" : "border-control bg-fill"}`} />
+              <span className={now ? "font-semibold" : "text-sub"}>{formatDay(s.to)}</span>
+              <span><span className="font-semibold">{s.title}</span><span className="block text-note text-sub">{s.text}</span></span>
             </li>
           );
         })}
       </ol>
       {next
         ? <Button tone="inverse" icon={FastForward} onClick={() => { updateWorkplace(advanceTo(next.to)); router.push(GO[next.to]); }}>{formatDayFull(next.to)}로 넘기기</Button>
-        : <p className="text-on-ink-sub">마지막 장면입니다. 처음 상태로 되돌리면 1월 14일부터 다시 볼 수 있습니다.</p>}
+        : <p className="text-sub">마지막 장면입니다. 처음 상태로 되돌리면 1월 14일부터 다시 볼 수 있습니다.</p>}
     </div>
   );
 }

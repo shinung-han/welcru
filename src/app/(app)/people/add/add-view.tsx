@@ -30,12 +30,12 @@ function inspect(item: Item, i: number, items: Item[], w: Workplace) {
   return { item, issue, settled, adds: settled && !item.skip && issue?.kind !== "이미 있음" };
 }
 
-export function AddView({ startWithExample }: { startWithExample: boolean }) {
+export function AddView() {
   const w = useWorkplace();
   const open = w.postings.filter((p) => !p.closedOn && !p.result);
   const [way, setWay] = useState<(typeof WAYS)[number]>("캡처 올리기");
-  const [items, setItems] = useState<Item[]>(() => (startWithExample ? withKeys(EXAMPLE_CAPTURE) : []));
-  const [source, setSource] = useState(startWithExample ? "예시" : "");
+  const [items, setItems] = useState<Item[]>([]);
+  const [source, setSource] = useState("");
   const [paste, setPaste] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -108,13 +108,15 @@ export function AddView({ startWithExample }: { startWithExample: boolean }) {
           <ChoiceGroup label="넣는 방법" options={WAYS} value={[way]} onPick={(v) => { setWay(v); setError(""); }} />
           {way === "캡처 올리기" && (
             <>
-              <Image src="/samples/applicants.png" alt="가상 지원자 여섯 명이 보이는 예시 캡처. 소이든 님의 연락처가 잘려 있습니다." width={760} height={780} className="h-auto w-full rounded-panel bg-fill" />
+              <div className={`relative overflow-hidden rounded-panel ${busy ? "scan" : ""}`}>
+                <Image src="/samples/applicants.png" alt="가상 지원자 여섯 명이 보이는 예시 캡처. 소이든 님의 연락처가 잘려 있습니다." width={760} height={780} className="h-auto w-full bg-fill" />
+              </div>
               <div className="flex flex-wrap gap-2">
-                <Button icon={ImageUp} onClick={() => show(EXAMPLE_CAPTURE, "예시")} disabled={busy}>이 예시 넣기</Button>
+                <Button icon={ImageUp} onClick={() => run(readExample, "예시")} disabled={busy}>{busy ? "나누는 중입니다" : "이 캡처로 명단 만들기"}</Button>
                 <FileButton tone="secondary" label="내 캡처 고르기" accept="image/png,image/jpeg,image/webp" disabled={busy} onFile={(f) => run(() => readWithAi(f), "AI")} />
               </div>
               <p className="text-note text-sub">
-                예시는 미리 준비한 결과를 보여 줍니다. 직접 고른 캡처는 AI가 읽도록 외부(Anthropic)로 전송되니, 실제 지원자의 정보는 넣지 마세요.
+                AI는 사진 속 글자를 이름, 연락처, 경력으로 나눠 적습니다. 잘린 번호는 지어내지 않고 사람에게 묻습니다. 이 예시는 미리 준비한 결과이고, 직접 고른 캡처는 AI가 읽도록 외부(Anthropic)로 전송되니, 실제 지원자의 정보는 넣지 마세요.
               </p>
             </>
           )}
@@ -145,7 +147,7 @@ export function AddView({ startWithExample }: { startWithExample: boolean }) {
             </div>
           )}
           <p role="status" className="text-label">
-            {busy && "읽고 있습니다. 캡처는 10초쯤 걸릴 수 있습니다."}
+            {busy && "명단으로 나누고 있습니다."}
             {error && <span className="text-signal">{error}</span>}
           </p>
         </section>
@@ -154,7 +156,7 @@ export function AddView({ startWithExample }: { startWithExample: boolean }) {
           <h2 className="text-section font-bold">정리한 명단</h2>
           {items.length === 0 ? <p className="text-sub">왼쪽에서 자료를 넣으면 여기에 나옵니다.</p> : (
             <>
-              <ul className="flex flex-col gap-3">
+              <ul className="rise flex flex-col gap-3">
                 {rows.map((r) => <PersonRow key={r.item.key} {...r} onEdit={(p) => edit(r.item.key, p)} />)}
               </ul>
               {open.length > 1 && (
@@ -179,6 +181,8 @@ export function AddView({ startWithExample }: { startWithExample: boolean }) {
   );
 }
 
+/** 예시는 AI를 부르지 않는다. 사진이 명단으로 바뀌는 순서가 보이도록 잠깐 기다렸다가 준비된 결과를 보여 준다. */
+const readExample = () => new Promise<ReadApplicant[]>((done) => setTimeout(() => done(EXAMPLE_CAPTURE), 1300));
 const withKeys = (people: ReadApplicant[]): Item[] => people.map((p, key) => ({ ...p, key }));
 
 function PersonRow({ item, issue, settled, onEdit }: ReturnType<typeof inspect> & { onEdit: (patch: Partial<Item>) => void }) {

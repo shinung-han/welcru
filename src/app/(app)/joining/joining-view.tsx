@@ -8,7 +8,7 @@ import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
 import { daysBetween, formatDay } from "@/domain/dates";
 import { dueHires, missingPapers, PAPERS, stepsOf, TALK_STEPS } from "@/domain/onboarding";
-import { shiftName } from "@/domain/shift-name";
+import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import { ONBOARDING_STEPS, type Hire, type OnboardingStep, type Workplace } from "@/domain/types";
 import { giveUpJoining, leaveJob, saveTalk, setPapers, setStartDate, setStep } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
@@ -111,7 +111,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
       {!h.left && h.staffId && steps.some((s) => TALK_STEPS.includes(s.step) && !s.done) && <Talk key={h.talks.length} h={h} w={w} step={TALK_STEPS.find((s) => !h.done[s])!} />}
       {h.left ? (
         <section className="flex flex-col items-start gap-4 rounded-panel bg-ink p-7 text-white">
-          <div><h2 className="text-title font-bold">{shiftName(w.shifts, h.shift)}에 빈자리가 생겼습니다</h2><p className="text-on-ink-sub">본인이 말한 이유: {h.left.reason}</p></div>
+          <div><h2 className="text-title font-bold">{shiftsWithHours(w.shifts, [h.shift])}에 빈자리가 생겼습니다</h2><p className="text-on-ink-sub">본인이 말한 이유: {h.left.reason}</p></div>
           <ButtonLink tone="inverse" icon={ArrowRight} href={`/joining/${h.id}/refill`}>그만둔 자리 다시 채우기</ButtonLink>
         </section>
       ) : ending ? <Ending h={h} w={w} onClose={() => setEnding(false)} /> : (
@@ -137,7 +137,7 @@ function Talk({ h, w, step }: { h: Hire; w: Workplace; step: OnboardingStep }) {
       {plan === "옮기고 싶음" && (
         <select aria-label="옮기고 싶은 시간대" value={wish} onChange={(e) => setWish(e.target.value)} className={inputLook}>
           <option value="">어느 시간대인가요?</option>
-          {w.shifts.filter((s) => s.id !== h.shift).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {w.shifts.filter((s) => s.id !== h.shift).map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}
         </select>
       )}
       <input aria-label="들은 말" placeholder="들은 말을 적어 주세요" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} className={inputLook} />

@@ -14,8 +14,8 @@ const feb8 = advanceTo("2027-02-08")(saesol);
 const counts = (w: typeof saesol) => funnelOf(w).map((f) => f.count);
 
 describe("날짜 넘기기", () => {
-  it("1월 14일의 할 일은 8가지다", () => {
-    expect(tasksOf(saesol, "부소장").map((t) => t.name)).toEqual(["윤가온", "문하람", "노다온", "배이솔", "서라온", "차은결", "류새봄", "임도담"]);
+  it("1월 14일의 할 일은 9가지다", () => {
+    expect(tasksOf(saesol, "부소장").map((t) => t.name)).toEqual(["윤가온", "문하람", "노다온", "배이솔", "서라온", "차은결", "류새봄", "임도담", "지안서"]);
   });
   it("1월 22일에는 18명이 면접에 왔고 14명에게 결과를 알려야 한다", () => {
     expect(counts(jan22)).toEqual([50, 38, 24, 18, 6]);

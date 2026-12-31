@@ -9,7 +9,7 @@ import { PageTitle } from "@/components/page-title";
 import { Roll } from "@/components/roll";
 import { missingItems, totalScore } from "@/domain/interview";
 import { countSeats } from "@/domain/seats";
-import { shiftNames } from "@/domain/shift-name";
+import { shiftNames, shiftsWithHours } from "@/domain/shift-name";
 import { REVIEW_ITEMS, type ReviewItem } from "@/domain/types";
 import { useWorkplace } from "@/state/store";
 
@@ -36,7 +36,7 @@ export function CompareView({ start }: { start?: string }) {
   const columns = "grid min-w-[760px] grid-cols-[150px_repeat(5,minmax(84px,1fr))_84px] items-center gap-2";
   return (
     <>
-      <PageTitle back={back} title={`${shift.name}에 지원한 ${list.length}명을 나란히 봅니다`}
+      <PageTitle back={back} title={`${shiftsWithHours(w.shifts, [shift.id])}에 지원한 ${list.length}명을 나란히 봅니다`}
         actions={shifts.length > 1 && <ChoiceGroup label="시간대" options={shifts.map((s) => s.name)} value={[shift.name]} onPick={(n) => { setShift(shifts.find((s) => s.name === n)!.id); setCell(null); }} />}>
         {gap ? `빈자리는 ${gap}명입니다.` : "지금은 빈자리가 없습니다."} 점수를 누르면 그렇게 준 이유가 나옵니다.
       </PageTitle>

@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
+import { RollText } from "@/components/roll";
 import { formatHours } from "@/domain/dates";
 import { activeSwapOf, matchApplicant, pendingSwaps, type Swap } from "@/domain/matching";
 import { explainNoSeat } from "@/domain/next-step";
-import { countSeats, planOf } from "@/domain/seats";
-import { shiftName, shiftNames } from "@/domain/shift-name";
+import { countSeats, planOf, totalGap } from "@/domain/seats";
+import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import type { Applicant, SwapCase, Workplace } from "@/domain/types";
 import { approveSwap, askToMove, cancelSwap, draftMessage, sendMessages, setWaiting } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
@@ -36,7 +37,7 @@ export function MatchView({ id }: { id: string }) {
     return (
       <>
         <PageTitle back={back} title={m.status === "바로 배치 가능" ? `${a.name} 님은 자리를 조정하지 않아도 됩니다` : `${a.name} 님과 맞출 자리가 지금은 없습니다`}>
-          {m.status === "바로 배치 가능" && `${shiftNames(w.shifts, m.shifts)}에 빈자리가 있습니다.`}
+          {m.status === "바로 배치 가능" && `${shiftsWithHours(w.shifts, m.shifts)}에 빈자리가 있습니다.`}
           {m.status === "맞는 자리 없음" && explainNoSeat(m, w)}
           {m.status === "답을 기다리는 중" && "먼저 근무 조건을 확인해야 합니다."}
         </PageTitle>
@@ -100,9 +101,9 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
 
   return (
     <>
-      <PageTitle back={back} title={`${a.name} 님은 ${shiftNames(w.shifts, a.answers!.shifts)} 시간대만 가능한데, 지금 ${from}에는 빈자리가 없습니다`}>
+      <PageTitle back={back} title={`${a.name} 님은 ${shiftsWithHours(w.shifts, a.answers!.shifts)} 근무만 가능한데, 지금 ${from}에는 빈자리가 없습니다`}>
         <p className="pt-2">
-          {from}에서 일하는 {first.staff.name} 님이 {name(first.to)}로 옮기고 싶다고 했습니다. {name(first.to)}는 {target.gap}명이 부족해서,{" "}
+          {from}에서 일하는 {first.staff.name} 님이 {name(first.to)}({hours(first.to)})로 옮기고 싶다고 했습니다. {name(first.to)}는 {target.gap}명이 부족해서,{" "}
           {first.staff.name} 님이 옮기면 {a.name} 님이 {from}에 들어갈 수 있습니다.
         </p>
       </PageTitle>
@@ -147,6 +148,7 @@ function Progress({ a, c, w }: { a: Applicant; c: SwapCase; w: Workplace }) {
     거절: ["", ""],
     완료: ["", ""],
   }[c.status];
+  const [before, after] = [totalGap(countSeats(w)), totalGap(countSeats(w, planOf([c])))];
   const steps = ["의사 묻기", "본인 동의", "관리자 승인"];
   const done = { "묻는 중": 1, "상담 원함": 1, 동의: 2, 승인: 3, 거절: 0, 완료: 3 }[c.status];
   return (
@@ -159,6 +161,12 @@ function Progress({ a, c, w }: { a: Applicant; c: SwapCase; w: Workplace }) {
           </li>
         ))}
       </ol>
+      {!a.outcome && after < before && (c.status === "동의" || c.status === "승인") && (
+        <section className="flex flex-col gap-1 rounded-panel bg-fill px-7 py-6">
+          <h2 className="text-title font-bold"><RollText>{`${a.name} 님이 입사하면 빈자리가 ${before}명에서 ${after}명으로 줄어듭니다`}</RollText></h2>
+          <p className="text-sub">{c.status === "승인" ? `아직 합격 전이라 배치판의 빈자리는 ${before}명 그대로 보입니다.` : "승인만으로는 빈자리 수가 바뀌지 않고, 합격한 뒤에 바뀝니다."}</p>
+        </section>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {c.status === "동의" && <Button icon={Check} onClick={() => updateWorkplace(approveSwap(c.id), { kind: "배치", text: `${staff} 님이 ${to}로 옮기는 것을 승인함` })}>승인하기</Button>}
         {c.status !== "승인" && <ButtonLink tone={c.status === "동의" ? "secondary" : "primary"} icon={Smartphone} href={`/phone/move/${c.id}?from=${a.id}`}>{staff} 님 휴대폰 보기</ButtonLink>}
