@@ -3,8 +3,9 @@ import { deptName } from "@/domain/department";
 import { nextWorkday } from "@/domain/interview";
 import { writeMessage } from "@/domain/messages";
 import { KEEP_MONTHS } from "@/domain/privacy";
+import { draftReport, factsOf } from "@/domain/report";
 import {
-  REVIEW_ITEMS, type Answers, type Applicant, type Department, type DeptId, type Hire, type LogEntry, type Message, type Need, type PastRecord, type Posting, type Place, type Review,
+  REVIEW_ITEMS, type Answers, type Applicant, type Department, type DeptId, type Hire, type LogEntry, type Message, type Need, type PastRecord, type Posting, type Place, type Report, type Review,
   type Roster, type RosterCell, type Shift, type Staff, type Transfer, type Workplace,
 } from "@/domain/types";
 import { makeNames } from "./names";
@@ -380,6 +381,13 @@ const base: Workplace = {
   log,
 };
 
+/** 체험을 시작하기 전 두 주의 보고. 그때의 기록으로 되돌린 자료에서 실제 보고서와 같은 계산으로 만든다. */
+const before: Workplace = { ...base, today: "2027-01-08", applicants: applicants.slice(0, 44).map((a, i) => ({ ...a, answers: i < 27 ? a.answers : null, interview: i < 9 ? a.interview && { on: a.interview.on, at: a.interview.at, reply: a.interview.reply } : undefined, review: undefined, outcome: undefined })) };
+const earlier: Workplace = { ...base, today: "2027-01-01", postings: postings.slice(1), applicants: [], staff: base.staff.map((p) => (p.name === "남도현" ? { ...p, lastDay: undefined } : p)) };
+const reportOf = (w: Workplace, savedAt: string, reports: Report[]): Report => ({ ...draftReport(w), savedAt, facts: factsOf({ ...w, reports }) });
+const firstReport = reportOf(earlier, "2026-12-31 16:30", []);
+export const pastReports: Report[] = [reportOf(before, "2027-01-08 16:40", [firstReport]), firstReport];
+
 const seedMessages = ([["문하람", "면접 시간 제안"], ["노다온", "면접 안내"], ["배이솔", "답 부탁"]] as const).map(([name, kind], i): Message => {
   const a = applicants.find((x) => x.name === name)!;
   return { id: `message-${i + 1}`, kind, applicantId: a.id, name, text: writeMessage(kind, a, base), sentAt: null };
@@ -392,4 +400,4 @@ const askedMessages = applicants.filter((a) => !a.answers && !a.outcome && !NEW_
   id: `message-${i + 4}`, kind: "답 부탁", applicantId: a.id, name: a.name, text: writeMessage("답 부탁", a, base), sentAt: "2027-01-05 10:00",
 }));
 
-export const saesol: Workplace = { ...base, messages: [...seedMessages, ...askedMessages] };
+export const saesol: Workplace = { ...base, reports: pastReports, messages: [...seedMessages, ...askedMessages] };

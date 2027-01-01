@@ -185,7 +185,30 @@ export type Message = {
   sentAt: string | null;
 };
 
-export type Report = { id: string; from: IsoDate; to: IsoDate; text: string; savedAt: string };
+export type ReportRow = { id: string; name: string; need: number; now: number; coming: string[]; gap: number };
+export type DeptRow = { id: string; name: string; need: number; filled: number; gap: number; where: string };
+export type Funnel = { label: string; count: number; from: string }[];
+type Named = { id: string; name: string };
+/** 보고서에 적힌 숫자. 저장할 때 함께 남겨, 나중에 사람이나 정원이 바뀌어도 그때 숫자로 다시 본다. 합격하지 않은 지원자의 이름은 넣지 않는다. */
+export type ReportFacts = {
+  gap: number;
+  need: number;
+  /** 견준 지난 보고. 없으면 null */
+  last: { gap: number; label: string } | null;
+  causes: string[];
+  points: { text: string; href: string }[];
+  /** 소장의 결정을 기다리는 일의 수 */
+  requests: number;
+  funnel: Funnel;
+  rows: ReportRow[];
+  depts: DeptRow[];
+  /** 다음 보고와 견줄 때 쓴다. */
+  leaving: Named[];
+  joining: Named[];
+  moves: Named[];
+};
+/** facts가 없는 것은 글만 저장하던 때의 보고다. */
+export type Report = { id: string; from: IsoDate; to: IsoDate; text: string; savedAt: string; facts?: ReportFacts };
 
 /** 본인이 보관에 동의한 지난 지원 기록 */
 export type PastRecord = {

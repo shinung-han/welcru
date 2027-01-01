@@ -13,7 +13,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   useEffect(() => { if (signedIn === false) router.replace("/"); }, [signedIn, router]);
   return (
     <div className="isolate flex min-h-dvh flex-col">
-      {signedIn && <><Header />{children}<Toast /></>}
+      {signedIn && <><div className="contents print:hidden"><Header /></div>{children}<div className="contents print:hidden"><Toast /></div></>}
     </div>
   );
 }
