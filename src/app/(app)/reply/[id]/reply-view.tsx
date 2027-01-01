@@ -1,6 +1,6 @@
 "use client";
 
-import { deptName, shiftsOf } from "@/domain/department";
+import { deptName, hoursOf, shiftsOf } from "@/domain/department";
 import { CircleHelp, ClipboardPaste, ListChecks, MessageSquare, PenLine, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -14,7 +14,7 @@ import { EXAMPLE_REPLY } from "@/data/example-reply";
 import { fixesOf } from "@/domain/ai-record";
 import { messageLabel } from "@/domain/messages";
 import { acceptReply, EMPTY_REPLY, keepShifts, readReply, type ReplyDraft } from "@/domain/read-reply";
-import { formatHours, formatStamp } from "@/domain/dates";
+import { formatDay, formatHours, formatStamp } from "@/domain/dates";
 import { shiftNames } from "@/domain/shift-name";
 import type { Applicant, Workplace } from "@/domain/types";
 import { addAiRead, saveReply, setApplicantDept } from "@/state/actions";
@@ -24,6 +24,8 @@ import { SectionTitle } from "@/components/section-title";
 import { FormActions } from "@/components/form-actions";
 import { changed } from "@/domain/changed";
 import { Guide } from "@/components/guide";
+import { usePhone } from "@/state/use-phone";
+import { ReplyPhone, type ReplyItem } from "./reply-phone";
 
 const ALL_FINE = "모두 올 수 있음";
 const KEEP = ["괜찮음", "원하지 않음"] as const;
@@ -37,6 +39,7 @@ export function ReplyView({ id }: { id: string }) {
 
 function Form({ a, w }: { a: Applicant; w: Workplace }) {
   const router = useRouter();
+  const phone = usePhone();
   const [text, setText] = useState("");
   /** 부서를 바꾸면 그 부서의 시간대와 시각으로 고른다. 저장할 때 함께 적는다. 미정이어도 저장할 수 있다. */
   const [dept, setDept] = useState(a.dept);
@@ -82,9 +85,73 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
   }
   const blank = [!d.shifts.length, d.shifts.length > 0 && d.cannotReach === null, !d.weekend, !d.canStartOn, !d.experience, d.keepConsent === null].filter(Boolean).length;
   const check = Boolean(read);
+  /** 질문마다 답을 고르는 칸(form)과 고른 답(value). PC는 모두 펼쳐 보이고 휴대폰은 확인할 것부터 보인다. */
+  const items: ReplyItem[] = [
+    {
+      key: "dept", title: "지원 부서", missing: false, value: dept ? deptName(w.departments, dept) : "부서 미정",
+      form: (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <select aria-label="지원 부서" value={dept ?? ""} onChange={(e) => setDept(e.target.value || undefined)} className={inputLook}>
+            <option value="">부서 미정</option>
+            <DeptOptions of={w.departments} />
+          </select>
+          <p role="status" className={`min-w-0 flex-[1_1_200px] text-label ${lost.length ? "text-signal" : "text-sub"}`}>
+            {lost.length ? `${deptName(w.departments, dept)}에는 ${shiftNames(w.shifts, lost)} 근무가 없습니다. 저장하면 빠집니다.` : dept ? "" : "나중에 정해도 됩니다."}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "shifts", title: "일할 수 있는 시간", missing: !d.shifts.length, value: !d.shifts.length ? "" : d.shifts.length === 1 ? hoursOf(w, dept, d.shifts) : shiftNames(shifts, d.shifts),
+      form: (
+        <ChoiceGroup form many label="일할 수 있는 시간" note={hoursNote} options={[...byName.keys()]} value={d.shifts.map((id) => shiftNames(shifts, [id]))}
+          onPick={(n) => { const picked = toggle(d.shifts, byName.get(n)!.id); set({ shifts: picked, cannotReach: d.cannotReach && d.cannotReach.filter((x) => picked.includes(x)) }); }} />
+      ),
+    },
+    {
+      key: "reach", title: "시간에 맞춰 출근", missing: d.shifts.length > 0 && d.cannotReach === null, value: d.cannotReach === null || !d.shifts.length ? "" : d.cannotReach.length ? `${shiftNames(shifts, d.cannotReach)}는 어려움` : ALL_FINE,
+      form: d.shifts.length ? (
+        <ChoiceGroup form many label="시간에 맞춰 출근" options={[ALL_FINE, ...hard.keys()]} value={d.cannotReach === null ? [] : d.cannotReach.length ? [...hard].filter(([, id]) => d.cannotReach!.includes(id)).map(([l]) => l) : [ALL_FINE]}
+          onPick={(l) => set({ cannotReach: l === ALL_FINE ? [] : toggle(d.cannotReach ?? [], hard.get(l)!) })} />
+      ) : <p className="flex min-h-11 items-center text-label text-sub">일할 수 있는 시간을 먼저 골라 주세요.</p>,
+    },
+    {
+      key: "weekend", title: "주말 근무", missing: !d.weekend, value: d.weekend ?? "",
+      form: (
+        <ChoiceGroup form label="주말 근무" options={["매주", "격주", "평일만"] as const} value={d.weekend ? [d.weekend] : []} onPick={(v) => set({ weekend: d.weekend === v ? null : v })} />
+      ),
+    },
+    {
+      key: "start", title: "시작할 수 있는 날", missing: !d.canStartOn, value: d.canStartOn ? (d.canStartOn <= w.today ? "바로" : formatDay(d.canStartOn)) : "",
+      form: (
+        <div className="flex flex-wrap items-center gap-2">
+          <ChoiceGroup form label="시작할 수 있는 날" options={["바로"]} value={d.canStartOn && d.canStartOn <= w.today ? ["바로"] : []} onPick={() => set({ canStartOn: w.today })} />
+          <DateInput aria-label="시작할 수 있는 날짜" min={w.today} value={d.canStartOn ?? ""} onDate={(v) => set({ canStartOn: v || null })} className={inputLook} />
+        </div>
+      ),
+    },
+    {
+      key: "experience", title: "비슷한 일을 한 기간", missing: !d.experience, value: d.experience ?? "",
+      form: (
+        <ChoiceGroup form label="비슷한 일을 한 기간" options={["1년 이상", "1년 미만", "처음"] as const} value={d.experience ? [d.experience] : []} onPick={(v) => set({ experience: d.experience === v ? null : v })} />
+      ),
+    },
+    {
+      key: "keep", title: "6개월 안에 다시 연락", missing: d.keepConsent === null, value: d.keepConsent === null ? "" : KEEP[d.keepConsent ? 0 : 1],
+      form: (
+        <ChoiceGroup form label="6개월 동안 연락처를 두고 다시 연락해도 되는지" options={KEEP} value={d.keepConsent === null ? [] : [KEEP[d.keepConsent ? 0 : 1]]} onPick={(v) => set({ keepConsent: v === KEEP[0] })} />
+      ),
+    },
+  ];
+  const back = { href: `/people/${a.id}`, label: `${a.name} 님` };
+  const warn = "나누기를 누르면 이 글이 외부 AI(Anthropic)로 전송됩니다. 실제 사람의 정보는 넣지 마세요.";
+  if (phone) return (
+    <ReplyPhone name={a.name} back={back} text={text} onText={setText} busy={busy} onSplit={split} warn={warn} items={items} read={read} usedUp={usedUp} started={Boolean(a.answers)}
+      problem={lost.length ? `${deptName(w.departments, dept)}에는 ${shiftNames(w.shifts, lost)} 근무가 없습니다. 저장하면 빠집니다.` : ""} canSave={ready && edited} ready={ready} onSave={save} />
+  );
   return (
     <>
-      <PageTitle back={{ href: `/people/${a.id}`, label: `${a.name} 님` }} title={`${a.name} 님에게 받은 답을 적습니다`}>받은 문자를 붙여 넣으면 AI가 항목별로 나눠 채웁니다.</PageTitle>
+      <PageTitle back={back} title={`${a.name} 님에게 받은 답을 적습니다`}>받은 문자를 붙여 넣으면 AI가 항목별로 나눠 채웁니다.</PageTitle>
       <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section className="flex flex-col gap-4">
           <SectionTitle icon={MessageSquare}>받은 문자</SectionTitle>
@@ -93,7 +160,7 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
             <Button icon={ListChecks} disabled={busy || !text.trim()} onClick={split}>{busy ? "나누는 중" : "항목 나누기"}</Button>
             <Button tone="secondary" icon={ClipboardPaste} disabled={busy} onClick={() => setText(EXAMPLE_REPLY)}>예시 답장</Button>
           </div>
-          <p className="text-note text-sub">나누기를 누르면 이 글이 외부 AI(Anthropic)로 전송됩니다. 실제 사람의 정보는 넣지 마세요.</p>
+          <p className="text-note text-sub">{warn}</p>
           <p role="status" className="min-h-[3em] text-label font-medium">{read === "AI" ? `AI가 나눴습니다. ${blank ? `확인이 필요한 항목이 ${blank}개 있습니다.` : "문자와 같은지 확인해 주세요."}` : read === "규칙" ? `${usedUp || "AI를 쓰지 못했습니다."} 대신 정해 둔 낱말로 나눴습니다. 맞는지 보고 빈 항목은 직접 골라 주세요.` : ""}</p>
           <Guide fold="AI가 하는 일" items={[
             { icon: ListChecks, text: "적힌 답만 옮기고 지원자를 평가하지 않습니다." },
@@ -104,42 +171,7 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
         </section>
         <section className="flex flex-col">
           <SectionTitle icon={ListChecks} className="pb-3">확인하고 저장할 답</SectionTitle>
-          <Item title="지원 부서">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <select aria-label="지원 부서" value={dept ?? ""} onChange={(e) => setDept(e.target.value || undefined)} className={inputLook}>
-                <option value="">부서 미정</option>
-                <DeptOptions of={w.departments} />
-              </select>
-              <p role="status" className={`min-w-0 flex-[1_1_200px] text-label ${lost.length ? "text-signal" : "text-sub"}`}>
-                {lost.length ? `${deptName(w.departments, dept)}에는 ${shiftNames(w.shifts, lost)} 근무가 없습니다. 저장하면 빠집니다.` : dept ? "" : "나중에 정해도 됩니다."}
-              </p>
-            </div>
-          </Item>
-          <Item title="일할 수 있는 시간" missing={check && !d.shifts.length}>
-            <ChoiceGroup form many label="일할 수 있는 시간" note={hoursNote} options={[...byName.keys()]} value={d.shifts.map((id) => shiftNames(shifts, [id]))}
-              onPick={(n) => { const picked = toggle(d.shifts, byName.get(n)!.id); set({ shifts: picked, cannotReach: d.cannotReach && d.cannotReach.filter((x) => picked.includes(x)) }); }} />
-          </Item>
-          <Item title="시간에 맞춰 출근" missing={check && d.shifts.length > 0 && d.cannotReach === null}>
-            {d.shifts.length ? (
-              <ChoiceGroup form many label="시간에 맞춰 출근" options={[ALL_FINE, ...hard.keys()]} value={d.cannotReach === null ? [] : d.cannotReach.length ? [...hard].filter(([, id]) => d.cannotReach!.includes(id)).map(([l]) => l) : [ALL_FINE]}
-                onPick={(l) => set({ cannotReach: l === ALL_FINE ? [] : toggle(d.cannotReach ?? [], hard.get(l)!) })} />
-            ) : <p className="flex min-h-11 items-center text-label text-sub">일할 수 있는 시간을 먼저 골라 주세요.</p>}
-          </Item>
-          <Item title="주말 근무" missing={check && !d.weekend}>
-            <ChoiceGroup form label="주말 근무" options={["매주", "격주", "평일만"] as const} value={d.weekend ? [d.weekend] : []} onPick={(v) => set({ weekend: d.weekend === v ? null : v })} />
-          </Item>
-          <Item title="시작할 수 있는 날" missing={check && !d.canStartOn}>
-            <div className="flex flex-wrap items-center gap-2">
-              <ChoiceGroup form label="시작할 수 있는 날" options={["바로"]} value={d.canStartOn && d.canStartOn <= w.today ? ["바로"] : []} onPick={() => set({ canStartOn: w.today })} />
-              <DateInput aria-label="시작할 수 있는 날짜" min={w.today} value={d.canStartOn ?? ""} onDate={(v) => set({ canStartOn: v || null })} className={inputLook} />
-            </div>
-          </Item>
-          <Item title="비슷한 일을 한 기간" missing={check && !d.experience}>
-            <ChoiceGroup form label="비슷한 일을 한 기간" options={["1년 이상", "1년 미만", "처음"] as const} value={d.experience ? [d.experience] : []} onPick={(v) => set({ experience: d.experience === v ? null : v })} />
-          </Item>
-          <Item title="6개월 안에 다시 연락" missing={check && d.keepConsent === null}>
-            <ChoiceGroup form label="6개월 동안 연락처를 두고 다시 연락해도 되는지" options={KEEP} value={d.keepConsent === null ? [] : [KEEP[d.keepConsent ? 0 : 1]]} onPick={(v) => set({ keepConsent: v === KEEP[0] })} />
-          </Item>
+          {items.map((x) => <Item key={x.key} title={x.title} missing={check && x.missing}>{x.form}</Item>)}
           <div className="flex flex-col gap-4 pt-5">
             <p className="text-label text-sub">{ready ? "모르는 항목은 비워 두어도 됩니다. 주말이나 시작일이 비면 전화로 확인할 사람에 올라갑니다." : d.shifts.length ? "출근할 수 있는지 고르면 저장할 수 있습니다." : "일할 수 있는 시간을 고르면 저장할 수 있습니다."}</p>
             <FormActions><Button icon={Save} disabled={!ready || !edited} onClick={save}>저장</Button></FormActions>

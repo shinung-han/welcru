@@ -110,3 +110,14 @@ const deputyTasks = once((w): Task[] => {
   }));
   return [...rechecks, ...swaps, ...places, ...newcomers, ...again, ...messages, ...calls, ...late, ...notify, ...hires, ...pays, ...unread];
 });
+
+/** 이동 중에 바로 끝낼 수 있는 차례. 여기 없는 일은 그 뒤에 이어진다. */
+const ON_THE_MOVE = ["전화할 사람", "내 휴대폰으로 보낼 문자", "결과 안내", "면접 일정 다시 잡기", "확인할 합격 의견", "다시 확인할 합격 의견", "결정이 늦어진 지원자", "다시 볼 지원자", "새 지원자", "입사와 30일"];
+/** 여러 사람이나 표를 함께 보며 정하는 일. 휴대폰에서도 열 수 있지만 뒤에 둔다. */
+const BETTER_ON_PC = ["자리 조정", "교육비", "근무표에서 읽지 못한 칸"];
+
+/** 휴대폰에서 보일 차례. 일의 수는 그대로다. */
+export function forPhone(tasks: Task[]): { now: Task[]; onPc: Task[] } {
+  const turn = (t: Task) => { const n = ON_THE_MOVE.indexOf(t.group); return n < 0 ? ON_THE_MOVE.length : n; };
+  return { now: tasks.filter((t) => !BETTER_ON_PC.includes(t.group)).toSorted((a, b) => turn(a) - turn(b)), onPc: tasks.filter((t) => BETTER_ON_PC.includes(t.group)) };
+}

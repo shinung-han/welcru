@@ -7,6 +7,7 @@ import { Button, ButtonLink } from "@/components/button";
 import { DateInput } from "@/components/date-input";
 import { WeekStrip } from "@/components/find-staff";
 import { RollText } from "@/components/roll";
+import { CallLink } from "@/components/call-link";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
 import { StaffForm } from "@/components/staff-form";
@@ -55,7 +56,7 @@ export function StaffPersonView({ id }: { id: string }) {
               { label: "부서", value: deptName(w.departments, p.dept) },
               { label: "시간대", value: hoursOf(w, p.dept, [p.shift]) },
               { label: "주말 근무", value: p.weekend },
-              { label: "연락처", value: p.phone ? <a href={`tel:${p.phone}`} className="underline">{p.phone}</a> : "없음" },
+              { label: "연락처", value: p.phone ? <CallLink phone={p.phone} className="underline">{p.phone}</CallLink> : "없음" },
               { label: "입사일", value: p.joinedOn ? formatYearDay(p.joinedOn) : "모름" },
               ...(state === "재직" ? [{ label: "희망 자리", value: p.wish ? `${wishText(w, p)}, ${formatDay(p.wish.saidOn)}에 말함` : "없음" }] : []),
             ]} />

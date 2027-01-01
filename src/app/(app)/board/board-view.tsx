@@ -24,6 +24,8 @@ import { plannedMove } from "@/domain/transfer";
 import { Roll } from "@/components/roll";
 import { useDemo } from "@/state/store";
 import { SectionTitle } from "@/components/section-title";
+import { usePhone } from "@/state/use-phone";
+import { BoardPhone } from "./board-phone";
 import { SeatDialog } from "./seat-dialog";
 
 /** 검정 면에 띄울 자리 조정 하나. 답이 온 것, 묻는 중, 새로 제안할 것 순서다. */
@@ -53,12 +55,13 @@ function nextSwap(w: Workplace) {
 
 export function BoardView() {
   const { workplace: w, role } = useDemo();
+  const phone = usePhone();
   const [after, setAfter] = useState(false);
   const [picked, setPicked] = useState("");
   const [looking, setLooking] = useState("");
   const dept = w.departments.some((d) => d.id === picked) ? picked : undefined;
   const swap = nextSwap(w);
-  const showAfter = after && swap !== null;
+  const showAfter = after && swap !== null && !phone;
   const plan = swap ? planOf([{ applicantId: swap.applicant.id, staffId: swap.staff.id, from: swap.from, to: swap.to, toDept: swap.toDept }], w.hires) : {};
   const hired = Boolean(swap?.applicant.outcome);
   const seats = countSeats(w, showAfter ? plan : {}, dept);
@@ -81,6 +84,10 @@ export function BoardView() {
   const before = countSeats(w, {}, dept);
   const where = dept ? deptName(w.departments, dept) : "";
   const now = totalGap(before);
+  const warning = rest !== 0 && (
+    <p className="text-signal">{rest > 0 ? `총원에서 ${rest}명은 아직 부서에 나누지 않아 빈자리에 세지 않았습니다.` : `부서별 정원의 합이 총원보다 ${-rest}명 많습니다.`} <Link href="/settings" className="text-ink underline">설정에서 맞추기</Link></p>
+  );
+  const hours = !dept && w.shifts.some((s) => s.hours) ? `부서마다 시각이 다른 곳: ${w.shifts.flatMap((s) => Object.entries(s.hours ?? {}).map(([d, h]) => `${placeName(w, d, s.id)} ${formatHours(h)}`)).join(", ")}` : "";
   // 지금 모습과 미리보기는 번갈아 보인다. 둘 다 그려 자리를 잡아 두어야 누를 때 배치판이 밀리지 않는다.
   const nowHead = {
     title: now ? `지금 ${where && `${where} `}빈자리는 ${now}명입니다` : `지금은 ${where && `${where}에 `}빈자리가 없습니다`,
@@ -89,9 +96,7 @@ export function BoardView() {
           <Link href="/roster" className="mr-2 inline-block py-1 text-ink underline">근무표 보기</Link>{" "}
           <FindStaff className="mr-2 inline-block py-1 text-ink underline">근무자 찾기</FindStaff>{" "}
           <Link href="/postings" className="inline-block py-1 text-ink underline">공고 보기</Link>
-        </p>{rest !== 0 && (
-          <p className="text-signal">{rest > 0 ? `총원에서 ${rest}명은 아직 부서에 나누지 않아 빈자리에 세지 않았습니다.` : `부서별 정원의 합이 총원보다 ${-rest}명 많습니다.`} <Link href="/settings" className="text-ink underline">설정에서 맞추기</Link></p>
-        )}</>,
+        </p>{warning}</>,
   };
   const afterHead = swap && {
     title: `옮기면 빈자리가 ${now}명에서 ${totalGap(countSeats(w, plan, dept))}명으로 줄어듭니다`,
@@ -110,6 +115,15 @@ export function BoardView() {
     if (!showAfter) return leaves ? [{ key: "mover", text: `${swap.staff.name}, ${swap.toDept ? goal : nameOf(swap.to)} 희망` }] : [];
     return [...(arrives ? [{ key: "mover", text: `${swap.staff.name} 이동` }] : []), ...(leaves ? [{ key: "comer", text: `${swap.applicant.name} 입사` }] : [])];
   };
+
+  const dialog = looking && <SeatDialog shift={looking} dept={dept} onClose={() => setLooking("")} />;
+  if (phone) return (
+    <>
+      <BoardPhone title={nowHead.title} seats={seats} byDept={byDept} all={totalGap(countSeats(w))} dept={dept} filled={filled} need={need} hours={hours} warning={warning} onDept={setPicked} onLook={setLooking}
+        swap={swap && <SwapCard swap={swap} from={placeName(w, swap.staff.dept, swap.from)} to={goal} />} />
+      {dialog}
+    </>
+  );
 
   return (
     <>
@@ -215,12 +229,10 @@ export function BoardView() {
             );
           })}
         </ul>
-        {!dept && w.shifts.some((s) => s.hours) && (
-          <p className="pt-3 text-label text-sub">부서마다 시각이 다른 곳: {w.shifts.flatMap((s) => Object.entries(s.hours ?? {}).map(([d, h]) => `${placeName(w, d, s.id)} ${formatHours(h)}`)).join(", ")}</p>
-        )}
+        {hours && <p className="pt-3 text-label text-sub">{hours}</p>}
       </section>
 
-      {looking && <SeatDialog shift={looking} dept={dept} onClose={() => setLooking("")} />}
+      {dialog}
 
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
         {swap ? <SwapCard swap={swap} from={placeName(w, swap.staff.dept, swap.from)} to={goal} /> : (
@@ -258,12 +270,12 @@ function SwapCard({ swap, from, to }: { swap: NonNullable<ReturnType<typeof next
           : hired ? [`${staff.name} 님이 ${to}로 옮기면 ${from}의 정원 초과가 풀립니다`, `${applicant.name} 님이 정원을 넘겨 합격했습니다. 누가 옮길지 정해 주세요.`, "자리 맞추기"]
           : [`${staff.name} 님이 ${to}로 옮기면 ${applicant.name} 님이 ${from}에 들어갈 수 있습니다`, `${staff.name} 님의 동의와 관리자 승인이 있어야 시작합니다.`, "내용 보기"];
   return (
-    <section className="flex flex-col justify-between gap-4 rounded-panel bg-ink p-7 text-white">
+    <section className="flex flex-col justify-between gap-4 rounded-panel bg-ink p-7 text-white max-sm:p-5">
       <div className="flex flex-col gap-2">
         <h2 className="text-title font-bold">{title}</h2>
         <p className="text-label text-on-ink-sub">{text}</p>
       </div>
-      <div><ButtonLink tone="inverse" icon={ArrowRight} href={`/match/${applicant.id}`}>{action}</ButtonLink></div>
+      <div className="max-sm:*:w-full"><ButtonLink tone="inverse" icon={ArrowRight} href={`/match/${applicant.id}`}>{action}</ButtonLink></div>
     </section>
   );
 }

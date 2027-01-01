@@ -44,7 +44,7 @@ export function PlanInterview({ a, w, asked = false, onDone }: { a: Applicant; w
       {a.later && <p className="rounded-item bg-fill px-5 py-3.5">일정을 바꾸고 싶다고 했습니다: {a.later.wish}{a.later.before && `. 원래 일정은 ${formatDay(a.later.before.slice(0, 10))}이었습니다`}</p>}
       <SchedulePicker w={w} a={a} from={[now?.on, a.later?.from].find((d) => d && d > w.today)} value={slot} onChange={setSlot} />
       {now && <CheckBox checked={agreed} onChange={setAgreed}>지원자와 이 시간으로 이미 이야기했습니다</CheckBox>}
-      <div className="sticky bottom-0 z-10 -mb-6 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white pt-4 pb-6 sm:-mb-7 sm:pb-7">
+      <div className="sticky bottom-0 z-10 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white pt-4 pb-5 sm:-mb-7 sm:pb-7">
         <p aria-live="polite" className={slot ? "font-semibold" : "text-sub"}>{slot ? whenText(slot) : "날짜와 시각을 골라 주세요."}</p>
         <Button icon={MessageSquare} disabled={!slot || (now?.on === slot.on && now.at === slot.at)} onClick={save}>{clash ? "겹쳐도 정하기" : now ? "일정 변경" : "면접 제안"}</Button>
       </div>
@@ -73,7 +73,7 @@ export function PlanMany({ list, w, onDone }: { list: Applicant[]; w: Workplace;
           {going.length < list.length && <p className="text-label text-signal">4주 안에 빈 시간이 {slots.length}개뿐이라 {list.length - going.length}명은 빠집니다. 설정에서 면접 시간을 더 열 수 있습니다.</p>}
         </section>
       </div>
-      <div className="sticky bottom-0 z-10 -mb-6 border-t border-line bg-white pt-4 pb-6 sm:-mb-7 sm:pb-7"><FormActions><Button icon={MessageSquare} disabled={!going.length} onClick={() => {
+      <div className="sticky bottom-0 z-10 -mb-5 border-t border-line bg-white pt-4 pb-5 sm:-mb-7 sm:pb-7"><FormActions><Button icon={MessageSquare} disabled={!going.length} onClick={() => {
         updateWorkplace(forEach(going.map((a, i) => ({ a, slot: slots[i] })), ({ a, slot }) => proposeInterview(a.id, slot)), { kind: "지원자", text: `${going.length}명의 면접 시간을 잡고 문자를 준비함` });
         onDone(`${going.length}명에게 보낼 면접 문자를 준비했습니다`);
       }}>{going.length}명 면접 제안</Button></FormActions></div>

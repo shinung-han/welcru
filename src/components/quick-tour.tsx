@@ -55,7 +55,7 @@ export function FirstGuide() {
   const close = () => router.replace("/board", { scroll: false });
   return (
     <Modal title="3분이면 핵심을 볼 수 있습니다" onClose={close}>
-      <p className="-mt-3 text-sub">마음에 드는 장면부터 눌러 보세요. 이 안내는 오른쪽 위 계정 메뉴의 &ldquo;체험 안내&rdquo;에서 다시 볼 수 있습니다.</p>
+      <p className="-mt-3 text-sub">마음에 드는 장면부터 눌러 보세요. 이 안내는 <span className="max-sm:hidden">오른쪽 위 계정 메뉴</span><span className="sm:hidden">아래 더보기</span>의 &ldquo;체험 안내&rdquo;에서 다시 볼 수 있습니다.</p>
       <TourScenes />
       <Button tone="secondary" className="self-center" onClick={close}>혼자 둘러보기</Button>
     </Modal>

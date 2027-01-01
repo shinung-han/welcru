@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, ArrowLeftRight, ArrowRight, Check, ClipboardCheck, Clock, MessageSquare, Phone, RotateCcw, Send, Sprout, Table2, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, Check, Clock } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button";
@@ -9,16 +9,16 @@ import { withGa } from "@/domain/josa";
 import { tasksOf } from "@/domain/today";
 import { roleName, useDemo } from "@/state/store";
 import { SectionTitle } from "@/components/section-title";
-
-const ICONS: Record<string, LucideIcon> = {
-  "다시 확인할 합격 의견": RotateCcw, "자리 조정": ArrowLeftRight, "새 지원자": Users, "면접 일정 다시 잡기": CalendarClock, "다시 볼 지원자": RotateCcw, "내 휴대폰으로 보낼 문자": MessageSquare, "전화할 사람": Phone,
-  "결정이 늦어진 지원자": Clock, "결과 안내": Send, "입사와 30일": Sprout, "확인할 합격 의견": ClipboardCheck, "근무표에서 읽지 못한 칸": Table2,
-};
+import { usePhone } from "@/state/use-phone";
+import { ICONS } from "./task-icons";
+import { TodayPhone } from "./today-phone";
 
 export function TodayView() {
   const demo = useDemo();
   const { workplace: w, role } = demo;
   const tasks = tasksOf(w, role);
+  const phone = usePhone();
+  if (phone && tasks.length) return <TodayPhone tasks={tasks} deputy={role === "부소장"} />;
   const groups = [...Map.groupBy(tasks, (t) => t.group)];
   return (
     <>

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChartColumn, ChevronDown, Compass, History, IdCard, LayoutGrid, ListTodo, LogOut, Search, Settings, ShieldCheck, SpellCheck, Sprout, UserRound, Users, type LucideIcon } from "lucide-react";
+import { ChevronDown, LogOut, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -10,7 +10,9 @@ import { tasksOf } from "@/domain/today";
 import { nameOf, signOut, useDemo } from "@/state/store";
 import { FindPeople } from "./find-people";
 import { Avatar } from "./avatar";
-import { Logo } from "./logo";
+import { Logo, LogoMark } from "./logo";
+import { ACCOUNT, isAt, NAV, TOUR, type NavLink } from "./nav-links";
+import { hidesPhoneNav } from "./phone-nav";
 import { Roll } from "./roll";
 
 /**
@@ -21,17 +23,6 @@ async function warmUp() {
   for (const { href } of NAV) await fetch(href).catch(() => {});
 }
 
-/** 메뉴와, 그 메뉴에 속하는 화면 주소 */
-const NAV: { href: string; label: string; icon: LucideIcon; also?: string[] }[] = [
-  { href: "/board", label: "배치판", icon: LayoutGrid, also: ["/roster", "/postings"] },
-  { href: "/today", label: "오늘 할 일", icon: ListTodo, also: ["/messages", "/call"] },
-  { href: "/calendar", label: "캘린더", icon: CalendarDays, also: ["/interview"] },
-  { href: "/people", label: "지원자", icon: Users, also: ["/match", "/review", "/compare", "/results"] },
-  { href: "/joining", label: "입사와 30일", icon: Sprout },
-  { href: "/staff", label: "직원", icon: IdCard },
-  { href: "/report", label: "보고", icon: ChartColumn },
-];
-
 export function Header() {
   const demo = useDemo();
   const path = usePathname();
@@ -41,7 +32,6 @@ export function Header() {
   const at = going?.to ?? path;
   const w = demo.workplace;
   const todo = tasksOf(w, demo.role).length;
-  const inside = (base: string) => at === base || at.startsWith(`${base}/`);
   useEffect(() => { if (process.env.NODE_ENV === "development") void warmUp(); }, []);
   // 좁은 화면에서는 지금 있는 메뉴가 보이도록 메뉴 줄만 옆으로 옮긴다.
   const nav = useRef<HTMLElement>(null);
@@ -50,13 +40,16 @@ export function Header() {
     if (on) nav.current!.scrollTo({ left: on.offsetLeft - (nav.current!.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
   }, [at]);
   return (
-    <header className="border-b border-line">
+    <header className={`border-line sm:border-b ${hidesPhoneNav(path) ? "max-sm:hidden" : ""}`}>
+      {/* 휴대폰에서는 로고, 날짜, 검색만 둔다. 메뉴는 아래에 있다 (phone-nav.tsx). */}
       {/* 한 줄에 왼쪽은 갈 수 있는 화면, 오른쪽은 어디의 누구인지. 좁은 화면에서는 메뉴만 아랫줄로 내려간다. */}
-      <div className="flex flex-wrap items-center gap-x-3 px-4 sm:px-8 lg:min-h-[72px] lg:flex-nowrap min-[1440px]:gap-x-7">
-        <Link href={demo.accounts[demo.role].home} aria-label="Welcru 첫 화면" className="press flex min-h-14 shrink-0 items-center"><Logo /></Link>
-        <nav ref={nav} aria-label="주 메뉴" className="no-bar relative order-last -mx-4 flex w-[calc(100%+32px)] min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain px-2 pb-2 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:p-0">
-          {NAV.map(({ href, label, icon: Icon, also }) => {
-            const on = [href, ...(also ?? [])].some(inside);
+      <div className="flex flex-wrap items-center gap-x-3 px-5 max-sm:pr-3 sm:px-8 lg:min-h-[72px] lg:flex-nowrap min-[1440px]:gap-x-7">
+        <Link href={demo.accounts[demo.role].home} aria-label="Welcru 첫 화면" className="press flex min-h-14 shrink-0 items-center"><Logo className="max-sm:hidden" /><LogoMark className="size-7 sm:hidden" /></Link>
+        <p className="text-note text-sub sm:hidden">{formatDateShort(w.today)}</p>
+        <nav ref={nav} aria-label="주 메뉴" className="no-bar relative max-sm:hidden order-last -mx-4 flex w-[calc(100%+32px)] min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain px-2 pb-2 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:p-0">
+          {NAV.map((n) => {
+            const { href, label, icon: Icon } = n;
+            const on = isAt(at, n);
             return (
               <Link key={href} href={href} onNavigate={() => { if (href !== path) setGoing({ from: path, to: href }); }} aria-current={on ? "page" : undefined} className={`press relative flex min-h-11 shrink-0 items-center rounded-pill px-3.5 text-body font-semibold whitespace-nowrap lg:max-[1439px]:px-2.5 lg:max-xl:px-2 lg:max-xl:text-label ${on ? "text-ink" : "text-sub hover:text-ink"}`}>
                 {on && <motion.span layoutId="nav" className="absolute inset-0 rounded-pill bg-fill" />}
@@ -96,8 +89,9 @@ function AccountMenu() {
     return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", esc); };
   }, [open]);
   const row = "press flex min-h-11 w-full items-center gap-2.5 rounded-input px-3 text-left font-medium hover:bg-fill";
+  const link = ({ href, label, icon: Icon }: NavLink) => <Link key={href} href={href} onClick={() => setOpen(false)} className={row}><Icon aria-hidden className="size-[18px]" />{label}</Link>;
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className="relative max-sm:hidden">
       <button type="button" aria-expanded={open} aria-label={`${nameOf(demo)} 계정 메뉴`} onClick={() => setOpen(!open)} className="press flex min-h-11 items-center gap-2 rounded-pill pr-2 pl-1 hover:bg-fill">
         <Avatar name={demo.accounts[demo.role].name} />
         <span className="hidden max-w-36 truncate text-note font-medium sm:inline lg:hidden xl:inline">{nameOf(demo)}</span>
@@ -109,13 +103,9 @@ function AccountMenu() {
             initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.97 }}
             className="absolute top-full right-0 z-30 mt-1.5 w-60 origin-top-right rounded-panel border border-line bg-white p-2"
           >
-            <Link href="/settings/profile" onClick={() => setOpen(false)} className={row}><UserRound aria-hidden className="size-[18px]" />내 정보</Link>
-            <Link href="/settings" onClick={() => setOpen(false)} className={row}><Settings aria-hidden className="size-[18px]" />사업장 설정</Link>
-            <Link href="/settings/history" onClick={() => setOpen(false)} className={row}><History aria-hidden className="size-[18px]" />변경 기록</Link>
-            <Link href="/settings/ai-record" onClick={() => setOpen(false)} className={row}><SpellCheck aria-hidden className="size-[18px]" />AI가 틀린 기록</Link>
-            <Link href="/settings/privacy" onClick={() => setOpen(false)} className={row}><ShieldCheck aria-hidden className="size-[18px]" />지원자 정보 보관</Link>
+            {ACCOUNT.map(link)}
             <hr className="mx-3 my-1.5 border-line" />
-            <Link href="/tour" onClick={() => setOpen(false)} className={row}><Compass aria-hidden className="size-[18px]" />체험 안내</Link>
+            {link(TOUR)}
             <button type="button" onClick={() => { signOut(); router.push("/"); }} className={row}><LogOut aria-hidden className="size-[18px]" />로그아웃</button>
           </motion.div>
         )}

@@ -32,7 +32,7 @@ export function Toast() {
   const text = notice ? notice.text : fresh ? (last.undone ? `되돌렸습니다: ${last.text}` : last.text) : null;
   const undoable = !notice && fresh && !last.undone && canToggle(w, last);
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-40 [body:has([data-bar])_&]:bottom-28 flex justify-center">
+    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-40 max-sm:bottom-[calc(80px+env(safe-area-inset-bottom))] [body:has([data-bar])_&]:bottom-28 max-sm:[body:has([data-bar])_&]:bottom-[calc(200px+env(safe-area-inset-bottom))] flex justify-center">
       <AnimatePresence mode="popLayout">
         {text && (
           <motion.div

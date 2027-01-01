@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import { MotionSetting } from "@/components/motion";
 import "./globals.css";
@@ -14,6 +14,9 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
   robots: { index: false, follow: false },
 };
+
+/** 아이폰 아래쪽 막대까지 바탕을 채우고, 메뉴는 그 위에 둔다. */
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

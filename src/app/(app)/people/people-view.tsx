@@ -124,7 +124,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
         </ul>
       </div>
       {going.length > 0 && (
-        <div data-bar role="region" aria-label="고른 지원자 처리" className="slide-in sticky bottom-4 z-30 flex flex-wrap items-center gap-2 rounded-panel bg-ink px-5 py-4 text-white sm:px-6">
+        <div data-bar role="region" aria-label="고른 지원자 처리" className="slide-in sticky bottom-4 z-30 max-sm:bottom-[calc(80px+env(safe-area-inset-bottom))] flex flex-wrap items-center gap-2 rounded-panel bg-ink px-5 py-4 text-white sm:px-6">
           <strong className="pr-2 font-semibold">{going.length}명 선택</strong>
           {([["질문", "질문 문자"], ["면접", "면접 제안"], ["보류", "보류"], ["불합격", "불합격"], ["삭제", "삭제"]] as const).map(([mode, label]) => (
             <Button key={mode} tone="inverse" disabled={!w.applicants.some((a) => going.includes(a.id) && fits(a, mode, w))} icon={iconOf(label)} className="min-h-11 px-4 text-label" onClick={() => setActing({ ids: going, mode })}>{label}</Button>

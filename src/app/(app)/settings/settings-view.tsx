@@ -81,7 +81,7 @@ export function SettingsView({ start }: { start: Tab }) {
         </div>
       )}
       {edited && (
-        <div data-bar className={`slide-in sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-2 rounded-panel bg-ink px-5 py-3 text-white ${tab === "면접과 급여일" ? "" : "lg:hidden"}`}>
+        <div data-bar className={`slide-in sticky bottom-4 z-30 max-sm:bottom-[calc(80px+env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-2 rounded-panel bg-ink px-5 py-3 text-white ${tab === "면접과 급여일" ? "" : "lg:hidden"}`}>
           <span className="text-label font-semibold">{problem?.text ?? "저장하지 않은 설정이 있습니다"}</span>
           <span className="flex items-center gap-2"><button type="button" onClick={() => setEdits(null)} className="press min-h-11 rounded-pill border border-on-ink-sub px-4 text-label font-semibold hover:bg-white/15 focus-visible:outline-white">되돌리기</button><Button tone="inverse" icon={Save} disabled={problem !== null} onClick={save}>저장</Button></span>
         </div>

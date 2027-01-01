@@ -2,6 +2,7 @@
 
 import { CheckCheck, Copy, MessageSquare, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { isMadeUp } from "@/domain/made-up-phone";
 import { smsLink } from "@/domain/messages";
 import { holesIn, type Kind } from "@/domain/templates";
 import type { Applicant } from "@/domain/types";
@@ -28,6 +29,7 @@ type Props = {
 export function SendBox({ name, phone, text: first, about, onSent, onText, sentLabel = "보냈음", children }: Props) {
   const [text, setText] = useState(first);
   const [used, setUsed] = useState(false);
+  const madeUp = Boolean(phone && isMadeUp(phone));
   const holes = about ? holesIn(text) : [];
   const ready = Boolean(text.trim()) && !holes.length;
   async function copy() {
@@ -53,10 +55,10 @@ export function SendBox({ name, phone, text: first, about, onSent, onText, sentL
       />
       {holes.length > 0 && <p role="alert" className="text-label text-signal">이 지원자에게는 {holes.join(", ")}에 넣을 내용이 없습니다. 직접 적거나 지워 주세요.</p>}
       <ol className="grid gap-3 sm:grid-cols-2">
-        <Step n={1} title="내 휴대폰으로 보내기" text={phone ? "문자 앱에 번호와 문구가 채워집니다." : "받는 사람은 문자 앱에서 고릅니다."}>
+        <Step n={1} title="내 휴대폰으로 보내기" text={madeUp ? "가상 번호라 받는 사람은 비워 둡니다. 문구는 채워집니다." : phone ? "문자 앱에 번호와 문구가 채워집니다." : "받는 사람은 문자 앱에서 고릅니다."}>
           <Button tone="onFill" icon={Copy} disabled={!ready} onClick={copy}>복사</Button>
           {ready
-            ? <a href={smsLink(phone ?? "", text.trim(), /Android/i.test(navigator.userAgent))} onClick={() => setUsed(true)} className={buttonLook(used ? "onFill" : "primary")}><MessageSquare aria-hidden className="-ml-1 size-[18px]" />문자 앱</a>
+            ? <a href={smsLink(madeUp ? "" : phone ?? "", text.trim(), /Android/i.test(navigator.userAgent))} onClick={() => setUsed(true)} className={buttonLook(used ? "onFill" : "primary")}><MessageSquare aria-hidden className="-ml-1 size-[18px]" />문자 앱</a>
             : <Button icon={MessageSquare} disabled>문자 앱</Button>}
         </Step>
         <Step n={2} title="보낸 뒤 표시하기" text="표시하면 할 일에서 빠집니다.">

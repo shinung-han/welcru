@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ActDialog } from "@/components/act-dialog";
 import { ButtonLink, smallLook } from "@/components/button";
+import { CallLink } from "@/components/call-link";
 import { PageTitle } from "@/components/page-title";
 import { addDays, formatClock, formatDay, formatDayFull } from "@/domain/dates";
 import { freeTimes, interviewsOf, nextInterviewDay } from "@/domain/interview";
@@ -52,7 +53,7 @@ export function DayBeforeView() {
                   {gone ? <span>빈 시간이 생김</span>
                     : (
                       <span className="flex items-center justify-center gap-3">
-                        {i.reply === "기다림" ? <a href={`tel:${a.phone}`} className="flex min-h-11 items-center underline">전화하기</a>
+                        {i.reply === "기다림" ? <CallLink phone={a.phone} className="flex min-h-11 items-center underline">전화하기</CallLink>
                             : i.reply === "참석" && <Link href={`/interview/${a.id}`} className="flex min-h-11 items-center underline">면접 메모</Link>}
                         <button type="button" onClick={() => setActing(a.id)} className={smallLook}>{i.reply === "보내기 전" ? "문자 보내기" : i.reply === "참석" ? "답 바꾸기" : "답 기록"}</button>
                       </span>
