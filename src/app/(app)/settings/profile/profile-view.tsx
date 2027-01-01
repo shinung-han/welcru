@@ -38,7 +38,7 @@ export function ProfileView() {
       <PasswordForm />
       <Block icon={Monitor} title="화면">
         <Line label="로그인하면 처음 여는 화면">
-          <ChoiceGroup label="처음 여는 화면" options={["배치판", "오늘 할 일"] as const} value={[account.home === "/board" ? "배치판" : "오늘 할 일"]} onPick={(v) => editAccount(demo.role, { home: HOMES[v] })} />
+          <ChoiceGroup form label="처음 여는 화면" options={["배치판", "오늘 할 일"] as const} value={[account.home === "/board" ? "배치판" : "오늘 할 일"]} onPick={(v) => editAccount(demo.role, { home: HOMES[v] })} />
         </Line>
         <Line label="화면 움직임 줄이기" help="숫자와 화면이 움직이지 않고 바로 바뀝니다.">
           <button type="button" role="switch" aria-checked={demo.calm} aria-label="화면 움직임 줄이기" onClick={() => setCalm(!demo.calm)} className={`flex h-11 w-[72px] items-center rounded-pill px-1.5 transition-colors ${demo.calm ? "justify-end bg-ink" : "justify-start bg-line"}`}>

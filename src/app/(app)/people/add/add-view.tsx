@@ -251,7 +251,7 @@ function PersonRow({ item, issue, settled, onEdit }: ReturnType<typeof inspect> 
             {issue.past.appliedOn.slice(0, 4)}년 {formatDay(issue.past.appliedOn)}에{" "}
             {issue.samePhone ? "같은 이름과 연락처로 지원한 기록이 있습니다." : `이름이 같은 분이 다른 번호(${issue.past.phone})로 지원했습니다.`}
           </p>
-          <ChoiceGroup label={`${item.name} 님이 같은 사람인지`} options={SAME} value={item.same ? [item.same] : []} onPick={(same) => onEdit({ same })} />
+          <ChoiceGroup form label={`${item.name} 님이 같은 사람인지`} options={SAME} value={item.same ? [item.same] : []} onPick={(same) => onEdit({ same })} />
         </>
       )}
     </li>

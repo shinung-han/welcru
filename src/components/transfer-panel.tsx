@@ -82,7 +82,7 @@ function TransferForm({ p, start, onClose }: { p: Staff; start?: Transfer; onClo
   const label = "flex min-w-0 flex-col gap-1.5 text-label text-sub";
   return (
     <div className="slide-in flex flex-col gap-4 rounded-panel border border-line p-6">
-      <div className="flex flex-col gap-1.5 text-label text-sub">누가 정했나요?<ChoiceGroup label="이동 사유" options={TRANSFER_WHYS} value={why ? [why] : []} onPick={setWhy} /></div>
+      <div className="flex flex-col gap-1.5 text-label text-sub">누가 정했나요?<ChoiceGroup form label="이동 사유" options={TRANSFER_WHYS} value={why ? [why] : []} onPick={setWhy} /></div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className={label}>옮길 부서
           <select value={dept} onChange={(e) => pickDept(e.target.value)} className={inputLook}><DeptOptions of={w.departments} /></select>

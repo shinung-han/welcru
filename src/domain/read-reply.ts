@@ -69,3 +69,9 @@ export function acceptReply(raw: ReplyDraft, shifts: Shift[], today: IsoDate): R
     canStartOn: isDate(raw.canStartOn) ? (raw.canStartOn < today ? today : raw.canStartOn) : null,
   };
 }
+
+/** 그 부서에 있는 시간대만 남긴다. 남은 시간대가 없으면 출근 답도 다시 묻는다. */
+export function keepShifts(d: ReplyDraft, shifts: Shift[]): ReplyDraft {
+  const picked = d.shifts.filter((id) => shifts.some((s) => s.id === id));
+  return { ...d, shifts: picked, cannotReach: picked.length || !d.shifts.length ? d.cannotReach && d.cannotReach.filter((id) => picked.includes(id)) : null };
+}

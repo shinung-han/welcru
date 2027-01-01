@@ -47,7 +47,7 @@ export function CallForm({ a, w, onSaved }: { a: Applicant; w: Workplace; onSave
             <SectionTitle icon={CircleHelp}>{x.q}</SectionTitle>
             <p className="text-label text-sub">{x.why}</p>
           </div>
-          <ChoiceGroup label={x.q} options={[...x.options, AGAIN]} value={[picked[x.item] ?? ""]} onPick={(v) => setPicked({ ...picked, [x.item]: v })} />
+          <ChoiceGroup form label={x.q} options={[...x.options, AGAIN]} value={[picked[x.item] ?? ""]} onPick={(v) => setPicked({ ...picked, [x.item]: v })} />
           {x.item === "시작일" && picked["시작일"] && picked["시작일"] !== AGAIN && <p className="text-note text-sub">{formatDay(starts[picked["시작일"]])}부터로 기록합니다.</p>}
         </section>
       ))}

@@ -110,7 +110,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
               {unread.staff.name} 님의 {formatDay(`${w.roster.month}-${String(unread.day + 1).padStart(2, "0")}`)} 칸에 &ldquo;{unread.raw}&rdquo;라고 적혀 있습니다. 어느 쪽인가요?
             </p>
           </div>
-          <ChoiceGroup
+          <ChoiceGroup form
             label={`${unread.staff.name} 님의 근무`}
             options={[...shiftsOf(w, unread.staff.dept).map((s) => s.name), OFF]}
             value={[]}
@@ -209,7 +209,7 @@ function ReadSummary({ read, departments, onApply, onCancel }: { read: ReadRoste
           {read.missing.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-2.5">
               <span><strong className="mr-2.5 font-semibold">{p.name}</strong><span className="text-label text-sub">{deptName(departments, p.dept)}</span></span>
-              <ChoiceGroup label={`${p.name} 님`} options={["재직 유지", "퇴사"]} value={[leave.includes(p.id) ? "퇴사" : "재직 유지"]} onPick={(x) => setLeave([...leave.filter((id) => id !== p.id), ...(x === "퇴사" ? [p.id] : [])])} />
+              <ChoiceGroup form label={`${p.name} 님`} options={["재직 유지", "퇴사"]} value={[leave.includes(p.id) ? "퇴사" : "재직 유지"]} onPick={(x) => setLeave([...leave.filter((id) => id !== p.id), ...(x === "퇴사" ? [p.id] : [])])} />
             </li>
           ))}
         </ul>

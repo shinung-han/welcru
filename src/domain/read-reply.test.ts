@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { saesol } from "@/data/saesol";
 import { EXAMPLE_REPLY } from "@/data/example-reply";
-import { acceptReply, EMPTY_REPLY, readReply } from "./read-reply";
+import { acceptReply, EMPTY_REPLY, keepShifts, readReply } from "./read-reply";
 
 const read = (t: string) => readReply(t, saesol.shifts, "2027-01-14");
 
@@ -23,4 +23,10 @@ it("예시 답장은 낱말만으로 거의 읽지 못하지만 틀린 값을 �
 it("AI가 없는 시간대나 날짜를 만들면 받지 않는다", () => {
   expect(acceptReply({ ...EMPTY_REPLY, shifts: ["D", "Z"], cannotReach: ["A"], canStartOn: "2027-02-31" }, saesol.shifts, "2027-01-14"))
     .toEqual({ ...EMPTY_REPLY, shifts: ["D"], cannotReach: [] });
+});
+
+it("부서에 없는 시간대는 빼고, 남은 시간대가 없으면 출근도 다시 묻는다", () => {
+  const some = saesol.shifts.filter((s) => s.id !== "B");
+  expect(keepShifts({ ...EMPTY_REPLY, shifts: ["B", "E"], cannotReach: ["B"] }, some)).toMatchObject({ shifts: ["E"], cannotReach: [] });
+  expect(keepShifts({ ...EMPTY_REPLY, shifts: ["B"], cannotReach: [] }, some)).toMatchObject({ shifts: [], cannotReach: null });
 });

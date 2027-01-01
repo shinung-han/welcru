@@ -4,7 +4,7 @@ export function ScorePicker({ label, value, onPick }: { label: string; value: nu
     <div role="group" aria-label={`${label} 점수`} className="flex gap-1.5">
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" aria-pressed={value === n} aria-label={`${n}점`} onClick={() => onPick(value === n ? null : n)}
-          className={`press size-11 rounded-pill font-semibold ${value !== null && n <= value ? "bg-ink text-white" : "text-sub hover:bg-fill hover:text-ink"}`}>{n}</button>
+          className={`press size-11 rounded-pill border font-semibold ${value !== null && n <= value ? "border-ink bg-ink text-white" : "border-control hover:bg-fill"}`}>{n}</button>
       ))}
     </div>
   );

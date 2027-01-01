@@ -24,7 +24,7 @@ export function InterviewTimes() {
       <div className="grid gap-x-12 gap-y-8 pb-6 lg:grid-cols-2">
         <div className="flex flex-col items-start gap-3">
           <SectionTitle icon={Timer}>면접 한 번에 걸리는 시간</SectionTitle>
-          <ChoiceGroup label="면접 시간" options={LENGTHS} value={[`${minutesPer(w)}분`]} onPick={(x) => Number.parseInt(x) !== minutesPer(w) && updateWorkplace(setInterviewTimes({ ...t, minutes: Number.parseInt(x) }), { kind: "지원자", text: `면접 한 번을 ${x}으로 정함` })} />
+          <ChoiceGroup form label="면접 시간" options={LENGTHS} value={[`${minutesPer(w)}분`]} onPick={(x) => Number.parseInt(x) !== minutesPer(w) && updateWorkplace(setInterviewTimes({ ...t, minutes: Number.parseInt(x) }), { kind: "지원자", text: `면접 한 번을 ${x}으로 정함` })} />
           <p className="text-label text-sub">안내 문자에 적힙니다. 이 시간 안에 다른 면접이 있으면 겹친다고 알립니다.</p>
         </div>
         <div className="flex flex-col items-start gap-3">

@@ -146,7 +146,7 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
     <section className="flex flex-col gap-5">
       {again && <p className="rounded-item border border-signal px-5 py-4">{a.trail?.[0]?.text}. 확인한 뒤 다시 요청해 주세요.</p>}
       <SectionTitle icon={ClipboardCheck}>{again ? "확인한 내용" : "내 의견"}</SectionTitle>
-      {!again && <ChoiceGroup label="결과" options={["합격", "보류", "불합격"] as const} value={result ? [result] : []} onPick={setResult} />}
+      {!again && <ChoiceGroup form label="결과" options={["합격", "보류", "불합격"] as const} value={result ? [result] : []} onPick={setResult} />}
       {result === "합격" && (
         <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-4">

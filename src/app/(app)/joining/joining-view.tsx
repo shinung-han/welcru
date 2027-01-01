@@ -140,7 +140,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
                       <div role="group" aria-label="받은 서류" className="flex flex-wrap gap-2 pb-2 pl-14">
                         {PAPERS.map((p) => {
                           const on = h.papers.includes(p);
-                          return <button key={p} type="button" aria-pressed={on} onClick={() => updateWorkplace(setPapers(h.id, on ? h.papers.filter((x) => x !== p) : [...h.papers, p]), note(`${p}${on ? "을 받지 않음으로 고침" : "을 받음"}`))} className={`press min-h-10 rounded-pill px-4 text-label font-semibold ${on ? "bg-ink text-white" : "text-sub hover:bg-fill hover:text-ink"}`}>{p}</button>;
+                          return <button key={p} type="button" aria-pressed={on} onClick={() => updateWorkplace(setPapers(h.id, on ? h.papers.filter((x) => x !== p) : [...h.papers, p]), note(`${p}${on ? "을 받지 않음으로 고침" : "을 받음"}`))} className={`press min-h-10 rounded-pill border px-4 text-label font-semibold ${on ? "border-ink bg-ink text-white" : "border-control hover:bg-fill"}`}>{p}</button>;
                         })}
                       </div>
                     )}
@@ -256,7 +256,7 @@ function Talk({ h, w, step }: { h: Hire; w: Workplace; step: OnboardingStep }) {
     <section className="flex flex-col gap-3 rounded-panel bg-fill p-6">
       <SectionTitle icon={MessagesSquare}>{step}에 물어볼 것</SectionTitle>
       <ul className="list-disc pl-5 text-label text-sub"><li>지금 시간대로 계속 일할 수 있나요?</li><li>일하면서 가장 헷갈리는 장소나 업무가 있나요?</li><li>도움이 필요한 일이 있나요?</li></ul>
-      <ChoiceGroup label="앞으로의 생각" options={PLANS} value={plan ? [plan] : []} onPick={setPlan} onFill />
+      <ChoiceGroup form label="앞으로의 생각" options={PLANS} value={plan ? [plan] : []} onPick={setPlan} onFill />
       {plan === "옮기고 싶음" && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <select aria-label="옮기고 싶은 부서" value={wishDept} onChange={(e) => pickWishDept(e.target.value)} className={inputLook}>

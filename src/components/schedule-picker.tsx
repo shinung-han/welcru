@@ -63,7 +63,7 @@ export function SchedulePicker({ w, a, from, value, onChange }: { w: Workplace; 
                 </li>
               ) : (
                 <li key={r.at}>
-                  <button type="button" aria-pressed={at === r.at && !typed} onClick={() => { setTyped(""); onChange({ on: day, at: r.at }); }} className={`press grid min-h-11 w-full grid-cols-[112px_minmax(0,1fr)] items-center gap-2 rounded-input border px-4 text-left text-label ${at === r.at && !typed ? "border-ink bg-ink text-white" : "border-line hover:border-ink"}`}>
+                  <button type="button" aria-pressed={at === r.at && !typed} onClick={() => { setTyped(""); onChange({ on: day, at: r.at }); }} className={`press grid min-h-11 w-full grid-cols-[112px_minmax(0,1fr)] items-center gap-2 rounded-input border px-4 text-left text-label ${at === r.at && !typed ? "border-ink bg-ink text-white" : "border-control hover:border-ink"}`}>
                     <span className="font-semibold">{formatClock(r.at)}</span><span className={at === r.at && !typed ? "" : "text-sub"}>{at === r.at && !typed ? "골랐음" : "비어 있음"}</span>
                   </button>
                 </li>

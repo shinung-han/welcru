@@ -191,7 +191,7 @@ function Decline({ list, result, today, onDone }: { list: Applicant[]; result: "
         : [{ icon: CalendarX, text: "이번 채용에서 더 진행하지 않습니다. 잡힌 면접 시간은 비웁니다." }, { icon: BellOff, text: "적은 이유는 지원자에게 보내지 않습니다." }, { icon: Undo2, text: "잘못 눌러도 변경 기록에서 되돌릴 수 있습니다." }]} />
       <div className="flex flex-col gap-3">
         <h3 className="font-semibold">{hold ? "보류하는 이유" : "불합격 이유"}</h3>
-        <ChoiceGroup label="자주 쓰는 이유" options={REASONS[result]} value={[reason]} onPick={setReason} />
+        <ChoiceGroup form label="자주 쓰는 이유" options={REASONS[result]} value={[reason]} onPick={setReason} />
         <textarea aria-label={`${result} 이유`} value={reason} rows={2} maxLength={300} placeholder="직접 적어도 됩니다." onChange={(e) => setReason(e.target.value)} className="w-full rounded-input border border-control bg-white p-4 text-body" />
         {unfair && <p className="text-label text-signal">나이, 외모, 가족, 건강처럼 일과 관계없는 이유는 적을 수 없습니다.</p>}
       </div>
@@ -199,7 +199,7 @@ function Decline({ list, result, today, onDone }: { list: Applicant[]; result: "
         <div className="flex flex-col gap-3">
           <h3 className="font-semibold">다시 볼 날</h3>
           <div className="flex flex-wrap gap-2">
-            <ChoiceGroup label="다시 볼 날" options={["정하지 않음", ...Object.keys(AGAIN)]} value={[again === "" ? "정하지 않음" : Object.entries(AGAIN).find(([, n]) => addDays(today, n) === again)?.[0] ?? ""]} onPick={(k) => setAgain(k in AGAIN ? addDays(today, AGAIN[k as keyof typeof AGAIN]) : "")} />
+            <ChoiceGroup form label="다시 볼 날" options={["정하지 않음", ...Object.keys(AGAIN)]} value={[again === "" ? "정하지 않음" : Object.entries(AGAIN).find(([, n]) => addDays(today, n) === again)?.[0] ?? ""]} onPick={(k) => setAgain(k in AGAIN ? addDays(today, AGAIN[k as keyof typeof AGAIN]) : "")} />
             <DateInput aria-label="다시 볼 날짜" min={today} value={again} onDate={setAgain} className={inputLook} />
           </div>
           {again && <p className="text-note text-sub">다시 볼 날이 지나고 7일 뒤까지 지원 정보를 지우지 않고 둡니다.</p>}

@@ -60,7 +60,7 @@ export function DraftView() {
         <div className="flex flex-col gap-8">
           <section className="flex flex-col gap-3">
             <SectionTitle icon={LayoutGrid}>이번에 모집할 부서와 시간대</SectionTitle>
-            <ChoiceGroup
+            <ChoiceGroup form
               many
               label="모집할 부서와 시간대"
               options={[...labels.keys()]}
@@ -76,7 +76,7 @@ export function DraftView() {
             <SectionTitle icon={SlidersHorizontal}>직접 정할 것</SectionTitle>
             <TextField label="급여" value={pay} placeholder="비워 두면 초안에 표시됩니다" onChange={(e) => change(() => setPay(e.target.value))} />
             <span className="text-label text-sub">주말 근무</span>
-            <ChoiceGroup label="주말 근무" options={WEEKENDS} value={[weekend]} onPick={(v) => change(() => setWeekend(v))} />
+            <ChoiceGroup form label="주말 근무" options={WEEKENDS} value={[weekend]} onPick={(v) => change(() => setWeekend(v))} />
             {custom !== null && (
               <p className="text-label">
                 직접 고친 글에는 왼쪽에서 바꾼 내용이 들어가지 않습니다.{" "}

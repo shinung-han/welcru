@@ -93,7 +93,7 @@ export function RecordReply({ a, w, onDone, onMessage }: { a: Applicant; w: Work
     return (
       <>
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-          <ChoiceGroup label="새 날짜를 정했는지" options={WAYS} value={[way]} onPick={setWay} />
+          <ChoiceGroup form label="새 날짜를 정했는지" options={WAYS} value={[way]} onPick={setWay} />
           <button type="button" onClick={() => setChanging(false)} className="min-h-11 text-label text-sub underline">다른 답 고르기</button>
         </div>
         {way === WAYS[0] ? <PlanInterview a={a} w={w} asked onDone={onMessage} /> : <Postpone a={a} w={w} onDone={onDone} />}
@@ -133,7 +133,7 @@ function Postpone({ a, w, onDone }: { a: Applicant; w: Workplace; onDone: () => 
     <>
       <div className="flex flex-col gap-3">
         <h3 className="font-semibold">언제가 좋다고 했나요?</h3>
-        <ChoiceGroup label="희망 시기" options={Object.keys(times)} value={[wish]} onPick={(v) => { setWish(v); setFrom(times[v]); }} />
+        <ChoiceGroup form label="희망 시기" options={Object.keys(times)} value={[wish]} onPick={(v) => { setWish(v); setFrom(times[v]); }} />
         <input aria-label="지원자가 말한 희망 시기" value={wish} maxLength={60} placeholder="들은 대로 적어도 됩니다. 예: 연휴 지나고 평일 오후" onChange={(e) => setWish(e.target.value)} className={`${inputLook} w-full`} />
       </div>
       <label className="flex flex-col items-start gap-1.5 text-label text-sub">다시 연락할 날
