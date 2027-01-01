@@ -1,6 +1,6 @@
 "use client";
 
-import { ColumnHead } from "@/components/column-head";
+import { CELLS, ColumnHead } from "@/components/column-head";
 import { wantText } from "@/domain/department";
 import { FileX, ShieldCheck, Sprout } from "lucide-react";
 import { useState } from "react";
@@ -58,9 +58,9 @@ export function ResultsView() {
             <div className={`${columns} border-b border-line px-3 pb-2.5 text-note text-sub`}><ColumnHead>이름</ColumnHead><ColumnHead>다음에 연락해도 되는지</ColumnHead><ColumnHead>서류 파기 예정일</ColumnHead></div>
             <ul key={result} className="rise">
               {list.map((a) => (
-                <li key={a.id} className={`${columns} relative min-h-[58px] rounded-item px-3 isolate ${a.id === look.id ? "" : "hover:bg-hover"}`}>
+                <li key={a.id} className={`${columns} relative min-h-[58px] rounded-item px-3 isolate ${CELLS.all} ${a.id === look.id ? "" : "hover:bg-hover"}`}>
                   {a.id === look.id && <Slide id="result" className="-z-10 rounded-item bg-fill" />}
-                  <button type="button" aria-pressed={a.id === look.id} onClick={() => setLook(a.id)} className="min-h-11 text-left font-semibold before:absolute before:inset-0">{a.name}<span className="block text-note font-normal text-sub">{wantText(w, a).replace(" 가능", "")}</span></button>
+                  <button type="button" aria-pressed={a.id === look.id} onClick={() => setLook(a.id)} className="min-h-11 font-semibold before:absolute before:inset-0">{a.name}<span className="block text-note font-normal text-sub">{wantText(w, a).replace(" 가능", "")}</span></button>
                   <span>{result === "합격" ? "입사 준비로 이어짐" : a.keepConsent ? "6개월 동안 괜찮음" : "원하지 않음"}</span>
                   <span className="text-sub">{result === "합격" ? "해당 없음" : drop}</span>
                 </li>

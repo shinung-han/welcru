@@ -8,13 +8,13 @@ import type { DeptId, Place, ShiftId, Workplace } from "./types";
 /** 설정 화면에서 고치는 한 부서의 시간대. sources는 저장하면 이 칸으로 옮겨 올 지금의 자리다. */
 export type DraftSlot = { key: string; name: string; start: string; end: string; weekday: number; weekend: number; sources: Place[] };
 /** sources는 이 부서로 합칠 지금의 부서다. */
-export type DraftDept = { id: DeptId; name: string; sources: DeptId[]; slots: DraftSlot[] };
+export type DraftDept = { id: DeptId; name: string; icon?: string; sources: DeptId[]; slots: DraftSlot[] };
 export type SettingsDraft = { name: string; capacity: number; depts: DraftDept[] };
 
 export const draftOf = (w: Workplace): SettingsDraft => ({
   name: w.name, capacity: capacityOf(w).total,
   depts: w.departments.map((d) => ({
-    id: d.id, name: d.name, sources: [d.id],
+    id: d.id, name: d.name, ...(d.icon ? { icon: d.icon } : {}), sources: [d.id],
     slots: shiftsOf(w, d.id).map((s) => ({ key: `${d.id} ${s.id}`, name: s.name, start: s.start, end: s.end, ...needOf(s, d.id), sources: [{ dept: d.id, shift: s.id }] })),
   })),
 });
@@ -24,6 +24,7 @@ const editDept = (d: SettingsDraft, id: DeptId, fn: (x: DraftDept) => DraftDept)
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 export const renameDept = (id: DeptId, name: string) => (d: SettingsDraft) => editDept(d, id, (x) => ({ ...x, name }));
+export const setDeptIcon = (id: DeptId, icon: string) => (d: SettingsDraft) => editDept(d, id, (x) => ({ ...x, icon }));
 /** 새 부서는 첫 부서와 같은 시간대를 정원 0명으로 가지고 시작한다. */
 export const addDept = (name: string) => (d: SettingsDraft, w: Workplace): SettingsDraft => {
   const id = `dept-${nextNumber([...w.departments, ...d.depts].map((x) => x.id), "dept-")}`;

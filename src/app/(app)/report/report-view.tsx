@@ -1,9 +1,11 @@
 "use client";
 
+import { DeptLabel } from "@/components/dept-icon";
 import { withGa } from "@/domain/josa";
-import { ColumnHead } from "@/components/column-head";
+import { CELLS, ColumnHead } from "@/components/column-head";
 import { Building2, ChevronRight, Clock, Copy, Download, Ellipsis, FilePenLine, Filter, Gavel, Pencil, Printer, Save, ScanSearch, TrendingUpDown, X } from "lucide-react";
 import Link from "next/link";
+import { ReportTabs } from "./report-tabs";
 import { useState, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { MoreMenu } from "@/components/more-menu";
@@ -78,7 +80,8 @@ export function ReportView() {
         </div>}>
         <span className="print:hidden">{state}</span>
       </PageTitle>
-      <div className="flex flex-wrap items-center gap-3 print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <ReportTabs />
         <select aria-label="보고서 고르기" value={past?.id ?? ""} onChange={(e) => { setWeek(e.target.value); setText(null); }} className={`${inputLook} max-sm:w-full`}>
           <option value="">이번 주, {weekLabel(draft)}</option>
           {before.map((r) => <option key={r.id} value={r.id}>{weekLabel(r)}</option>)}
@@ -155,6 +158,7 @@ const Lines = ({ children }: { children: ReactNode }) => <ul className="border-b
 
 /** 결론을 뒷받침하는 숫자 */
 function Details({ facts }: { facts: ReportFacts }) {
+  const { departments } = useDemo().workplace;
   const max = Math.max(1, facts.funnel[0]?.count ?? 0);
   return (
     <>
@@ -174,24 +178,24 @@ function Details({ facts }: { facts: ReportFacts }) {
         ) : <p className="text-sub">이때는 진행 중인 공고의 지원자가 없었습니다.</p>}
       </section>
       <Table icon={Building2} title="부서별 인원" head={["부서", "정원", "정해진 사람", "남는 빈자리"]}
-        rows={facts.depts.map((d) => ({ id: d.id, name: d.name, cells: [d.need, d.filled], gap: d.gap ? `${d.gap}명 (${d.where})` : "" }))} />
+        rows={facts.depts.map((d) => ({ id: d.id, name: <DeptLabel d={{ name: d.name, icon: departments.find((x) => x.id === d.id)?.icon }} className="gap-1.5" />, cells: [d.need, d.filled], gap: d.gap ? `${d.gap}명 (${d.where})` : "" }))} />
       <Table icon={Clock} title="시간대별 인원" head={["시간대", "정원", "지금", "시작 예정", "남는 빈자리"]}
         rows={facts.rows.map((r) => ({ id: r.id, name: r.name, cells: [r.need, r.now, people(r.coming)], gap: r.gap ? `${r.gap}명` : "" }))} />
     </>
   );
 }
 
-function Table({ icon, title, head, rows }: { icon: typeof Clock; title: string; head: string[]; rows: { id: string; name: string; cells: (string | number)[]; gap: string }[] }) {
+function Table({ icon, title, head, rows }: { icon: typeof Clock; title: string; head: string[]; rows: { id: string; name: ReactNode; cells: (string | number)[]; gap: string }[] }) {
   return (
     <section className="break-inside-avoid">
       <SectionTitle icon={icon} className="pb-3">{title}</SectionTitle>
       <div role="region" aria-label={`${title} 표`} tabIndex={0} className="relative overflow-x-auto overscroll-x-contain">
-        <table className="w-full min-w-[520px]">
+        <table className={`w-full min-w-[520px] ${CELLS.all}`}>
           <thead><tr className="border-b border-line text-note text-sub">{head.map((h) => <th key={h} scope="col" className="pb-2.5 font-normal"><ColumnHead>{h}</ColumnHead></th>)}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="h-12 border-b border-line print:h-9">
-                <th scope="row" className="text-left font-semibold">{r.name}</th>
+                <th scope="row" className="font-semibold">{r.name}</th>
                 {r.cells.map((c, i) => <td key={i}>{c}</td>)}
                 <td className={r.gap ? "font-semibold text-signal" : ""}>{r.gap || "없음"}</td>
               </tr>

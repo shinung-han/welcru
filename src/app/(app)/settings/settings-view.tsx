@@ -1,9 +1,11 @@
 "use client";
 
-import { Building2, ChevronRight, Clock, RotateCcw, Save, Users } from "lucide-react";
+import { DeptLabel, deptPicture } from "@/components/dept-icon";
+import { Building2, ChevronRight, Clock, LayoutGrid, RotateCcw, Save, Users } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
+import { LeaveGuard } from "@/components/leave-guard";
 import { PageTitle } from "@/components/page-title";
 import { ResetButton } from "@/components/reset-button";
 import { RollText } from "@/components/roll";
@@ -21,7 +23,6 @@ import { updateWorkplace, useWorkplace } from "@/state/store";
 import { Departments } from "./departments";
 import { FillBar, FillFigure, ShiftTiles } from "./fill";
 import { InterviewTimes } from "./interview-times";
-import { LeaveGuard } from "./leave-guard";
 import { Count, ShiftsEditor, type Edit } from "./shifts-editor";
 import { TABS, type Tab } from "./tabs";
 
@@ -48,7 +49,7 @@ export function SettingsView({ start }: { start: Tab }) {
   const slots = w.interviewTimes.times.length * 5 - w.interviewTimes.closed.length;
   const [title, guide] = {
     "시간대와 정원": [short ? `평일 정원 ${need}명 중 ${short}명이 부족합니다` : `평일 정원 ${need}명이 모두 채워집니다`, "부서마다 시간대의 이름과 시각, 필요한 인원을 따로 정합니다. 부서를 고르면 고칠 수 있습니다."],
-    부서: [`부서 ${w.departments.length}곳에서 함께 일합니다`, "이름과 순서를 바꾸고 저장을 누르면 모든 화면에 반영됩니다."],
+    부서: [`부서 ${w.departments.length}곳에서 함께 일합니다`, "이름, 아이콘, 순서를 바꾸고 저장을 누르면 모든 화면에 반영됩니다."],
     "면접과 급여일": [`한 주에 ${slots}명까지 면접할 수 있습니다`, "바꾸면 바로 저장되고, 아래 알림에서 되돌릴 수 있습니다."],
   }[tab];
   function save() {
@@ -65,7 +66,7 @@ export function SettingsView({ start }: { start: Tab }) {
           <section className="flex min-w-0 flex-[1_1_640px] flex-col gap-5">
             {tab === "부서" ? <Departments draft={draft} next={next} edit={edit} /> : (
               <>
-                <ChoiceGroup label="부서" options={[ALL, ...draft.depts.map((d) => d.name || "이름 없음")]} value={[dept ? dept.name || "이름 없음" : ALL]} onPick={(l) => setDept(draft.depts.find((d) => (d.name || "이름 없음") === l)?.id ?? "")} />
+                <ChoiceGroup label="부서" picture={(l) => { const d = draft.depts.find((x) => (x.name || "이름 없음") === l); return d ? deptPicture(d) : LayoutGrid; }} options={[ALL, ...draft.depts.map((d) => d.name || "이름 없음")]} value={[dept ? dept.name || "이름 없음" : ALL]} onPick={(l) => setDept(draft.depts.find((d) => (d.name || "이름 없음") === l)?.id ?? "")} />
                 {dept ? (
                   <section className="flex flex-col gap-4">
                     <SectionTitle icon={Clock}>{dept.name}의 시간대와 정원</SectionTitle>
@@ -109,7 +110,7 @@ function Overview({ draft, next, edit, onDept }: { draft: SettingsDraft; next: W
             return (
               <li key={d.id} className="flex flex-col gap-3 border-b border-line py-5">
                 <button type="button" onClick={() => onDept(d.id)} className="group press -mx-3 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-item px-3 py-1.5 text-left hover:bg-hover">
-                  <strong className="w-20 truncate sm:w-28 text-section font-bold">{d.name || "이름 없음"}</strong>
+                  <strong className="w-24 text-section font-bold sm:w-32"><DeptLabel d={{ ...d, name: d.name || "이름 없음" }} className="gap-2" /></strong>
                   <span className="flex min-w-[150px] flex-1 flex-col gap-1.5"><FillFigure {...sumSeats(seats)} /><FillBar {...sumSeats(seats)} /></span>
                   <span className="flex items-center gap-1 text-label font-semibold"><span className="max-sm:hidden">고치기</span><ChevronRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" /></span>
                 </button>

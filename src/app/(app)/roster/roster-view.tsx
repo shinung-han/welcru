@@ -144,7 +144,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
               <tbody>
                 {rows.map((s) => (
                   <tr key={s.id} className="border-b border-line">
-                    <th scope="row" className="truncate text-left text-figure font-bold">{s.name}</th>
+                    <th scope="row" className="truncate text-figure font-bold">{s.name}</th>
                     {days.map((d) => {
                       if (!inMonth(d)) return <td key={d} className="text-sub">–</td>;
                       const { have, gap } = countDay(w, s, d, dept);

@@ -1,6 +1,6 @@
 "use client";
 
-import { ColumnHead } from "@/components/column-head";
+import { CELLS, ColumnHead } from "@/components/column-head";
 import { Lock, LockOpen, Megaphone, Plus, Users } from "lucide-react";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
@@ -54,11 +54,11 @@ export function PostingsView() {
             <ColumnHead>공고</ColumnHead><ColumnHead>부서와 시간대</ColumnHead><ColumnHead>올린 날</ColumnHead><ColumnHead>지원자</ColumnHead><ColumnHead>상태</ColumnHead>
           </div>
           {rows.map((p) => (
-            <div key={p.id} className={`${columns} min-h-16 border-b py-2 border-line`}>
-              <button type="button" aria-pressed={p.id === picked.id} onClick={() => setPickedId(p.id)} className={`min-h-11 text-left font-semibold underline-offset-4 ${p.id === picked.id ? "" : "underline"}`}>
+            <div key={p.id} className={`${columns} min-h-16 border-b border-line py-2 ${CELLS.all}`}>
+              <button type="button" aria-pressed={p.id === picked.id} onClick={() => setPickedId(p.id)} className={`min-h-11 font-semibold underline-offset-4 ${p.id === picked.id ? "" : "underline"}`}>
                 {p.name}
               </button>
-              <span>{seatsText(w, p.seats)}</span>
+              <span className="text-balance">{seatsText(w, p.seats)}</span>
               <span>{formatDay(p.postedOn)}</span>
               <span>{stepsOf(p, w)[0][1]}명</span>
               <span className={p.closedOn ? "text-sub" : ""}>{p.closedOn ? "마감" : "모집 중"}</span>

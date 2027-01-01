@@ -8,7 +8,7 @@ export type IsoDate = string;
 
 export type DeptId = string;
 /** 부서. 순서는 화면에 보이는 순서다. */
-export type Department = { id: DeptId; name: string };
+export type Department = { id: DeptId; name: string; /** 설정에서 고른 아이콘(DEPT_ICONS의 이름). 없으면 이름을 보고 정한다. */ icon?: string };
 export type Need = { weekday: number; weekend: number };
 
 /**
@@ -210,6 +210,11 @@ export type ReportFacts = {
 /** facts가 없는 것은 글만 저장하던 때의 보고다. */
 export type Report = { id: string; from: IsoDate; to: IsoDate; text: string; savedAt: string; facts?: ReportFacts };
 
+/** 업무일지의 한 줄. base는 기록에서 만든 글이고 text와 다르면 사람이 고친 것이다. from은 그 줄이 나온 메모의 글이다. */
+export type WorkRow = { id: string; section: string; text: string; base?: string; from?: string };
+/** 하루의 업무일지. 저장한 뒤 기록이 바뀌어도 저장한 글은 그대로다. removed는 지운 기록 줄의 id, memo는 아직 정리하지 않은 메모다. */
+export type WorkLog = { id: string; on: IsoDate; rows: WorkRow[]; removed: string[]; memo: string; savedAt: string };
+
 /** 본인이 보관에 동의한 지난 지원 기록 */
 export type PastRecord = {
   id: string;
@@ -286,6 +291,7 @@ export type Workplace = {
   /** 저장해 둔 문자 문구. 없으면 기본 문구만 쓴다. */
   templates?: Template[];
   reports: Report[];
+  worklogs: WorkLog[];
   log: LogEntry[];
 };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ColumnHead } from "@/components/column-head";
+import { CELLS, ColumnHead } from "@/components/column-head";
 import { wantText } from "@/domain/department";
 import { CalendarDays, CalendarPlus } from "lucide-react";
 import Link from "next/link";
@@ -44,14 +44,14 @@ export function DayBeforeView() {
               const gone = i.on !== day;
               const at = gone ? i.movedFrom!.split(" ")[1] : i.at;
               return (
-                <li key={a.id} className={`${columns} min-h-[60px] border-b border-line ${gone ? "text-sub" : ""}`}>
+                <li key={a.id} className={`${columns} min-h-[60px] border-b border-line ${CELLS.all} ${gone ? "text-sub" : ""}`}>
                   <span>{formatClock(at)}</span>
-                  <Link href={`/people/${a.id}`} className="flex min-h-11 items-center font-semibold hover:underline">{a.name}</Link>
+                  <Link href={`/people/${a.id}`} className="flex min-h-11 items-center justify-center font-semibold hover:underline">{a.name}</Link>
                   <span>{wantText(w, a).replace(" 가능", "")}</span>
                   <span className={!gone && i.reply !== "참석" ? "text-signal" : ""}>{gone ? `${formatDay(i.on)}로 옮김` : i.silentOn && i.reply === "기다림" ? "다시 물었지만 답 없음" : TEXT[i.reply]}</span>
-                  {gone ? <span className="text-right">빈 시간이 생김</span>
+                  {gone ? <span>빈 시간이 생김</span>
                     : (
-                      <span className="flex items-center justify-end gap-3">
+                      <span className="flex items-center justify-center gap-3">
                         {i.reply === "기다림" ? <a href={`tel:${a.phone}`} className="flex min-h-11 items-center underline">전화하기</a>
                             : i.reply === "참석" && <Link href={`/interview/${a.id}`} className="flex min-h-11 items-center underline">면접 메모</Link>}
                         <button type="button" onClick={() => setActing(a.id)} className="press min-h-11 rounded-pill px-4 text-label font-semibold hover:bg-ink/6">{i.reply === "보내기 전" ? "문자 보내기" : i.reply === "참석" ? "답 바꾸기" : "답 기록"}</button>
@@ -61,12 +61,12 @@ export function DayBeforeView() {
               );
             })}
             {later.map((a) => (
-              <li key={a.id} className={`${columns} min-h-[60px] border-b border-line text-sub`}>
+              <li key={a.id} className={`${columns} min-h-[60px] border-b border-line text-sub ${CELLS.all}`}>
                 <span>{formatClock(a.later!.before!.slice(11))}</span>
-                <Link href={`/people/${a.id}`} className="flex min-h-11 items-center font-semibold hover:underline">{a.name}</Link>
+                <Link href={`/people/${a.id}`} className="flex min-h-11 items-center justify-center font-semibold hover:underline">{a.name}</Link>
                 <span>{wantText(w, a).replace(" 가능", "")}</span>
                 <span>일정 변경 요청, {formatDay(a.later!.from)}에 다시 연락</span>
-                <span className="text-right">빈 시간이 생김</span>
+                <span>빈 시간이 생김</span>
               </li>
             ))}
           </ul>

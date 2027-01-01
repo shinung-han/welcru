@@ -1,5 +1,6 @@
 "use client";
 
+import { CELLS } from "@/components/column-head";
 import { CalendarClock, Clock, Ellipsis, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { memo } from "react";
@@ -36,9 +37,9 @@ export const PersonRow = memo(function PersonRow({ a, status, w, on, can, remova
   };
   const cell = "hidden text-label xl:block";
   return (
-    <li className={`grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-1 border-b border-line py-3 row-hover lg:grid-cols-[28px_minmax(0,1fr)_auto] xl:gap-x-3.5 xl:py-2 ${PERSON_COLUMNS} ${on ? "before:opacity-100" : ""}`}>
+    <li className={`grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-1 border-b border-line py-3 row-hover ${CELLS.xl} lg:grid-cols-[28px_minmax(0,1fr)_auto] xl:gap-x-3.5 xl:py-2 ${PERSON_COLUMNS} ${on ? "before:opacity-100" : ""}`}>
       {can ? <input type="checkbox" aria-label={`${a.name} 님 선택`} checked={on} onChange={() => onPick(a.id)} /> : <span />}
-      <Link href={`/people/${a.id}`} className="flex min-h-11 items-center gap-2 font-semibold hover:underline">{a.name}<span className="text-label font-normal text-sub xl:hidden">{status}</span></Link>
+      <Link href={`/people/${a.id}`} className="flex min-h-11 items-center gap-2 font-semibold hover:underline xl:justify-center">{a.name}<span className="text-label font-normal text-sub xl:hidden">{status}</span></Link>
       <span className={cell}>{status}{a.pastId && <span className="block text-note text-sub">전에도 지원함</span>}</span>
       <span className={cell}>{dept}</span>
       {facts

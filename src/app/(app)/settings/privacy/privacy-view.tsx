@@ -1,6 +1,6 @@
 "use client";
 
-import { ColumnHead } from "@/components/column-head";
+import { CELLS, ColumnHead } from "@/components/column-head";
 import { ShieldCheck, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -38,7 +38,7 @@ export function PrivacyView() {
         <ul>
           <AnimatePresence initial={false}>
             {list.map((r) => (
-              <motion.li key={`${r.type}${r.id}`} layout="position" exit={{ opacity: 0, x: -30 }} className={`${columns} min-h-[62px] border-b border-line`}>
+              <motion.li key={`${r.type}${r.id}`} layout="position" exit={{ opacity: 0, x: -30 }} className={`${columns} min-h-[62px] border-b border-line ${CELLS.all}`}>
                 <strong className="font-semibold">{r.name}</strong><span>{r.what}</span><span className="text-sub">{r.why}</span>
                 <span className={r.soon ? "text-signal" : ""}>{formatDay(r.on)}</span>
                 {asking === r.id

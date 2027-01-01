@@ -46,7 +46,7 @@ export function InterviewTimes() {
           <tbody>
             {t.times.map((at) => (
               <tr key={at} className="border-b border-line">
-                <th scope="row" className="text-left font-semibold">{at}</th>
+                <th scope="row" className="font-semibold">{at}</th>
                 {DAYS.map((d) => {
                   const key = `${d} ${at}`;
                   const on = !t.closed.includes(key);

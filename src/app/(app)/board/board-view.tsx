@@ -1,6 +1,7 @@
 "use client";
 
-import { ColumnHead } from "@/components/column-head";
+import { deptPicture } from "@/components/dept-icon";
+import { CELLS, ColumnHead } from "@/components/column-head";
 import { ArrowRight, Eye, ListTodo, Undo2, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -130,6 +131,7 @@ export function BoardView() {
 
       <ChoiceGroup
         label="부서 나누어 보기"
+        picture={(l) => { const x = byDept.find((b) => `${b.d.name} ${totalGap(b.seats)}` === l); return x && deptPicture(x.d); }}
         options={[`전체 ${totalGap(countSeats(w, showAfter ? plan : {}))}`, ...byDept.map((x) => `${x.d.name} ${totalGap(x.seats)}`)]}
         value={[dept ? `${deptName(w.departments, dept)} ${gap}` : `전체 ${gap}`]}
         onPick={(l) => setPicked(byDept.find((x) => `${x.d.name} ${totalGap(x.seats)}` === l)?.d.id ?? "")}
@@ -201,7 +203,7 @@ export function BoardView() {
                     </span>
                   </div>
                 </div>
-                <div className="text-right leading-[1.4]">
+                <div className={`text-right leading-[1.4] ${CELLS.lg}`}>
                   <span className="text-figure font-bold"><Roll value={have} /></span>
                   <span className="text-sub"> / {quota}</span>
                   <div className={`text-note font-medium whitespace-nowrap ${empty ? "text-signal" : "text-sub"}`}>

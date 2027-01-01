@@ -2,7 +2,7 @@ import { repair } from "./repair";
 import { sortShifts } from "./shift-time";
 import type { LogEntry, Patch, Workplace } from "./types";
 
-const LISTS = ["shifts", "staff", "hires", "postings", "applicants", "pastRecords", "swaps", "messages", "reports"] as const;
+const LISTS = ["shifts", "staff", "hires", "postings", "applicants", "pastRecords", "swaps", "messages", "reports", "worklogs"] as const;
 /** 목록이 아니라 값 하나인 설정 */
 const VALUES = ["name", "capacity", "departments", "payday", "templates"] as const;
 const isValue = (list: string): list is (typeof VALUES)[number] => (VALUES as readonly string[]).includes(list);

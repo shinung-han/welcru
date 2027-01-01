@@ -1,5 +1,6 @@
 "use client";
 
+import { deptPicture } from "@/components/dept-icon";
 import { Clock, Ellipsis, Info, PenLine, UserRound, Users, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,7 +51,7 @@ export function CompareView({ dept, shift, ids }: { dept?: string; shift?: strin
         {place.gap ? "" : "지금은 이 자리에 빈자리가 없습니다. "}같은 자리에서 일할 수 있다고 답했고 면접을 본 사람끼리 봅니다. 결정은 이름 아래에서 합니다.
       </PageTitle>
       <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[auto_auto_1fr]">
-        <Pick text="부서"><ChoiceGroup label="부서" options={depts.map((d) => d.name)} value={[deptName(w.departments, place.dept)]} onPick={(n) => { const list = places.filter((p) => p.dept === depts.find((d) => d.name === n)!.id); go(list.find((p) => p.shift === place.shift) ?? list[0]); }} /></Pick>
+        <Pick text="부서"><ChoiceGroup label="부서" picture={(n) => deptPicture(depts.find((d) => d.name === n)!)} options={depts.map((d) => d.name)} value={[deptName(w.departments, place.dept)]} onPick={(n) => { const list = places.filter((p) => p.dept === depts.find((d) => d.name === n)!.id); go(list.find((p) => p.shift === place.shift) ?? list[0]); }} /></Pick>
         <Pick text="시간대와 면접자 수"><ChoiceGroup label="시간대" options={here.map(label)} value={[label(place)]} onPick={(l) => go(here.find((p) => label(p) === l)!)} /></Pick>
         <Pick text="순서"><ChoiceGroup label="순서" options={COMPARE_SORTS} value={[sort]} onPick={setSort} /></Pick>
       </div>

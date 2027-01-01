@@ -1,16 +1,21 @@
 import {
-  Activity, Armchair, Building2, CalendarArrowUp, CalendarCheck, CalendarClock, CalendarDays, CalendarX, CheckCheck, CircleDot, Clock, FileX, ListTodo, Megaphone, MessageSquare, MessageSquareText, Phone,
+  Activity, Armchair, Building2, CalendarArrowUp, CalendarCheck, CalendarClock, CalendarDays, CalendarX, CheckCheck, CircleDot, Clock, FileX, List, ListTodo, Megaphone, MessageSquare, MessageSquareText, NotebookText, Phone,
   PhoneForwarded, StickyNote, Target, Trash2, UserCheck, UserRound, Users, type LucideIcon,
 } from "lucide-react";
 
-/** 표 머리글의 자리. 왼쪽으로 되돌리려면 이 한 줄만 "justify-start"로 바꾼다. 아래 내용의 정렬은 각 표가 정한다. */
+/**
+ * 표의 머리글과 내용은 모두 가운데에 맞춘다. 왼쪽으로 되돌리려면 이 두 값만 "justify-start"와 "text-left"로 바꾼다.
+ * lg와 xl은 그 너비부터 표가 되고 좁은 화면에서는 왼쪽으로 읽는 목록인 곳에 쓴다.
+ */
 const ALIGN = "justify-center";
+export const CELLS = { all: "text-center", lg: "lg:text-center", xl: "xl:text-center" };
 
 /** 표 머리글의 아이콘. 같은 말에는 어느 표에서나 같은 아이콘을 쓴다. 여기 없는 말은 글만 보인다. */
 const ICONS: Record<string, LucideIcon> = {
   이름: UserRound, 부서: Building2, 시간대: Clock, 주말: CalendarDays, 연락처: Phone, 입사일: CalendarCheck, "알아 둘 것": StickyNote,
   상태: CircleDot, 시작일: CalendarClock, "다음 할 일": ListTodo, "할 일": ListTodo,
   자리: Armchair, 지금: Activity, 발령일: CalendarCheck, "끝낸 일": CheckCheck,
+  구분: List, 내용: NotebookText,
   공고: Megaphone, "부서와 시간대": Building2, "올린 날": CalendarArrowUp, 지원자: Users,
   "지우는 것": Trash2, 이유: MessageSquareText, "지우는 날": CalendarX,
   "다음에 연락해도 되는지": PhoneForwarded, "서류 파기 예정일": FileX,

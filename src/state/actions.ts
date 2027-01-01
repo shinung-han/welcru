@@ -659,6 +659,7 @@ export const setDayOff = (on: IsoDate, why: string | null): Change => (w) => {
 };
 export const setInterviewTimes = (interviewTimes: Workplace["interviewTimes"]): Change => (w) => ({ ...w, interviewTimes });
 export const saveReport = (r: Workplace["reports"][number]): Change => (w) => ({ ...w, reports: [r, ...w.reports.filter((x) => x.id !== r.id)] });
+export const saveWorkLog = (d: Workplace["worklogs"][number]): Change => (w) => ({ ...w, worklogs: [d, ...w.worklogs.filter((x) => x.id !== d.id)] });
 /** 목록에서 지운 지원자를 되돌릴 수 있게 남겨 둔 값은 7일 뒤에 마저 지운다. */
 const forgetRemoved: Change = (w) => {
   const due = w.log.filter((e) => addDays(e.at.slice(0, 10), PURGE_DAYS) <= w.today)

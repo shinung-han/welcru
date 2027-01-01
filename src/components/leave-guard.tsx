@@ -7,7 +7,7 @@ import { Button } from "@/components/button";
 import { Modal } from "@/components/modal";
 
 /** 저장하지 않은 내용이 있을 때 다른 화면으로 가는 링크를 누르면 먼저 물어본다. 브라우저의 뒤로 가기는 막지 못한다. */
-export function LeaveGuard({ problem, onSave }: { problem: string | null; onSave: () => void }) {
+export function LeaveGuard({ title = "저장하지 않은 설정이 있습니다", problem, onSave }: { title?: string; problem: string | null; onSave: () => void }) {
   const router = useRouter();
   const [to, setTo] = useState<string | null>(null);
   useEffect(() => {
@@ -25,7 +25,7 @@ export function LeaveGuard({ problem, onSave }: { problem: string | null; onSave
   }, []);
   if (to === null) return null;
   return (
-    <Modal title="저장하지 않은 설정이 있습니다" onClose={() => setTo(null)}>
+    <Modal title={title} onClose={() => setTo(null)}>
       <p>{problem ? `${problem} 고치기 전에는 저장할 수 없습니다.` : "이대로 나가면 고친 내용이 사라집니다."}</p>
       <div className="flex flex-wrap gap-2">
         <Button icon={Save} disabled={problem !== null} onClick={() => { onSave(); router.push(to); }}>저장하고 이동</Button>

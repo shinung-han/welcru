@@ -1,4 +1,4 @@
-import { ClipboardPaste, FolderOpen, GitCompareArrows, IdCard, ImageUp, LayoutGrid, ListChecks, MessageSquare, NotebookPen, RotateCcw, Smartphone, Table2, Users, type LucideIcon } from "lucide-react";
+import { ClipboardPaste, FolderOpen, GitCompareArrows, IdCard, ImageUp, LayoutGrid, ListChecks, MessageSquare, NotebookPen, NotebookText, RotateCcw, Smartphone, Table2, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
@@ -17,6 +17,7 @@ const STEPS: { href: string; icon: LucideIcon; title: string; text: string }[] =
   { href: "/reply/applicant-40", icon: ClipboardPaste, title: "받은 답장 적기", text: "답장을 붙여 넣으면 근무 조건을 항목별로 나눠 줍니다" },
   { href: "/calendar", icon: NotebookPen, title: "면접 메모를 항목별로 나누기", text: "내일 만날 하늘찬 님을 눌러 메모와 점수를 적습니다" },
   { href: "/compare?shift=D", icon: GitCompareArrows, title: "지원자를 비교하고 함께 결정하기", text: "의견과 이유를 남기고 역할을 바꿔 승인합니다" },
+  { href: "/report/daily", icon: NotebookText, title: "업무일지 초안 만들기", text: "그날 기록에 메모를 더해 정리하고, 엑셀에 붙여 넣을 수 있게 복사합니다" },
   { href: "/staff", icon: IdCard, title: "직원과 부서 관리하기", text: "부서와 시간대로 찾고, 정보를 고치고, 퇴사 예정을 적습니다" },
   { href: "/phone/today", icon: Smartphone, title: "휴대폰으로 처리하기", text: "이동 중인 관리자가 보는 화면입니다" },
 ];

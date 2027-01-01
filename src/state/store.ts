@@ -35,7 +35,7 @@ export type Demo = {
 /** 데이터 모양이 바뀌면 숫자를 올린다. 예전 저장은 버리고 처음 상태로 시작한다. */
 const KEY = "welcru-demo-2";
 /** 나중에 생긴 값. 없는 저장도 버리지 않고 upgrade가 채운다. */
-const ADDED_LATER = ["departments", "payday"];
+const ADDED_LATER = ["departments", "payday", "worklogs"];
 /** 브라우저를 닫으면 사라지는 표시. 자동 로그인을 켜지 않은 로그인이 어디까지 이어질지 정한다. */
 const SESSION = "welcru-session";
 const inSession = () => document.cookie.split("; ").includes(`${SESSION}=1`);

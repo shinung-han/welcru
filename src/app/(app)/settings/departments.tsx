@@ -8,10 +8,11 @@ import { Guide } from "@/components/guide";
 import { SectionTitle } from "@/components/section-title";
 import { inputLook } from "@/components/text-field";
 import { countSeats, sumSeats } from "@/domain/seats";
-import { addDept, moveDept, peopleIn, removeDept, renameDept, type DraftDept, type SettingsDraft } from "@/domain/settings-draft";
+import { addDept, moveDept, peopleIn, removeDept, renameDept, setDeptIcon, type DraftDept, type SettingsDraft } from "@/domain/settings-draft";
 import type { Workplace } from "@/domain/types";
 import { useWorkplace } from "@/state/store";
 import { FillBar, FillFigure, ShiftTiles } from "./fill";
+import { IconPicker } from "./icon-picker";
 import type { Edit } from "./shifts-editor";
 
 /** 부서를 더하고, 이름과 순서를 바꾸고, 지운다. 저장을 눌러야 반영된다. */
@@ -28,7 +29,7 @@ export function Departments({ draft, next, edit }: { draft: SettingsDraft; next:
   }
   return (
     <>
-      <SectionTitle icon={Building2}>부서 이름과 순서</SectionTitle>
+      <SectionTitle icon={Building2}>부서 이름, 아이콘, 순서</SectionTitle>
       <ul className="border-t border-line">
         {draft.depts.map((d, i) => {
           const seats = countSeats(next, {}, d.id);
@@ -37,6 +38,7 @@ export function Departments({ draft, next, edit }: { draft: SettingsDraft; next:
           return (
             <motion.li layout="position" key={d.id} className="flex flex-col gap-3 border-b border-line bg-white py-5">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <IconPicker d={d} onPick={(icon) => edit(setDeptIcon(d.id, icon))} />
                 <input aria-label={`${i + 1}번째 부서 이름`} aria-invalid={bad} value={d.name} maxLength={12} onChange={(e) => edit(renameDept(d.id, e.target.value))} className={`${inputLook} w-40 font-semibold`} />
                 <span className="flex min-w-[150px] flex-1 flex-col gap-1.5"><FillFigure {...sumSeats(seats)} /><FillBar {...sumSeats(seats)} /></span>
                 <span className="flex items-center">
@@ -58,7 +60,7 @@ export function Departments({ draft, next, edit }: { draft: SettingsDraft; next:
         {taken(name) && name.trim() && <span role="alert" className="text-label text-signal">같은 이름의 부서가 있습니다.</span>}
       </form>
       <Guide items={[
-        { icon: LayoutGrid, text: "직원, 지원자, 공고, 배치판에서 모두 이 이름과 순서를 씁니다." },
+        { icon: LayoutGrid, text: "직원, 지원자, 공고, 배치판에서 모두 이 이름과 순서를 씁니다. 아이콘은 배치판과 비교의 부서 고르기, 부서별 인원처럼 부서를 대표하는 곳에 나옵니다." },
         { icon: Users, text: "새 부서는 첫 부서와 같은 시간대로 시작하고 정원은 0명입니다. 시간대와 정원에서 고쳐 주세요." },
         { icon: ArrowLeftRight, text: "직원의 부서는 직원 메뉴에서 한 사람씩 옮깁니다." },
       ]} />

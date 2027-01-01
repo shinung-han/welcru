@@ -1,10 +1,12 @@
 "use client";
 
-import { ColumnHead } from "@/components/column-head";
-import { ChevronLeft, ChevronRight, Download, Ellipsis, PenLine, RotateCcw, Sprout, UserPlus } from "lucide-react";
+import { Appear } from "@/components/appear";
+import { NoResult } from "@/components/no-result";
+import { CELLS, ColumnHead } from "@/components/column-head";
+import { ChevronLeft, ChevronRight, Download, Ellipsis, PenLine, Sprout, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Button, ButtonLink } from "@/components/button";
+import { ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { MoreMenu } from "@/components/more-menu";
 import { PageTitle } from "@/components/page-title";
@@ -52,7 +54,7 @@ export function StaffView() {
     <>
       <PageTitle
         title={`지금 ${working}명이 일하고 있습니다`}
-        actions={<><ButtonLink icon={UserPlus} href="/staff/new">직원 추가</ButtonLink>{list.length > 0 && <MoreMenu label="더 보기" icon={Ellipsis} items={[{ icon: Download, text: "엑셀로 내려받기", run: download }]} />}</>}
+        actions={<><ButtonLink icon={UserPlus} href="/staff/new">직원 추가</ButtonLink><Appear show={list.length > 0}><MoreMenu label="더 보기" icon={Ellipsis} items={[{ icon: Download, text: "엑셀로 내려받기", run: download }]} /></Appear></>}
       >
         {leaving ? `재직 ${working - leaving}명과 퇴사 예정 ${leaving}명입니다. ` : ""}{working < w.staff.length && `퇴사한 ${w.staff.length - working}명의 기록도 함께 둡니다.`}
       </PageTitle>
@@ -78,16 +80,16 @@ export function StaffView() {
         </div>
       </div>
       <section aria-label="직원 목록">
-        <div className={`hidden gap-x-4 border-b border-line pb-2.5 text-note text-sub lg:grid ${columns}`}>
+        {list.length > 0 && <div className={`hidden gap-x-4 border-b border-line pb-2.5 text-note text-sub lg:grid ${columns}`}>
           <ColumnHead>이름</ColumnHead><ColumnHead>부서</ColumnHead><ColumnHead>시간대</ColumnHead><ColumnHead>주말</ColumnHead><ColumnHead>연락처</ColumnHead><ColumnHead>입사일</ColumnHead><ColumnHead>알아 둘 것</ColumnHead><span />
-        </div>
+        </div>}
         <ul>
           {items.map((p) => {
             const state = staffState(p, w.today);
             const note = state !== "재직" ? `${formatDay(p.lastDay!)}${state === "퇴사" ? ` 퇴사${p.leftReason ? `, ${p.leftReason}` : ""}` : "까지 근무"}` : plannedMove(p) ? `${formatDay(plannedMove(p)!.on)} ${plannedMove(p)!.toName}로 이동` : p.wish ? `${wishText(w, p)} 희망` : "";
             return (
               <li key={p.id}>
-                <Link href={`/staff/${p.id}`} className={`grid min-h-16 grid-cols-[minmax(0,1fr)_20px] items-center gap-x-4 border-b border-line py-2.5 row-hover ${columns} ${state === "퇴사" ? "text-sub" : ""}`}>
+                <Link href={`/staff/${p.id}`} className={`grid min-h-16 grid-cols-[minmax(0,1fr)_20px] items-center gap-x-4 border-b border-line py-2.5 row-hover ${CELLS.lg} ${columns} ${state === "퇴사" ? "text-sub" : ""}`}>
                   <strong className="font-semibold">{p.name}</strong>
                   <span className="col-start-1 text-label lg:col-start-auto lg:text-body">{deptName(w.departments, p.dept)}<span className="lg:hidden"> {shiftName(w.shifts, p.shift)}, {p.phone ?? "연락처 없음"}</span></span>
                   <span className="hidden lg:block">{shiftName(w.shifts, p.shift)}</span>
@@ -102,10 +104,11 @@ export function StaffView() {
           })}
         </ul>
         {!list.length && (
-          <div className="flex flex-col items-start gap-3 py-8">
-            <p className="text-sub">조건에 맞는 직원이 없습니다.</p>
-            {filtered && <Button tone="secondary" icon={RotateCcw} onClick={() => change({ text: "", dept: "", shift: "" })}>초기화</Button>}
-          </div>
+          <NoResult
+            title={query.text.trim() ? `"${query.text.trim()}"에 맞는 직원이 없습니다` : "조건에 맞는 직원이 없습니다"}
+            text={filtered || query.state !== "모두" ? "이름을 다시 확인하거나, 상태와 부서, 시간대 조건을 지워 보세요." : "직원 추가를 눌러 첫 직원을 넣어 주세요."}
+            onReset={filtered || query.state !== "모두" ? () => change({ state: "모두", text: "", dept: "", shift: "" }) : undefined}
+          />
         )}
       </section>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">

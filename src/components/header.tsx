@@ -29,7 +29,7 @@ const NAV: { href: string; label: string; icon: LucideIcon; also?: string[] }[] 
   { href: "/people", label: "지원자", icon: Users, also: ["/match", "/review", "/compare", "/results"] },
   { href: "/joining", label: "입사와 30일", icon: Sprout },
   { href: "/staff", label: "직원", icon: IdCard },
-  { href: "/report", label: "주간 보고", icon: ChartColumn },
+  { href: "/report", label: "보고", icon: ChartColumn },
 ];
 
 export function Header() {

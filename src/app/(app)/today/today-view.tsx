@@ -27,7 +27,7 @@ export function TodayView() {
         actions={tasks.length > 0 && <ButtonLink href={tasks[0].href} icon={ArrowRight}>바로 시작</ButtonLink>}
       >
         {tasks.length ? "일을 끝내면 목록에서 저절로 사라집니다." : role === "소장" ? `${withGa(roleName(demo, "부소장"))} 합격 의견을 올리면 여기에 나옵니다.` : "새 답이나 일정이 생기면 여기에 나옵니다."}{" "}
-        <Link href="/day-before" className="inline-block py-1 text-ink underline">다음 면접 확인</Link>
+        <Link href="/day-before" className="inline-block py-1 text-ink underline">다음 면접 확인</Link>{role === "부소장" && <> <Link href="/report/daily" className="inline-block py-1 text-ink underline">업무일지 쓰기</Link></>}
       </PageTitle>
       {tasks.length === 0 && (
         <div className="self-center"><motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex size-24 items-center justify-center rounded-pill bg-fill">

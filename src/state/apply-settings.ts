@@ -108,7 +108,7 @@ export function settingsApplied(d: SettingsDraft, w: Workplace): Workplace {
   return {
     ...movePeople(w, d, ids),
     name, capacity: d.capacity,
-    departments: d.depts.map((x) => ({ id: x.id, name: x.name.trim() })),
+    departments: d.depts.map((x) => ({ id: x.id, name: x.name.trim(), ...(x.icon ? { icon: x.icon } : {}) })),
     shifts: shiftsFrom(d, ids, w.shifts),
     // 이미 보낸 문자는 그대로 두고, 보내기 전 문자에만 새 이름을 넣는다.
     messages: name === w.name ? w.messages

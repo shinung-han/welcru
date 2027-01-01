@@ -1,5 +1,7 @@
 "use client";
 
+import { Appear } from "@/components/appear";
+import { NoResult } from "@/components/no-result";
 import { ColumnHead } from "@/components/column-head";
 import { Download, Ellipsis, GitCompareArrows, UserPlus } from "lucide-react";
 import { useCallback, useDeferredValue, useState } from "react";
@@ -80,7 +82,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
     <>
       <PageTitle
         title={rows.length ? `지원자 ${rows.length}명 중 ${rows.length - waiting}명의 조건을 확인했습니다` : "아직 지원자가 없습니다"}
-        actions={<>{met > 0 && <ButtonLink tone="secondary" icon={GitCompareArrows} href="/compare">면접자 비교</ButtonLink>}<ButtonLink icon={UserPlus} href="/people/add">지원자 추가</ButtonLink>{rows.length > 0 && <MoreMenu label="더 보기" icon={Ellipsis} items={[{ icon: Download, text: "엑셀로 내려받기", run: download }]} />}</>}
+        actions={<>{met > 0 && <ButtonLink tone="secondary" icon={GitCompareArrows} href="/compare">면접자 비교</ButtonLink>}<ButtonLink icon={UserPlus} href="/people/add">지원자 추가</ButtonLink><Appear show={shown.length > 0}><MoreMenu label="더 보기" icon={Ellipsis} items={[{ icon: Download, text: "엑셀로 내려받기", run: download }]} /></Appear></>}
       >
         {rows.length > 0 && `${waiting ? `나머지 ${waiting}명은 아직 조건을 모릅니다. ` : ""}${count("다시 온 지원자")}명은 전에도 지원했습니다.`}
       </PageTitle>
@@ -107,7 +109,10 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
             </select>
           )}
         </div>
-      <div>
+      {rows.length > 0 && !shown.length && (
+        <NoResult title={query.trim() ? `"${query.trim()}"에 맞는 지원자가 없습니다` : "조건에 맞는 지원자가 없습니다"} text="이름을 다시 확인하거나, 상태와 부서, 시간대 조건을 지워 보세요." onReset={() => { setQuery(""); setFilter("전체"); setDept(""); setShift(""); setPosting(""); }} />
+      )}
+      <div className={shown.length ? "" : "hidden"}>
         <div className="flex min-h-11 items-center gap-4 border-b border-line pb-1 text-note text-sub">
           <CheckBox checked={able.length > 0 && going.length === able.length} some={going.length > 0} disabled={!able.length} onChange={(on) => setPicked(on ? able : [])}>{able.length ? `전체 선택 (${able.length}명${able.length < shown.length ? `, 정보를 지운 ${shown.length - able.length}명 제외` : ""})` : "선택할 수 있는 사람이 없습니다"}</CheckBox>
         </div>
@@ -130,7 +135,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
       )}
       {acting && <ActDialog ids={acting.ids} mode={acting.mode} onClose={() => setActing(null)} onDone={() => setPicked([])} />}
       <p aria-live="polite" className="text-sub">
-        {shown.length ? `${shown.length}명을 보고 있습니다.` : "조건에 맞는 지원자가 없습니다."}
+        {shown.length > 0 && `${shown.length}명을 보고 있습니다.`}
       </p>
     </>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { ColumnHead } from "@/components/column-head";
+import { CELLS, ColumnHead } from "@/components/column-head";
 import { ArrowLeftRight, ArrowRight, CalendarX, Check, CircleAlert, DoorOpen, MessagesSquare, Save, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -60,7 +60,7 @@ export function JoiningView({ start }: { start?: string }) {
               const next = nextOf(h, w.today);
               return (
                 <li key={h.id}>
-                  <button type="button" aria-pressed={h.id === cur.id} onClick={() => setWho(h.id)} className={`${columns} min-h-[64px] w-full rounded-item border-b border-line px-3 text-left transition-colors relative isolate ${h.id === cur.id ? "" : "hover:bg-hover"} ${h.left ? "text-sub" : ""}`}>
+                  <button type="button" aria-pressed={h.id === cur.id} onClick={() => setWho(h.id)} className={`${columns} min-h-[64px] w-full rounded-item border-b border-line px-3 ${CELLS.all} transition-colors relative isolate ${h.id === cur.id ? "" : "hover:bg-hover"} ${h.left ? "text-sub" : ""}`}>
                     {h.id === cur.id && <Slide id="joining" className="-z-10 rounded-item bg-fill" />}
                     <strong className="font-semibold">{h.name}</strong>
                     <span className="text-label"><strong className="block text-body font-semibold">{shiftName(w.shifts, h.shift)}</strong><span className="text-sub">{deptName(w.departments, h.dept)}</span></span>

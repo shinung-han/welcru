@@ -378,6 +378,7 @@ const base: Workplace = {
   interviewTimes: { times: ["10:00", "10:30", "11:00", "13:00", "14:00", "14:30"], closed: [], minutes: 30 },
   messages: [],
   reports: [],
+  worklogs: [],
   log,
 };
 
