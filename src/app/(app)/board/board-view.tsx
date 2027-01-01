@@ -65,41 +65,55 @@ export function BoardView() {
   const coming = w.hires.filter((h) => !h.staffId && (!dept || h.dept === dept)).length;
   const tasks = Map.groupBy(tasksOf(w, role), (t) => t.group);
 
-  const title = showAfter
-    ? `옮기면 빈자리가 ${totalGap(countSeats(w, {}, dept))}명에서 ${gap}명으로 줄어듭니다`
-    : gap ? `지금 ${dept ? `${deptName(w.departments, dept)} ` : ""}빈자리는 ${gap}명입니다` : `지금${dept ? ` ${deptName(w.departments, dept)}에` : ""}는 빈자리가 없습니다`.replace("지금는", "지금은");
-  const tag = (id: string) => {
-    if (!swap) return null;
+  const before = countSeats(w, {}, dept);
+  const where = dept ? deptName(w.departments, dept) : "";
+  const now = totalGap(before);
+  // 지금 모습과 미리보기는 번갈아 보인다. 둘 다 그려 자리를 잡아 두어야 누를 때 배치판이 밀리지 않는다.
+  const nowHead = {
+    title: now ? `지금 ${where && `${where} `}빈자리는 ${now}명입니다` : `지금은 ${where && `${where}에 `}빈자리가 없습니다`,
+    children: <><p>
+          정원 {need}명 중 {filled}명이 채워집니다. 퇴사 예정 {leaving}명, 입사 예정 {coming}명{going > 0 && `, 부서 이동 예정 ${going}명`}을 반영한 평일 기준입니다.</p><p>
+          <Link href="/roster" className="mr-2 inline-block py-1 text-ink underline">근무표 보기</Link>{" "}
+          <FindStaff className="mr-2 inline-block py-1 text-ink underline">근무자 찾기</FindStaff>{" "}
+          <Link href="/postings" className="inline-block py-1 text-ink underline">공고 보기</Link>
+        </p>{rest !== 0 && (
+          <p className="text-signal">{rest > 0 ? `총원에서 ${rest}명은 아직 부서에 나누지 않아 빈자리에 세지 않았습니다.` : `부서별 정원의 합이 총원보다 ${-rest}명 많습니다.`} <Link href="/settings" className="text-ink underline">설정에서 맞추기</Link></p>
+        )}</>,
+  };
+  const afterHead = swap && {
+    title: `옮기면 빈자리가 ${now}명에서 ${totalGap(countSeats(w, plan, dept))}명으로 줄어듭니다`,
+    children: (
+      <p>
+            {deptName(w.departments, swap.staff.dept)} {shiftsWithHours(w.shifts, [swap.from])}에서 일하는 {swap.staff.name} 님이 {swap.toDept && `${deptName(w.departments, swap.toDept)} `}{shiftsWithHours(w.shifts, [swap.to])}로 옮기고, 비는 자리에 지원자 {swap.applicant.name} 님이 들어온 모습입니다.{" "}
+            <strong className="font-semibold text-ink">미리보기일 뿐, 실제 배치는 바뀌지 않았습니다.</strong>
+          </p>
+    ),
+  };
+  /** 그 시간대에 이름표로 보일 사람. 옮기는 사람은 같은 key라 한 자리에서 다른 자리로 미끄러져 간다. */
+  const tags = (id: string) => {
+    if (!swap) return [];
     const leaves = id === swap.from && (!dept || dept === swap.staff.dept);
     const arrives = id === swap.to && (!dept || dept === (swap.toDept ?? swap.staff.dept));
-    if (showAfter) return [arrives && `${swap.staff.name} 이동`, leaves && `${swap.applicant.name} 입사`].filter(Boolean).join(", ") || null;
-    return leaves ? `${swap.staff.name}, ${swap.toDept ? goal : nameOf(swap.to)} 희망` : null;
+    if (!showAfter) return leaves ? [{ key: "mover", text: `${swap.staff.name}, ${swap.toDept ? goal : nameOf(swap.to)} 희망` }] : [];
+    return [...(arrives ? [{ key: "mover", text: `${swap.staff.name} 이동` }] : []), ...(leaves ? [{ key: "comer", text: `${swap.applicant.name} 입사` }] : [])];
   };
 
   return (
     <>
       <PageTitle
-        title={title}
+        title={(showAfter && afterHead ? afterHead : nowHead).title}
+        hold={(showAfter ? nowHead : afterHead) ?? undefined}
         actions={swap && (
-          <Button tone="secondary" icon={showAfter ? Undo2 : Eye} onClick={() => { setAfter(!showAfter); if (dept !== swap.staff.dept || swap.toDept) setPicked(""); }}>
-            {showAfter ? "미리보기 끝" : `${swap.staff.name} 님 이동 미리보기`}
+          <Button tone="secondary" onClick={() => { setAfter(!showAfter); if (dept !== swap.staff.dept || swap.toDept) setPicked(""); }}>
+            <span className="grid">
+              {([[showAfter, Undo2, "미리보기 끝"], [!showAfter, Eye, `${swap.staff.name} 님 이동 미리보기`]] as const).map(([on, Icon, text]) => (
+                <span key={text} className={`flex items-center justify-center gap-2 [grid-area:1/1] ${on ? "" : "invisible"}`}><Icon aria-hidden className="size-[18px] shrink-0" strokeWidth={2.2} />{text}</span>
+              ))}
+            </span>
           </Button>
         )}
       >
-        {showAfter ? (
-          <p>
-            {deptName(w.departments, swap.staff.dept)} {shiftsWithHours(w.shifts, [swap.from])}에서 일하는 {swap.staff.name} 님이 {swap.toDept && `${deptName(w.departments, swap.toDept)} `}{shiftsWithHours(w.shifts, [swap.to])}로 옮기고, 비는 자리에 지원자 {swap.applicant.name} 님이 들어온 모습입니다.{" "}
-            <strong className="font-semibold text-ink">미리보기일 뿐, 실제 배치는 바뀌지 않았습니다.</strong>
-          </p>
-        ) : <><p>
-          정원 {need}명 중 {filled}명이 채워집니다. 퇴사 예정 {leaving}명, 입사 예정 {coming}명{going > 0 && `, 부서 이동 예정 ${going}명`}을 반영한 평일 기준입니다.</p><p>
-          <Link href="/roster" className="mr-2 inline-block py-1 text-ink underline">근무표 보기</Link>{" "}
-          <FindStaff className="mr-2 inline-block py-1 text-ink underline">근무자 찾기</FindStaff>{" "}
-          <Link href="/postings" className="inline-block py-1 text-ink underline">공고 보기</Link>
-        </p></>}
-        {rest !== 0 && !showAfter && (
-          <p className="text-signal">{rest > 0 ? `총원에서 ${rest}명은 아직 부서에 나누지 않아 빈자리에 세지 않았습니다.` : `부서별 정원의 합이 총원보다 ${-rest}명 많습니다.`} <Link href="/settings" className="text-ink underline">설정에서 맞추기</Link></p>
-        )}
+        {(showAfter && afterHead ? afterHead : nowHead).children}
       </PageTitle>
 
       <ChoiceGroup
@@ -109,7 +123,7 @@ export function BoardView() {
         onPick={(l) => setPicked(byDept.find((x) => `${x.d.name} ${totalGap(x.seats)}` === l)?.d.id ?? "")}
       />
       <section aria-label={showAfter ? "옮긴 뒤 미리보기" : "시간대별 배치"} className={`-m-4 rounded-panel border-2 border-dashed p-4 transition-colors duration-300 ${showAfter ? "border-ink" : "border-transparent"}`}>
-        <div aria-hidden className="hidden h-8 grid-cols-[56px_minmax(0,1fr)_132px] gap-x-5 text-note text-sub md:grid">
+        <div aria-hidden className="hidden h-8 grid-cols-[56px_minmax(0,1fr)_132px] gap-x-5 text-note text-sub lg:grid">
           <span />
           <span className="relative">
             {line.ticks.map((t, i) => (
@@ -126,44 +140,49 @@ export function BoardView() {
         </div>
         <ul>
           {seats.map(({ shift, need: quota, filled: have, gap: empty }, i) => {
-            const person = tag(shift.id);
-            // 전체를 볼 때는 어느 부서의 빈자리인지 글로 적고, 글이 들어갈 만큼 동그라미를 줄인다.
-            const split = dept || person ? "" : byDept.flatMap((x) => { const g = x.seats[i].gap; return g ? [`${x.d.name} ${g}`] : []; }).join(", ");
-            const dots = Math.min(empty, person ? 2 : dept ? 5 : 3);
+            const people = tags(shift.id);
+            // 전체를 볼 때는 어느 부서의 빈자리인지 글로 적는다. 이름표가 있으면 짧게 줄이되 줄은 남겨 시간이 위아래로 움직이지 않게 한다.
+            const split = dept ? "" : byDept.flatMap((x) => { const g = x.seats[i].gap; return g ? [`${x.d.name} ${g}`] : []; }).join(", ");
+            const twoLines = !dept && (empty > 0 || before[i].gap > 0);
+            // 동그라미 수와 "+몇"을 더하면 늘 오른쪽 빈자리 수와 같다.
+            const fits = people.length ? (people.length > 1 || people[0].text.length > 9 ? 1 : 3) : 4;
+            const dots = empty <= fits ? empty : fits - 1;
             return (
-              <li key={shift.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 border-t border-line py-3 md:h-20 md:grid-cols-[56px_minmax(0,1fr)_132px] md:py-0">
+              <li key={shift.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 border-t border-line py-3 lg:h-20 lg:grid-cols-[56px_minmax(0,1fr)_132px] lg:py-0">
                 <strong className="truncate text-[24px] font-bold" title={shift.name}>{shift.name}</strong>
-                <div className="relative order-3 col-span-2 md:order-none md:col-span-1 md:self-stretch">
+                <div className="relative order-3 col-span-2 lg:order-none lg:col-span-1 lg:self-stretch">
                   {line.ticks.map((t) => (
-                    <span key={t.left} aria-hidden className="absolute inset-y-0 hidden w-px bg-line md:block" style={{ left: `${t.left}%` }} />
+                    <span key={t.left} aria-hidden className="absolute inset-y-0 hidden w-px bg-line lg:block" style={{ left: `${t.left}%` }} />
                   ))}
                   <div
-                    className="grow-x flex min-h-12 items-center justify-between gap-2 rounded-item bg-fill px-4 py-2 md:absolute md:inset-y-3 md:left-(--left) md:w-(--width) md:py-0"
+                    className="grow-x flex min-h-12 items-center justify-between gap-2 rounded-item bg-fill px-4 py-2 lg:absolute lg:inset-y-3 lg:left-(--left) lg:w-(--width) lg:py-0"
                     style={{ animationDelay: `${i * 0.08}s`, "--left": `${line.bars[i].left}%`, "--width": `${line.bars[i].width}%` } as React.CSSProperties}
                   >
-                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 overflow-hidden">
+                    <span className="flex min-w-0 flex-col overflow-hidden leading-[1.4]">
                       <span className="text-label font-medium whitespace-nowrap">{formatHours(shift)}</span>
-                      {split && <span className="truncate text-note text-sub" title={split}>{split}</span>}
+                      {twoLines && <span className="truncate text-note text-sub" title={split}>{people.length ? (empty ? `빈자리 ${empty}` : "채워짐") : split}</span>}
                     </span>
-                    <span className="flex items-center gap-1.5">
-                      <AnimatePresence mode="popLayout">
-                        {person && (
-                          <motion.span
-                            key={person} initial={{ opacity: 0, scale: 0.7, y: -16 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.8 }}
-                            className="rounded-pill bg-ink px-3 py-1 text-note font-semibold whitespace-nowrap text-white"
-                          >{person}</motion.span>
-                        )}
-                      </AnimatePresence>
-                      {/* 몇 자리까지만 동그라미로 그리고, 정확한 수는 오른쪽 글로 알린다. */}
-                      <AnimatePresence mode="popLayout">
-                        {Array.from({ length: dots }, (_, n) => (
-                          <motion.span
-                            key={n} aria-hidden initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0, opacity: 0 }}
-                            transition={{ type: "spring", stiffness: 380, damping: 20, delay: 0.35 + n * 0.07 }}
-                            className="size-7 rounded-pill border-[1.5px] border-dashed border-signal bg-white"
-                          />
-                        ))}
-                      </AnimatePresence>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      {people.map((p) => (
+                        <motion.span
+                          key={p.key}
+                          {...(p.key === "mover" ? { layoutId: "board-mover", layout: "position" as const } : { initial: { opacity: 0, y: -12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.35 } })}
+                          className="relative z-10 rounded-pill bg-ink px-3 py-1 text-note font-semibold whitespace-nowrap text-white"
+                        >{p.text}</motion.span>
+                      ))}
+                      {/* 오른쪽 끝부터 센다. 한 자리가 채워지면 이름표가 놓이는 맨 왼쪽 동그라미만 사라지고 나머지는 제자리에 있다. */}
+                      <span aria-hidden className="flex items-center gap-1">
+                        <AnimatePresence mode="popLayout">
+                          {Array.from({ length: dots }, (_, n) => dots - 1 - n).map((n) => (
+                            <motion.span
+                              key={n} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0, opacity: 0, transition: { duration: 0.2, delay: 0.3 } }}
+                              transition={{ type: "spring", stiffness: 380, damping: 20, delay: 0.35 + n * 0.07 }}
+                              className="size-6 rounded-pill border-[1.5px] border-dashed border-signal bg-white lg:max-xl:not-first:-ml-4"
+                            />
+                          ))}
+                        </AnimatePresence>
+                        {empty > dots && <span className="text-note font-semibold text-signal">+{empty - dots}</span>}
+                      </span>
                     </span>
                   </div>
                 </div>

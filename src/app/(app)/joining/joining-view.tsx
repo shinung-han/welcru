@@ -134,7 +134,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
                       <div role="group" aria-label="받은 서류" className="flex flex-wrap gap-2 pb-2 pl-14">
                         {PAPERS.map((p) => {
                           const on = h.papers.includes(p);
-                          return <button key={p} type="button" aria-pressed={on} onClick={() => updateWorkplace(setPapers(h.id, on ? h.papers.filter((x) => x !== p) : [...h.papers, p]), note(`${p}${on ? "을 받지 않음으로 고침" : "을 받음"}`))} className={`press min-h-10 rounded-pill px-4 text-label font-semibold ${on ? "bg-ink text-white" : "bg-fill"}`}>{p}</button>;
+                          return <button key={p} type="button" aria-pressed={on} onClick={() => updateWorkplace(setPapers(h.id, on ? h.papers.filter((x) => x !== p) : [...h.papers, p]), note(`${p}${on ? "을 받지 않음으로 고침" : "을 받음"}`))} className={`press min-h-10 rounded-pill px-4 text-label font-semibold ${on ? "bg-ink text-white" : "text-sub hover:bg-fill hover:text-ink"}`}>{p}</button>;
                         })}
                       </div>
                     )}

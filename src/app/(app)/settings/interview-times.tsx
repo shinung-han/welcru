@@ -53,7 +53,7 @@ export function InterviewTimes() {
                   return (
                     <td key={d} className="p-1">
                       <button type="button" aria-pressed={on} aria-label={`${d}요일 ${at}`} onClick={() => updateWorkplace(setInterviewTimes({ ...t, closed: on ? [...t.closed, key] : t.closed.filter((x) => x !== key) }), { kind: "지원자", text: `${d}요일 ${at} 면접 시간을 ${on ? "닫음" : "엶"}` })}
-                        className={`press min-h-12 w-full rounded-item text-label font-semibold ${on ? "bg-ink text-white" : "bg-fill text-sub"}`}>{on ? "가능" : "쉼"}</button>
+                        className={`press min-h-12 w-full rounded-item text-label font-semibold ${on ? "bg-ink text-white" : "text-sub hover:bg-fill hover:text-ink"}`}>{on ? "가능" : "쉼"}</button>
                     </td>
                   );
                 })}
