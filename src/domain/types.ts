@@ -24,10 +24,10 @@ export type Shift = {
 
 export type Place = { dept: DeptId; shift: ShiftId };
 export const TRANSFER_WHYS = ["본인 요청", "회사 조치"] as const;
-/** 부서 이동 한 건 */
+/** 부서나 시간대를 옮기는 이동 한 건 */
 export type Transfer = {
   id: string;
-  /** 새 부서에서 일하는 첫날 */
+  /** 새 자리에서 일하는 첫날 */
   on: IsoDate;
   from: Place;
   to: Place;
@@ -79,6 +79,8 @@ export type Hire = {
   /** 발령일. 아직 정하지 않았으면 null */
   startsOn: IsoDate | null;
   applicantId?: string;
+  /** 정원을 넘겨 함께 일하기로 정했다. 누가 옮길지 묻는 할 일에서 뺀다. */
+  overOk?: boolean;
   /** 일을 시작하면 근무자 명단의 id가 붙고, 그때부터 빈자리는 근무자로 센다. */
   staffId?: string;
   /** 끝낸 일과 끝낸 날 */
@@ -123,7 +125,7 @@ export type Applicant = {
   later?: { from: IsoDate; wish: string; before?: string };
   review?: Review;
   /** 소장에게 올린 합격 의견. 정해지면 outcome으로 바뀐다. */
-  request?: { shift: ShiftId; dept?: DeptId; trainOn?: IsoDate; startsOn: IsoDate | null; reason: string; status: "확인 요청" | "다시 확인" };
+  request?: { shift: ShiftId; dept?: DeptId; trainOn?: IsoDate; startsOn: IsoDate | null; overOk?: boolean; reason: string; status: "확인 요청" | "다시 확인" };
   outcome?: Outcome;
   /** 통화, 면접, 결정이 쌓이는 기록. 최근 것이 앞에 온다. */
   trail?: Stamped[];
@@ -225,6 +227,8 @@ export type SwapCase = {
   /** 부서까지 옮기는 경우에만 있다. */
   fromDept?: DeptId;
   toDept?: DeptId;
+  /** 옮기는 날. 정하지 않으면 지원자의 발령일을 따라간다. */
+  on?: IsoDate;
   status: "묻는 중" | "동의" | "상담 원함" | "거절" | "승인" | "완료";
 };
 

@@ -1,11 +1,14 @@
-import type { Department, DeptId, Need, PostingSeat, Shift, Workplace } from "./types";
-import { shiftName } from "./shift-name";
+import type { Applicant, Department, DeptId, Need, PostingSeat, Shift, Workplace } from "./types";
+import { shiftName, shiftNames } from "./shift-name";
 
 export const deptName = (departments: Department[], id?: DeptId) =>
   id === undefined ? "부서 미정" : departments.find((d) => d.id === id)?.name ?? "지운 부서";
 /** "이송 D" */
 export const placeName = (w: Pick<Workplace, "departments" | "shifts">, dept: DeptId | undefined, shift: string) =>
   `${dept === undefined ? "" : `${deptName(w.departments, dept)} `}${shiftName(w.shifts, shift)}`;
+/** "이송 D, E 가능"처럼 지원 부서와 가능한 시간대를 함께 적는다. 이름만으로는 누구인지 알기 어려운 곳에 쓴다. */
+export const wantText = (w: Pick<Workplace, "departments" | "shifts">, a: Pick<Applicant, "dept" | "answers">) =>
+  `${deptName(w.departments, a.dept)}${a.answers ? ` ${shiftNames(w.shifts, a.answers.shifts)} 가능` : ""}`;
 export const seatsText = (w: Pick<Workplace, "departments" | "shifts">, seats: PostingSeat[]) =>
   seats.map((s) => `${placeName(w, s.dept, s.shift)} ${s.count}명`).join(", ");
 

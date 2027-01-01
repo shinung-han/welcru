@@ -55,7 +55,7 @@ export function StaffView() {
         {leaving ? `재직 ${working - leaving}명과 퇴사 예정 ${leaving}명입니다. ` : ""}{working < w.staff.length && `퇴사한 ${w.staff.length - working}명의 기록도 함께 둡니다.`}
       </PageTitle>
       <Guide fold="직원 메뉴에서 할 수 있는 일" items={[
-        { icon: PenLine, text: "이름을 누르면 정보를 고치고, 부서 이동과 퇴사를 등록합니다." },
+        { icon: PenLine, text: "이름을 누르면 정보를 고치고, 부서나 시간대 이동과 퇴사를 등록합니다." },
         { icon: Sprout, text: "합격해서 발령된 지원자는 저절로 여기에 들어옵니다." },
       ]} />
       <div className="flex flex-col gap-3.5">

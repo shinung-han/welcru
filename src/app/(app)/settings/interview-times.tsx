@@ -19,26 +19,25 @@ const DAYS = ["월", "화", "수", "목", "금"];
 export function InterviewTimes() {
   const w = useWorkplace();
   const t = w.interviewTimes;
-  const open = t.times.length * DAYS.length - t.closed.length;
   return (
     <>
-      <div className="flex flex-wrap gap-x-12 gap-y-6 pb-4">
-        <div className="flex flex-col gap-2">
-          <SectionTitle as="h3" icon={Timer}>면접 한 번에 걸리는 시간</SectionTitle>
+      <div className="grid gap-x-12 gap-y-8 pb-6 lg:grid-cols-2">
+        <div className="flex flex-col items-start gap-3">
+          <SectionTitle icon={Timer}>면접 한 번에 걸리는 시간</SectionTitle>
           <ChoiceGroup label="면접 시간" options={LENGTHS} value={[`${minutesPer(w)}분`]} onPick={(x) => Number.parseInt(x) !== minutesPer(w) && updateWorkplace(setInterviewTimes({ ...t, minutes: Number.parseInt(x) }), { kind: "지원자", text: `면접 한 번을 ${x}으로 정함` })} />
-          <p className="text-note text-sub">안내 문자에 적히고, 이 시간 안에 다른 면접이 있으면 겹친다고 알립니다.</p>
+          <p className="text-label text-sub">안내 문자에 적히고, 이 시간 안에 다른 면접이 있으면 겹친다고 알립니다.</p>
         </div>
-        <div className="flex flex-col gap-2">
-          <SectionTitle as="h3" icon={Wallet}>급여일</SectionTitle>
+        <div className="flex flex-col items-start gap-3">
+          <SectionTitle icon={Wallet}>급여일</SectionTitle>
           <label className="flex items-center gap-2">매월
             <select aria-label="급여일" value={w.payday} onChange={(e) => updateWorkplace(setPayday(Number(e.target.value)), { kind: "입사", text: `급여일을 매월 ${e.target.value}일로 정함` })} className={inputLook}>
               {Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}일</option>)}
             </select>
           </label>
-          <p className="text-note text-sub">월말에 신청한 교육비가 다음 달 이날 들어옵니다.</p>
+          <p className="text-label text-sub">월말에 신청한 교육비가 다음 달 이날 들어옵니다.</p>
         </div>
       </div>
-      <SectionTitle as="h3" icon={CalendarCheck}>면접할 수 있는 시간</SectionTitle>
+      <SectionTitle icon={CalendarCheck}>면접할 수 있는 시간</SectionTitle>
       <p className="text-sub">켜 둔 시간이 면접을 잡을 때 빈 시간으로 나옵니다.</p>
       <div className="relative overflow-x-auto overscroll-x-contain">
         <table className="w-full min-w-[520px] table-fixed text-center">
@@ -62,7 +61,6 @@ export function InterviewTimes() {
           </tbody>
         </table>
       </div>
-      <p className="font-semibold">한 주에 {open}명까지 만날 수 있습니다.</p>
       <DaysOff />
     </>
   );
@@ -75,8 +73,8 @@ function DaysOff() {
   const [why, setWhy] = useState("");
   const list = (w.interviewTimes.daysOff ?? []).filter((d) => d.on >= w.today);
   return (
-    <section className="flex flex-col gap-3 pt-4">
-      <SectionTitle as="h3" icon={CalendarX}>면접을 볼 수 없는 날</SectionTitle>
+    <section className="flex flex-col gap-3 pt-6">
+      <SectionTitle icon={CalendarX}>면접을 볼 수 없는 날</SectionTitle>
       <p className="text-sub">정한 날은 빈 시간에서 빠집니다. 공휴일은 달력에 표시만 합니다.</p>
       <div className="flex flex-wrap items-center gap-2">
         <DateInput aria-label="면접을 볼 수 없는 날짜" min={w.today} value={on} onDate={setOn} className={inputLook} />

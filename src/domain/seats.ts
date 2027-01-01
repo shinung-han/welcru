@@ -4,13 +4,14 @@ import { placeAhead, placeOn } from "./transfer";
 import type { Department, DeptId, Hire, IsoDate, Shift, ShiftId, Staff, SwapCase, Workplace } from "./types";
 
 /** filled와 need, gap은 부서를 고르면 그 부서만, 아니면 모든 부서를 더한 수다. */
-export type Seat = { shift: Shift; need: number; filled: number; gap: number };
+/** over는 정원보다 많은 인원이다. 다른 자리의 gap과 서로 지우지 않는다. */
+export type Seat = { shift: Shift; need: number; filled: number; gap: number; over: number };
 
 type People = { departments: Department[]; shifts: Shift[]; staff: Staff[]; hires: Hire[]; swaps?: SwapCase[] };
 
-/** 합격한 지원자와 함께 옮기기로 정해졌고 아직 시작 전인 자리 조정 */
+/** 합격이 정해져 꼭 옮기게 된 자리 조정. 옮긴 뒤에는 "완료"가 되어 근무자의 자리로 센다. */
 export const confirmedSwaps = ({ swaps = [], hires }: Pick<People, "swaps" | "hires">) =>
-  swaps.filter((c) => c.status === "승인" && hires.some((h) => h.applicantId === c.applicantId && !h.staffId));
+  swaps.filter((c) => c.status === "승인" && hires.some((h) => h.applicantId === c.applicantId));
 
 /** 배치판을 미리 볼 때 쓰는 가정. 원래 데이터는 바꾸지 않는다. */
 export type Plan = {
@@ -49,13 +50,14 @@ function headcount({ departments, staff, hires, swaps }: People, plan: Plan): Ma
 }
 
 function sumDepts(shift: Shift, departments: Department[], dept: DeptId | undefined, of: (d: DeptId) => { need: number; have: number }): Seat {
-  const seat: Seat = { shift, need: 0, filled: 0, gap: 0 };
+  const seat: Seat = { shift, need: 0, filled: 0, gap: 0, over: 0 };
   for (const d of departments) {
     if (dept !== undefined && d.id !== dept) continue;
     const { need, have } = of(d.id);
     seat.need += need;
     seat.filled += have;
     seat.gap += Math.max(0, need - have);
+    seat.over += Math.max(0, have - need);
   }
   return seat;
 }
@@ -69,12 +71,15 @@ export const openPlaces = (w: People, plan: Plan = {}) => {
 export function totalGap(seats: Seat[]): number {
   return seats.reduce((sum, s) => sum + s.gap, 0);
 }
+export const totalOver = (seats: Seat[]) => seats.reduce((sum, s) => sum + s.over, 0);
+/** 부서와 시간대가 만나는 한 자리 */
+export const seatAt = (w: People, { dept, shift }: { dept: DeptId; shift: ShiftId }, plan: Plan = {}) => countSeats(w, plan, dept).find((s) => s.shift.id === shift);
 
-/** 자리 조정이 끝났을 때의 가정. 지원자는 옮기는 근무자의 부서로 들어간다. */
-export function planOf(swaps: Pick<SwapCase, "staffId" | "from" | "to" | "toDept">[]): Plan {
+/** 자리 조정이 끝났을 때의 가정. 지원자는 옮기는 근무자의 부서로 들어간다. 이미 합격해 세고 있는 사람(hires)은 다시 더하지 않는다. */
+export function planOf(swaps: (Pick<SwapCase, "staffId" | "from" | "to" | "toDept"> & { applicantId?: string })[], hires: Hire[] = []): Plan {
   return {
     moves: swaps.map((s) => ({ staffId: s.staffId, to: s.to, toDept: s.toDept })),
-    joins: swaps.map((s) => ({ shift: s.from, staffId: s.staffId })),
+    joins: swaps.filter((s) => !hires.some((h) => h.applicantId === s.applicantId)).map((s) => ({ shift: s.from, staffId: s.staffId })),
   };
 }
 

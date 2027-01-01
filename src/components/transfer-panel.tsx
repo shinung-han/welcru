@@ -5,7 +5,7 @@ import { useState } from "react";
 import { formatDay, formatYearDay } from "@/domain/dates";
 import { placeName } from "@/domain/department";
 import { countSeats } from "@/domain/seats";
-import { moveDateProblem, pastMoves, plannedMove, wishPlace } from "@/domain/transfer";
+import { moveDateProblem, pastMoves, plannedMove, samePlace, wishPlace } from "@/domain/transfer";
 import { TRANSFER_WHYS, type Place, type Staff, type Transfer, type Workplace } from "@/domain/types";
 import { cancelTransfer, clearTransferNote, setTransfer } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
@@ -20,7 +20,7 @@ import { DeptOptions, ShiftOptions } from "./options";
 import { Guide } from "./guide";
 
 
-/** 부서 이동 등록과 이력. 재직 중인 사람만 새로 등록할 수 있다. */
+/** 부서나 시간대 이동 등록과 이력. 재직 중인 사람만 새로 등록할 수 있다. */
 export function TransferPanel({ p, canMove }: { p: Staff; canMove: boolean }) {
   const [editing, setEditing] = useState(false);
   const next = plannedMove(p);
@@ -28,7 +28,7 @@ export function TransferPanel({ p, canMove }: { p: Staff; canMove: boolean }) {
   if (!canMove && !next && !past.length) return null;
   return (
     <section className="flex flex-col gap-3">
-      <SectionTitle icon={ArrowRightLeft}>부서 이동</SectionTitle>
+      <SectionTitle icon={ArrowRightLeft}>부서와 시간대 이동</SectionTitle>
       {editing ? <TransferForm p={p} start={next} onClose={() => setEditing(false)} /> : next ? (
         <div className="flex flex-col items-start gap-4 rounded-panel bg-fill p-6">
           <div>
@@ -38,7 +38,7 @@ export function TransferPanel({ p, canMove }: { p: Staff; canMove: boolean }) {
           </div>
           <div className="flex flex-wrap gap-2">
             {canMove && <Button tone="inverse" icon={Pencil} onClick={() => setEditing(true)}>수정</Button>}
-            <Button tone="inverse" icon={RotateCcw} onClick={() => updateWorkplace(cancelTransfer(p.id), { kind: "배치", text: `${p.name} 님의 부서 이동을 취소함` })}>이동 취소</Button>
+            <Button tone="inverse" icon={RotateCcw} onClick={() => updateWorkplace(cancelTransfer(p.id), { kind: "배치", text: `${p.name} 님의 이동을 취소함` })}>이동 취소</Button>
           </div>
         </div>
       ) : canMove && <div><Button tone="secondary" icon={ArrowRightLeft} onClick={() => setEditing(true)}>이동 등록</Button></div>}
@@ -52,7 +52,7 @@ export function TransferPanel({ p, canMove }: { p: Staff; canMove: boolean }) {
               </div>
               {t.note && (
                 <p className="flex flex-wrap items-center justify-between gap-x-3 text-label text-sub">{t.note}
-                  <button type="button" onClick={() => updateWorkplace(clearTransferNote(p.id, t.id), { kind: "배치", text: `${p.name} 님의 부서 이동 메모를 지움` })} className="min-h-11 underline">메모 지우기</button>
+                  <button type="button" onClick={() => updateWorkplace(clearTransferNote(p.id, t.id), { kind: "배치", text: `${p.name} 님의 이동 메모를 지움` })} className="min-h-11 underline">메모 지우기</button>
                 </p>
               )}
             </li>
@@ -66,14 +66,15 @@ export function TransferPanel({ p, canMove }: { p: Staff; canMove: boolean }) {
 function TransferForm({ p, start, onClose }: { p: Staff; start?: Transfer; onClose: () => void }) {
   const w = useWorkplace();
   const wish = wishPlace(p);
-  const hoped = wish && wish.dept !== p.dept ? wish : null;
+  const hoped = wish && !samePlace(wish, p) ? wish : null;
   const [why, setWhy] = useState<Transfer["why"] | "">(start?.why ?? (hoped ? "본인 요청" : ""));
   const [on, setOn] = useState(start?.on ?? "");
-  const [dept, setDept] = useState(start?.to.dept ?? hoped?.dept ?? "");
+  const [dept, setDept] = useState(start?.to.dept ?? hoped?.dept ?? p.dept);
   const [shift, setShift] = useState(start?.to.shift ?? hoped?.shift ?? p.shift);
   const [note, setNote] = useState(start?.note ?? "");
   const problem = moveDateProblem(p, on);
-  const ready = why && on && dept && !problem;
+  const same = samePlace({ dept, shift }, p);
+  const ready = why && on && !same && !problem;
   const edited = !start || changed({ why: start.why, on: start.on, to: start.to, note: start.note }, { why, on, to: { dept, shift }, note });
   const save = ready ? setTransfer(p.id, { on, to: { dept, shift }, why, note: note.trim() }) : null;
   const label = "flex min-w-0 flex-col gap-1.5 text-label text-sub";
@@ -82,26 +83,24 @@ function TransferForm({ p, start, onClose }: { p: Staff; start?: Transfer; onClo
       <div className="flex flex-col gap-1.5 text-label text-sub">누가 정했나요?<ChoiceGroup label="이동 사유" options={TRANSFER_WHYS} value={why ? [why] : []} onPick={setWhy} /></div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className={label}>옮길 부서
-          <select value={dept} onChange={(e) => setDept(e.target.value)} className={inputLook}>
-            <option value="">골라 주세요</option>
-            <DeptOptions of={w.departments} without={p.dept} />
-          </select>
+          <select value={dept} onChange={(e) => setDept(e.target.value)} className={inputLook}><DeptOptions of={w.departments} /></select>
         </label>
         <label className={label}>옮긴 뒤 시간대
           <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}><ShiftOptions of={w.shifts} /></select>
         </label>
-        <label className={label}>새 부서에서 일하는 첫날<DateInput value={on} onDate={setOn} className={inputLook} /></label>
+        <label className={label}>새 자리에서 일하는 첫날<DateInput value={on} onDate={setOn} className={inputLook} /></label>
       </div>
       <label className={label}>메모 (적지 않아도 됩니다)<input value={note} maxLength={100} placeholder="사실만 짧게" onChange={(e) => setNote(e.target.value)} className={inputLook} /></label>
       <Guide items={[
         { icon: TriangleAlert, text: "민원 때문이라도 민원인이나 환자의 이름, 병명, 자세한 내용은 적지 마세요." },
         { icon: EyeOff, text: "사유와 메모는 이 화면에만 보입니다." },
       ]} />
+      {same && <p className="text-label text-sub">지금은 {placeName(w, p.dept, p.shift)}입니다. 부서나 시간대 중 하나를 바꿔 주세요.</p>}
       {problem && <p role="alert" className="text-label text-signal">{problem}</p>}
       {save && <Effect before={w} after={save(w)} places={[{ dept: p.dept, shift: p.shift }, { dept, shift }]} future={on > w.today} />}
       <FormActions>
         <Button tone="secondary" icon={X} onClick={onClose}>취소</Button>
-        <Button icon={Save} disabled={!save || !edited} onClick={() => { if (!save) return; updateWorkplace(save, { kind: "배치", text: `${p.name} 님의 부서 이동을 등록함: ${formatDay(on)}부터 ${placeName(w, dept, shift)}` }); onClose(); }}>저장</Button>
+        <Button icon={Save} disabled={!save || !edited} onClick={() => { if (!save) return; updateWorkplace(save, { kind: "배치", text: `${p.name} 님의 이동을 등록함: ${formatDay(on)}부터 ${placeName(w, dept, shift)}` }); onClose(); }}>저장</Button>
       </FormActions>
     </div>
   );

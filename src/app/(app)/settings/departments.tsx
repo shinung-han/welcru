@@ -1,16 +1,17 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowUp, Building2, LayoutGrid, Plus, Trash2, Users, X } from "lucide-react";
 import { motion } from "motion/react";
-import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { inputLook } from "@/components/text-field";
-import { usesOf } from "@/domain/department";
+import { needOf, usesOf } from "@/domain/department";
 import { withRo } from "@/domain/josa";
 import type { Department } from "@/domain/types";
 import { addDepartment, moveDepartment, removeDepartment, renameDepartment } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
+import { Guide } from "@/components/guide";
+import { SectionTitle } from "@/components/section-title";
 import { DeptOptions } from "@/components/options";
 
 const note = (text: string) => ({ kind: "배치" as const, text });
@@ -31,7 +32,7 @@ export function Departments({ locked, onGo }: { locked: boolean; onGo: () => voi
   }
   return (
     <>
-      <p className="text-sub">직원, 지원자, 공고, 배치판에서 같은 부서 이름과 순서를 씁니다.</p>
+      <SectionTitle icon={Building2}>부서 이름과 순서</SectionTitle>
       <ul>
         {w.departments.map((d, i) => {
           const uses = usesOf(w, d.id);
@@ -39,7 +40,7 @@ export function Departments({ locked, onGo }: { locked: boolean; onGo: () => voi
             <motion.li layout="position" key={d.id} className="border-b border-line bg-white py-3">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <NameInput key={d.name} d={d} taken={(text) => taken(text, d.id)} />
-                <span className="min-w-0 flex-[1_1_170px] text-label text-sub">직원 {uses.staff}명, 평일 정원 {uses.need}명</span>
+                <span className="min-w-0 flex-[1_1_170px] text-label text-sub">직원 {uses.staff}명, 평일 정원 {uses.need}명<span className="block text-note">{w.shifts.map((s) => `${s.name} ${needOf(s, d.id).weekday}`).join(", ")}</span></span>
                 <span className="flex items-center gap-1">
                   <button type="button" aria-label={`${d.name} 위로`} disabled={i === 0} onClick={() => updateWorkplace(moveDepartment(d.id, -1), note(`${d.name} 부서의 순서를 바꿈`))} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill disabled:opacity-30"><ArrowUp aria-hidden className="size-[18px]" /></button>
                   <button type="button" aria-label={`${d.name} 아래로`} disabled={i === w.departments.length - 1} onClick={() => updateWorkplace(moveDepartment(d.id, 1), note(`${d.name} 부서의 순서를 바꿈`))} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill disabled:opacity-30"><ArrowDown aria-hidden className="size-[18px]" /></button>
@@ -56,7 +57,11 @@ export function Departments({ locked, onGo }: { locked: boolean; onGo: () => voi
         <Button type="submit" tone="secondary" icon={Plus} disabled={!name.trim() || taken(name)}>부서 추가</Button>
         {taken(name) && name.trim() && <span role="alert" className="text-label text-signal">같은 이름의 부서가 있습니다.</span>}
       </form>
-      <p className="text-note text-sub">새 부서의 정원은 0명입니다. <button type="button" onClick={onGo} className="min-h-11 text-ink underline">시간대와 정원</button>에서 정하고, 직원은 <Link href="/staff" className="text-ink underline">직원</Link> 메뉴에서 옮깁니다.</p>
+      <Guide items={[
+        { icon: LayoutGrid, text: "직원, 지원자, 공고, 배치판에서 모두 이 이름과 순서를 씁니다." },
+        { icon: Users, text: "새 부서의 정원은 0명입니다. 위쪽 정원 탭에서 정해 주세요." },
+        { icon: ArrowLeftRight, text: "직원의 부서는 직원 메뉴에서 한 사람씩 옮깁니다." },
+      ]} />
     </>
   );
 }

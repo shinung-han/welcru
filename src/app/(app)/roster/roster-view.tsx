@@ -261,7 +261,7 @@ function DayPanel({ date, shiftId, find, dept }: { date: string; shiftId: string
       </ul>
       {people.length === 0 && <p className="text-sub">{word ? "찾는 이름이 없습니다." : "일하는 사람이 없습니다."}</p>}
       <p className="text-note text-sub">
-        바꾸면 이날 인원에만 반영됩니다.<br />고정 시간대와 부서 이동, 퇴사는 직원 메뉴에서 바꿉니다.
+        바꾸면 이날 인원에만 반영됩니다.<br />고정 시간대, 부서, 퇴사는 직원 메뉴에서 바꿉니다.
       </p>
     </section>
   );

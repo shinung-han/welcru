@@ -1,5 +1,6 @@
 "use client";
 
+import { wantText } from "@/domain/department";
 import { CalendarDays, CalendarPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -9,7 +10,6 @@ import { PageTitle } from "@/components/page-title";
 import { addDays, formatClock, formatDay, formatDayFull } from "@/domain/dates";
 import { freeTimes, interviewsOf, nextInterviewDay } from "@/domain/interview";
 import { matchApplicant, unclearItems } from "@/domain/matching";
-import { shiftNames } from "@/domain/shift-name";
 import { proposeInterview } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
 
@@ -29,7 +29,7 @@ export function DayBeforeView() {
     .filter((a) => !a.interview && !a.later && !a.outcome && !unclearItems(a).length && matchApplicant(a, w).status === "바로 배치 가능")
     .slice(0, 3);
   const TEXT = { 참석: "온다고 답함", 기다림: "아직 답이 없음", "보내기 전": "안내 문자를 아직 안 보냄" };
-  const columns = "grid min-w-[680px] grid-cols-[110px_100px_80px_minmax(150px,1fr)_250px] items-center gap-3.5";
+  const columns = "grid min-w-[720px] grid-cols-[110px_90px_130px_minmax(150px,1fr)_250px] items-center gap-3.5";
   return (
     <>
       <PageTitle back={{ href: "/today", label: "오늘 할 일" }} title={list.length ? `${when} 면접 ${list.length}명 중 ${yes}명이 온다고 답했습니다` : `${when}은 면접이 없습니다`}>
@@ -37,7 +37,7 @@ export function DayBeforeView() {
       </PageTitle>
       {list.length + moved.length + later.length > 0 && (
         <div className="relative overflow-x-auto overscroll-x-contain">
-          <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}><span>시간</span><span>이름</span><span>시간대</span><span>답</span><span className="text-right">할 일</span></div>
+          <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}><span>시간</span><span>이름</span><span>부서와 시간대</span><span>답</span><span className="text-right">할 일</span></div>
           <ul>
             {[...list, ...moved].map(({ a, i }) => {
               const gone = i.on !== day;
@@ -46,7 +46,7 @@ export function DayBeforeView() {
                 <li key={a.id} className={`${columns} min-h-[60px] border-b border-line ${gone ? "text-sub" : ""}`}>
                   <span>{formatClock(at)}</span>
                   <Link href={`/people/${a.id}`} className="flex min-h-11 items-center font-semibold hover:underline">{a.name}</Link>
-                  <span>{a.answers && shiftNames(w.shifts, a.answers.shifts)}</span>
+                  <span>{wantText(w, a).replace(" 가능", "")}</span>
                   <span className={!gone && i.reply !== "참석" ? "text-signal" : ""}>{gone ? `${formatDay(i.on)}로 옮김` : i.silentOn && i.reply === "기다림" ? "다시 물었지만 답 없음" : TEXT[i.reply]}</span>
                   {gone ? <span className="text-right">빈 시간이 생김</span>
                     : (
@@ -63,7 +63,7 @@ export function DayBeforeView() {
               <li key={a.id} className={`${columns} min-h-[60px] border-b border-line text-sub`}>
                 <span>{formatClock(a.later!.before!.slice(11))}</span>
                 <Link href={`/people/${a.id}`} className="flex min-h-11 items-center font-semibold hover:underline">{a.name}</Link>
-                <span>{a.answers && shiftNames(w.shifts, a.answers.shifts)}</span>
+                <span>{wantText(w, a).replace(" 가능", "")}</span>
                 <span>일정 변경 요청, {formatDay(a.later!.from)}에 다시 연락</span>
                 <span className="text-right">빈 시간이 생김</span>
               </li>
@@ -80,7 +80,7 @@ export function DayBeforeView() {
           <ul className="grid gap-3 md:grid-cols-3">
             {people.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 rounded-item bg-white px-5 py-3.5">
-                <span><strong className="block font-semibold">{a.name}</strong><span className="text-note text-sub">{shiftNames(w.shifts, a.answers!.shifts)} 가능</span></span>
+                <span><strong className="block font-semibold">{a.name}</strong><span className="text-note text-sub">{wantText(w, a)}</span></span>
                 <button type="button" onClick={() => updateWorkplace(proposeInterview(a.id, free), { kind: "지원자", text: `${a.name} 님에게 ${formatDay(free.on)} 면접을 제안하는 문자를 준비함` })} className="press flex min-h-11 items-center gap-1.5 rounded-pill bg-ink px-4 text-label font-semibold text-white">
                   <CalendarPlus aria-hidden className="size-4" />제안하기
                 </button>

@@ -75,6 +75,6 @@ describe("다른 부서 희망", () => {
     expect([gap(ok, "dept-3", "A"), gap(ok, "dept-1", "E")]).toEqual([0, 0]);
     const started = setStartDate(`hire-${a.id}`, "2027-01-14")(ok);
     expect(of(started, e.name)).toMatchObject({ dept: "dept-3", shift: "A", transfers: [{ fromName: "이송 E", toName: "약제부 A", done: true }] });
-    expect(of(setStartDate(`hire-${a.id}`, "2027-01-25")(started), e.name)).toMatchObject({ dept: "dept-1", shift: "E", transfers: [] });
+    expect(of(setStartDate(`hire-${a.id}`, "2027-01-25")(started), e.name)).toMatchObject({ dept: "dept-1", shift: "E", transfers: [{ on: "2027-01-25", toName: "약제부 A", done: false }] });
   });
 });

@@ -12,8 +12,8 @@ import { ChoiceGroup } from "@/components/choice-group";
 import { formatHours } from "@/domain/dates";
 import { deptName, placeName } from "@/domain/department";
 import { staffState } from "@/domain/staff";
-import { activeSwapOf, matchApplicant } from "@/domain/matching";
-import { capacityOf, countSeats, planOf, totalGap } from "@/domain/seats";
+import { activeSwapOf, matchApplicant, overHires, swapsForHire } from "@/domain/matching";
+import { capacityOf, countSeats, planOf, totalGap, totalOver } from "@/domain/seats";
 import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import { buildTimeline } from "@/domain/timeline";
 import type { SwapCase, Workplace } from "@/domain/types";
@@ -22,6 +22,7 @@ import { plannedMove } from "@/domain/transfer";
 import { Roll } from "@/components/roll";
 import { useDemo } from "@/state/store";
 import { SectionTitle } from "@/components/section-title";
+import { SeatDialog } from "./seat-dialog";
 
 /** 검정 면에 띄울 자리 조정 하나. 답이 온 것, 묻는 중, 새로 제안할 것 순서다. */
 function nextSwap(w: Workplace) {
@@ -32,7 +33,13 @@ function nextSwap(w: Workplace) {
   if (open) {
     const applicant = w.applicants.find((a) => a.id === open.applicantId);
     const staff = w.staff.find((p) => p.id === open.staffId);
-    if (applicant && !applicant.outcome && staff) return { applicant, staff, from: open.from, to: open.to, toDept: open.toDept, status: open.status };
+    if (applicant && staff && (!applicant.outcome || w.hires.some((h) => h.applicantId === applicant.id && !h.left))) return { applicant, staff, from: open.from, to: open.to, toDept: open.toDept, status: open.status };
+  }
+  // 정원을 넘겨 합격한 사람의 자리부터 맞춘다.
+  for (const h of overHires(w)) {
+    const applicant = w.applicants.find((a) => a.id === h.applicantId);
+    const [first] = applicant && !activeSwapOf(applicant.id, w) ? swapsForHire(h, w) : [];
+    if (applicant && first) return { applicant: { ...applicant, name: h.name }, ...first, status: null };
   }
   for (const applicant of w.applicants) {
     if (activeSwapOf(applicant.id, w) || applicant.waiting || applicant.outcome) continue;
@@ -46,17 +53,21 @@ export function BoardView() {
   const { workplace: w, role } = useDemo();
   const [after, setAfter] = useState(false);
   const [picked, setPicked] = useState("");
+  const [looking, setLooking] = useState("");
   const dept = w.departments.some((d) => d.id === picked) ? picked : undefined;
   const swap = nextSwap(w);
   const showAfter = after && swap !== null;
-  const plan = swap ? planOf([{ staffId: swap.staff.id, from: swap.from, to: swap.to, toDept: swap.toDept }]) : {};
+  const plan = swap ? planOf([{ applicantId: swap.applicant.id, staffId: swap.staff.id, from: swap.from, to: swap.to, toDept: swap.toDept }], w.hires) : {};
+  const hired = Boolean(swap?.applicant.outcome);
   const seats = countSeats(w, showAfter ? plan : {}, dept);
   const byDept = w.departments.map((d) => ({ d, seats: countSeats(w, showAfter ? plan : {}, d.id) }));
   const gap = totalGap(seats);
   const line = buildTimeline(w.shifts);
   const { total, rest } = capacityOf(w);
   const need = dept ? seats.reduce((n, s) => n + s.need, 0) : total;
-  const filled = seats.reduce((n, s) => n + s.filled, 0);
+  const over = totalOver(seats);
+  // 정원보다 많은 사람은 다른 빈자리를 채우지 않으므로 빼고 센다.
+  const filled = seats.reduce((n, s) => n + s.filled, 0) - over;
   const leaving = w.staff.filter((p) => staffState(p, w.today) === "퇴사 예정" && (!dept || p.dept === dept)).length;
   const going = w.staff.filter((p) => { const t = plannedMove(p); return t && !p.lastDay && (!dept || p.dept === dept || t.to.dept === dept); }).length;
   const goal = swap ? placeName(w, swap.toDept ?? swap.staff.dept, swap.to) : "";
@@ -72,7 +83,7 @@ export function BoardView() {
   const nowHead = {
     title: now ? `지금 ${where && `${where} `}빈자리는 ${now}명입니다` : `지금은 ${where && `${where}에 `}빈자리가 없습니다`,
     children: <><p>
-          정원 {need}명 중 {filled}명이 채워집니다. 퇴사 예정 {leaving}명, 입사 예정 {coming}명{going > 0 && `, 부서 이동 예정 ${going}명`}을 반영한 평일 기준입니다.</p><p>
+          정원 {need}명 중 {filled}명이 채워집니다. 퇴사 예정 {leaving}명, 입사 예정 {coming}명{going > 0 && `, 이동 예정 ${going}명`}을 반영한 평일 기준입니다.{over > 0 && ` 정원보다 많은 ${over}명은 따로 셌습니다.`}<br />점선 동그라미를 누르면 그 자리에 맞는 지원자가 나옵니다.</p><p>
           <Link href="/roster" className="mr-2 inline-block py-1 text-ink underline">근무표 보기</Link>{" "}
           <FindStaff className="mr-2 inline-block py-1 text-ink underline">근무자 찾기</FindStaff>{" "}
           <Link href="/postings" className="inline-block py-1 text-ink underline">공고 보기</Link>
@@ -84,7 +95,7 @@ export function BoardView() {
     title: `옮기면 빈자리가 ${now}명에서 ${totalGap(countSeats(w, plan, dept))}명으로 줄어듭니다`,
     children: (
       <p>
-            {deptName(w.departments, swap.staff.dept)} {shiftsWithHours(w.shifts, [swap.from])}에서 일하는 {swap.staff.name} 님이 {swap.toDept && `${deptName(w.departments, swap.toDept)} `}{shiftsWithHours(w.shifts, [swap.to])}로 옮기고, 비는 자리에 지원자 {swap.applicant.name} 님이 들어온 모습입니다.{" "}
+            {deptName(w.departments, swap.staff.dept)} {shiftsWithHours(w.shifts, [swap.from])}에서 일하는 {swap.staff.name} 님이 {swap.toDept && `${deptName(w.departments, swap.toDept)} `}{shiftsWithHours(w.shifts, [swap.to])}로 옮기고, 비는 자리에 {hired ? "합격한" : "지원자"} {swap.applicant.name} 님이 들어온 모습입니다.{" "}
             <strong className="font-semibold text-ink">미리보기일 뿐, 실제 배치는 바뀌지 않았습니다.</strong>
           </p>
     ),
@@ -139,11 +150,11 @@ export function BoardView() {
           <span className="text-right">채워짐 / 평일 정원</span>
         </div>
         <ul>
-          {seats.map(({ shift, need: quota, filled: have, gap: empty }, i) => {
+          {seats.map(({ shift, need: quota, filled: have, gap: empty, over }, i) => {
             const people = tags(shift.id);
             // 전체를 볼 때는 어느 부서의 빈자리인지 글로 적는다. 이름표가 있으면 짧게 줄이되 줄은 남겨 시간이 위아래로 움직이지 않게 한다.
-            const split = dept ? "" : byDept.flatMap((x) => { const g = x.seats[i].gap; return g ? [`${x.d.name} ${g}`] : []; }).join(", ");
-            const twoLines = !dept && (empty > 0 || before[i].gap > 0);
+            const split = dept ? "" : byDept.flatMap((x) => { const g = x.seats[i].gap; const o = x.seats[i].over; return [...(g ? [`${x.d.name} ${g}`] : []), ...(o ? [`${x.d.name} ${o}명 초과`] : [])]; }).join(", ");
+            const twoLines = !dept && (empty + over + before[i].gap + before[i].over > 0);
             // 동그라미 수와 "+몇"을 더하면 늘 오른쪽 빈자리 수와 같다.
             const fits = people.length ? (people.length > 1 || people[0].text.length > 9 ? 1 : 3) : 4;
             const dots = empty <= fits ? empty : fits - 1;
@@ -160,7 +171,7 @@ export function BoardView() {
                   >
                     <span className="flex min-w-0 flex-col overflow-hidden leading-[1.4]">
                       <span className="text-label font-medium whitespace-nowrap">{formatHours(shift)}</span>
-                      {twoLines && <span className="truncate text-note text-sub" title={split}>{people.length ? (empty ? `빈자리 ${empty}` : "채워짐") : split}</span>}
+                      {twoLines && <span className="truncate text-note text-sub" title={split}>{people.length ? (empty ? `빈자리 ${empty}` : over ? `${over}명 초과` : "채워짐") : split}</span>}
                     </span>
                     <span className="flex shrink-0 items-center gap-1.5">
                       {people.map((p) => (
@@ -171,7 +182,10 @@ export function BoardView() {
                         >{p.text}</motion.span>
                       ))}
                       {/* 오른쪽 끝부터 센다. 한 자리가 채워지면 이름표가 놓이는 맨 왼쪽 동그라미만 사라지고 나머지는 제자리에 있다. */}
-                      <span aria-hidden className="flex items-center gap-1">
+                      <button
+                        type="button" disabled={!empty || showAfter} onClick={() => setLooking(shift.id)} aria-label={`${shift.name} 빈자리 ${empty}명, 맞는 지원자 보기`}
+                        className={`press -mr-2 flex min-h-11 items-center gap-1 rounded-pill px-2 enabled:hover:bg-line ${empty ? "-ml-2" : "hidden"}`}
+                      >
                         <AnimatePresence mode="popLayout">
                           {Array.from({ length: dots }, (_, n) => dots - 1 - n).map((n) => (
                             <motion.span
@@ -182,7 +196,7 @@ export function BoardView() {
                           ))}
                         </AnimatePresence>
                         {empty > dots && <span className="text-note font-semibold text-signal">+{empty - dots}</span>}
-                      </span>
+                      </button>
                     </span>
                   </div>
                 </div>
@@ -190,7 +204,8 @@ export function BoardView() {
                   <span className="text-figure font-bold"><Roll value={have} /></span>
                   <span className="text-sub"> / {quota}</span>
                   <div className={`text-note font-medium whitespace-nowrap ${empty ? "text-signal" : "text-sub"}`}>
-                    {empty ? <>빈자리 <Roll value={empty} />명</> : "빈자리 없음"}
+                    {empty ? <>빈자리 <Roll value={empty} />명</> : over ? null : "빈자리 없음"}
+                    {over > 0 && <span className="block text-signal">{over}명 초과</span>}
                   </div>
                 </div>
               </li>
@@ -198,6 +213,8 @@ export function BoardView() {
           })}
         </ul>
       </section>
+
+      {looking && <SeatDialog shift={looking} dept={dept} onClose={() => setLooking("")} />}
 
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
         {swap ? <SwapCard swap={swap} from={placeName(w, swap.staff.dept, swap.from)} to={goal} /> : (
@@ -224,13 +241,15 @@ export function BoardView() {
 
 function SwapCard({ swap, from, to }: { swap: NonNullable<ReturnType<typeof nextSwap>>; from: string; to: string }) {
   const { applicant, staff, status } = swap;
+  const hired = Boolean(applicant.outcome);
   const [title, text, action] =
     status === "동의"
-      ? [`${staff.name} 님이 ${to}로 옮기는 데 동의했습니다`, `승인하면 ${applicant.name} 님을 ${from}에 맞출 수 있습니다.`, "승인하러 가기"]
+      ? [`${staff.name} 님이 ${to}로 옮기는 데 동의했습니다`, hired ? `옮기는 날을 정하면 ${applicant.name} 님과 자리가 맞습니다.` : `승인하면 ${applicant.name} 님을 ${from}에 맞출 수 있습니다.`, hired ? "날짜 정하기" : "승인하러 가기"]
       : status === "상담 원함"
         ? [`${staff.name} 님이 먼저 이야기하고 싶어 합니다`, "통화한 뒤 다시 물어보거나 다른 방법을 고를 수 있습니다.", "내용 보기"]
         : status === "묻는 중"
           ? [`${staff.name} 님의 답을 기다리고 있습니다`, `동의하면 ${applicant.name} 님이 ${from}에 들어갈 수 있습니다.`, "진행 상황 보기"]
+          : hired ? [`${staff.name} 님이 ${to}로 옮기면 ${from}의 정원 초과가 풀립니다`, `${applicant.name} 님이 정원을 넘겨 합격했습니다. 누가 옮길지 정해 주세요.`, "자리 맞추기"]
           : [`${staff.name} 님이 ${to}로 옮기면 ${applicant.name} 님이 ${from}에 들어갈 수 있습니다`, `${staff.name} 님의 동의와 관리자 승인이 있어야 시작합니다.`, "내용 보기"];
   return (
     <section className="flex flex-col justify-between gap-4 rounded-panel bg-ink p-7 text-white">

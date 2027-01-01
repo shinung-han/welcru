@@ -1,5 +1,6 @@
 "use client";
 
+import { wantText } from "@/domain/department";
 import { FileX, ShieldCheck, Sprout } from "lucide-react";
 import { useState } from "react";
 import { ButtonLink } from "@/components/button";
@@ -45,7 +46,7 @@ export function ResultsView() {
     }, { kind: "문자", text: `${look.name} 님에게 ${result} 결과를 알렸다고 표시함` });
     setLook((list[list.indexOf(look) + 1] ?? list[0]).id);
   }
-  const columns = "grid min-w-[440px] grid-cols-[90px_1fr_1fr] items-center gap-3";
+  const columns = "grid min-w-[440px] grid-cols-[120px_1fr_1fr] items-center gap-3";
   return (
     <>
       <PageTitle back={back} title={`결과를 알릴 사람이 ${all.length}명 남았습니다`}>보냈다고 표시하면 다음 사람이 열립니다.</PageTitle>
@@ -58,7 +59,7 @@ export function ResultsView() {
               {list.map((a) => (
                 <li key={a.id} className={`${columns} relative min-h-[58px] rounded-item px-3 isolate ${a.id === look.id ? "" : "hover:bg-hover"}`}>
                   {a.id === look.id && <Slide id="result" className="-z-10 rounded-item bg-fill" />}
-                  <button type="button" aria-pressed={a.id === look.id} onClick={() => setLook(a.id)} className="min-h-11 text-left font-semibold before:absolute before:inset-0">{a.name}</button>
+                  <button type="button" aria-pressed={a.id === look.id} onClick={() => setLook(a.id)} className="min-h-11 text-left font-semibold before:absolute before:inset-0">{a.name}<span className="block text-note font-normal text-sub">{wantText(w, a).replace(" 가능", "")}</span></button>
                   <span>{result === "합격" ? "입사 준비로 이어짐" : a.keepConsent ? "6개월 동안 괜찮음" : "원하지 않음"}</span>
                   <span className="text-sub">{result === "합격" ? "해당 없음" : drop}</span>
                 </li>

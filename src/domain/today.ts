@@ -1,13 +1,12 @@
 import { formatDay } from "./dates";
 import { unreadCells } from "./import-roster";
 import { LATE_DAYS, daysSinceInterview, undecided } from "./interview";
-import { activeSwapOf, MATCH_STATUSES, matchApplicant, unclearItems } from "./matching";
+import { activeSwapOf, MATCH_STATUSES, matchApplicant, overHires, unclearItems } from "./matching";
 import { messageLabel, toNotify, waitingFor, waitingMessages, wasAsked } from "./messages";
 import { once, onceEach } from "./cache";
 import { isDueAgain } from "./next-step";
 import { dueHires, dueOf, missingPapers, payToApply, unpaidHires } from "./onboarding";
-import { placeName } from "./department";
-import { shiftNames } from "./shift-name";
+import { placeName, wantText } from "./department";
 import type { Applicant, Workplace } from "./types";
 
 export type Task = { id: string; group: string; name: string; text: string; tag: string; href: string; action: string };
@@ -35,22 +34,30 @@ const directorTasks = once((w): Task[] =>
   })));
 
 const deputyTasks = once((w): Task[] => {
-  const shiftsOf = (a: Workplace["applicants"][number]) => (a.answers ? `${shiftNames(w.shifts, a.answers.shifts)} 가능` : "");
   const swaps = w.applicants.flatMap((a): Task[] => {
     if (a.outcome || a.waiting) return [];
     const c = activeSwapOf(a.id, w);
     const staff = w.staff.find((p) => p.id === c?.staffId)?.name;
     if (c?.status === "동의" || c?.status === "상담 원함") {
-      return [{ id: `swap-${a.id}`, group: "자리 조정", name: a.name, tag: shiftsOf(a), href: `/match/${a.id}`,
+      return [{ id: `swap-${a.id}`, group: "자리 조정", name: a.name, tag: wantText(w, a), href: `/match/${a.id}`,
         text: c.status === "동의" ? `${staff} 님이 옮기는 데 동의했습니다` : `${staff} 님이 먼저 이야기하고 싶어 합니다`,
         action: c.status === "동의" ? "승인" : "내용 보기" }];
     }
     // 면접을 본 사람부터 자리를 맞춘다. 나머지는 배치판에서 하나씩 제안한다.
     if (!c && a.interview?.attended && matchApplicant(a, w).status === "자리 조정 필요") {
-      return [{ id: `swap-${a.id}`, group: "자리 조정", name: a.name, tag: shiftsOf(a), href: `/match/${a.id}`,
+      return [{ id: `swap-${a.id}`, group: "자리 조정", name: a.name, tag: wantText(w, a), href: `/match/${a.id}`,
         text: "옮기고 싶어 하는 근무자가 있어 함께 배치할 수 있습니다", action: "결정" }];
     }
     return [];
+  });
+  // 합격이 정해진 뒤에도 자리가 맞을 때까지 챙긴다.
+  const over = overHires(w);
+  const places = w.hires.flatMap((h): Task[] => {
+    const c = h.applicantId && !h.left ? activeSwapOf(h.applicantId, w) : undefined;
+    const staff = w.staff.find((p) => p.id === c?.staffId)?.name;
+    const text = c?.status === "동의" ? `${staff} 님이 동의했습니다. 옮기는 날을 정합니다` : c?.status === "상담 원함" ? `${staff} 님이 먼저 이야기하고 싶어 합니다`
+      : !c && over.includes(h) ? "정원을 넘겨 합격했습니다. 누가 옮길지 정합니다" : "";
+    return text ? [{ id: `swap-${h.applicantId}`, group: "자리 조정", name: h.name, text, tag: placeName(w, h.dept, h.shift), href: `/match/${h.applicantId}`, action: c ? "내용 보기" : "결정" }] : [];
   });
   const blocked = new Set(swaps.map((t) => t.id));
   const rechecks = w.applicants.filter((a) => a.request?.status === "다시 확인").map((a): Task => ({
@@ -61,7 +68,7 @@ const deputyTasks = once((w): Task[] => {
     id: m.id, group: "내 휴대폰으로 보낼 문자", name: m.name, text: MESSAGE_TEXT[m.kind], tag: messageLabel(m.kind), href: `/messages?open=${m.id}`, action: "문자 보내기",
   }));
   const calls = w.applicants.filter((a) => unclearItems(a).length > 0).map((a): Task => ({
-    id: `call-${a.id}`, group: "전화할 사람", name: a.name, text: `${unclearItems(a).join("과 ")} 답을 확인합니다`, tag: shiftsOf(a),
+    id: `call-${a.id}`, group: "전화할 사람", name: a.name, text: `${unclearItems(a).join("과 ")} 답을 확인합니다`, tag: wantText(w, a),
     href: `/call/${a.id}`, action: "질문 보기",
   }));
   const late = undecided(w).filter((a) => daysSinceInterview(a, w.today) >= LATE_DAYS && !blocked.has(`swap-${a.id}`)).map((a): Task => ({
@@ -97,5 +104,5 @@ const deputyTasks = once((w): Task[] => {
     id: `roster-${staff.id}-${day}`, group: "근무표에서 읽지 못한 칸", name: staff.name, tag: raw, href: "/roster", action: "칸 채우기",
     text: `${formatDay(`${w.roster.month}-${String(day + 1).padStart(2, "0")}`)} 근무가 무엇인지 정합니다`,
   }));
-  return [...rechecks, ...swaps, ...newcomers, ...again, ...messages, ...calls, ...late, ...notify, ...hires, ...pays, ...unread];
+  return [...rechecks, ...swaps, ...places, ...newcomers, ...again, ...messages, ...calls, ...late, ...notify, ...hires, ...pays, ...unread];
 });

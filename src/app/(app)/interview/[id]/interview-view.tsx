@@ -1,5 +1,6 @@
 "use client";
 
+import { deptName } from "@/domain/department";
 import { ArrowRight, CalendarClock, Check, CircleCheck, CircleHelp, ClipboardPaste, Save, Sparkles, Star, Trash2, UserX } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -84,7 +85,7 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
           <Button tone="secondary" icon={UserX} onClick={() => { updateWorkplace(setAttended(a.id, false, stampNow()), { kind: "결정", text: `${a.name} 님이 면접에 오지 않음` }); router.push("/calendar"); }}>불참</Button>
         )}
       >
-        {a.answers && `${shiftsWithHours(w.shifts, a.answers.shifts)} 근무 지원. `}{!i.attended && `${formatDayFull(i.on)} 면접입니다. `}{early && "체험에서는 면접 날 전에도 미리 적어 볼 수 있습니다."}
+        {`${deptName(w.departments, a.dept)}${a.answers ? ` ${shiftsWithHours(w.shifts, a.answers.shifts)}` : ""} 지원자입니다. `}{!i.attended && `${formatDayFull(i.on)} 면접입니다. `}{early && "체험에서는 면접 날 전에도 미리 적어 볼 수 있습니다."}
       </PageTitle>
       <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <div className="flex flex-col gap-9">

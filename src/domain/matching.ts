@@ -1,7 +1,7 @@
 import { once, onceEach } from "./cache";
-import { confirmedSwaps, openPlaces, planOf } from "./seats";
+import { confirmedSwaps, openPlaces, planOf, seatAt } from "./seats";
 import { plannedMove, wishPlace } from "./transfer";
-import type { Applicant, DeptId, ShiftId, Staff, SwapCase, Workplace } from "./types";
+import type { Applicant, DeptId, Hire, ShiftId, Staff, SwapCase, Workplace } from "./types";
 
 export type Match =
   | { status: "바로 배치 가능"; shifts: ShiftId[] }
@@ -61,9 +61,27 @@ export const matchApplicant = onceEach((applicant: Applicant, workplace: Workpla
   const direct = possible.filter((id) => depts.some((d) => open.has(`${d} ${id}`)));
   if (direct.length > 0) return { status: "바로 배치 가능", shifts: direct };
 
-  const swaps = findSwaps(possible, depts, workplace, open, others);
+  // 이미 정원을 넘긴 자리에서는 한 명이 옮겨도 빈자리가 생기지 않는다.
+  const swaps = findSwaps(possible, depts, workplace, open, others)
+    .filter((s) => !seatAt(workplace, s.staff, planOf(rest, workplace.hires))?.over);
   if (swaps.length > 0) return { status: "자리 조정 필요", swaps };
   return { status: "맞는 자리 없음", reason: "시간대" };
+});
+
+/** 이미 합격한 사람의 자리가 정원을 넘을 때, 대신 옮겨 줄 수 있는 근무자 */
+export const swapsForHire = (h: Pick<Hire, "dept" | "shift" | "applicantId">, w: Workplace): Swap[] => {
+  const mine = (c: SwapCase) => c.applicantId === h.applicantId;
+  return findSwaps([h.shift], [h.dept], w, openShifts(w, pendingSwaps(w).filter((c) => !mine(c))), w.swaps.filter((c) => isActive(c) && !mine(c)));
+};
+/** 정원을 넘겨 합격했는데 누가 옮길지 아직 정하지 않은 사람. 넘친 수만큼, 늦게 정해진 사람부터 센다. */
+export const overHires = once((w): Hire[] => {
+  const left = new Map<string, number>();
+  return w.hires.filter((h) => h.applicantId && !h.left).toReversed().filter((h) => {
+    const key = `${h.dept} ${h.shift}`;
+    const n = left.get(key) ?? seatAt(w, h)?.over ?? 0;
+    left.set(key, n - 1);
+    return n > 0 && !h.overOk;
+  });
 });
 
 /**
@@ -87,7 +105,7 @@ function findSwaps(wanted: ShiftId[], depts: DeptId[], w: Workplace, open: Set<s
 
 /** 빈자리가 있는 "부서 시간대" */
 function openShifts(w: Workplace, reserved: SwapCase[]): Set<string> {
-  return new Set(openPlaces(w, planOf(reserved)).map((p) => `${p.dept.id} ${p.shift.id}`));
+  return new Set(openPlaces(w, planOf(reserved, w.hires)).map((p) => `${p.dept.id} ${p.shift.id}`));
 }
 
 const openForAll = once((w) => openShifts(w, pendingSwaps(w)));

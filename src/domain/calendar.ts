@@ -2,7 +2,7 @@ import { addDays, daysInMonth, formatDayFull } from "./dates";
 import { formatClock } from "./dates";
 import { interviewsOf } from "./interview";
 import { dueOf, TALK_STEPS, trainingDays, trainingPayday } from "./onboarding";
-import { placeName } from "./department";
+import { deptName, placeName } from "./department";
 import { shiftNames } from "./shift-name";
 import { tasksOf } from "./today";
 import type { IsoDate, Workplace } from "./types";
@@ -15,14 +15,14 @@ export type CalendarEvent = {
 export function eventsOf(w: Workplace): CalendarEvent[] {
   const events: CalendarEvent[] = interviewsOf(w).map(({ a, i }) => {
     const base = { on: i.on, kind: "면접" as const, time: i.at, name: a.name };
-    const shifts = a.answers ? `${shiftNames(w.shifts, a.answers.shifts)}, ` : "";
+    const want = a.erased ? "" : `${deptName(w.departments, a.dept)}${a.answers ? ` ${shiftNames(w.shifts, a.answers.shifts)}` : ""}, `;
     if (i.on < w.today || i.attended !== undefined) {
       const need = i.attended && !a.outcome && !a.request;
       const text = i.attended === false ? "오지 않음" : a.outcome ? `참석, ${a.outcome.result}` : a.request ? "참석, 소장 확인 중" : i.attended ? "참석, 결정 필요" : "참석 여부 기록 필요";
-      return { ...base, text, href: a.erased ? "/people" : `/people/${a.id}`, signal: Boolean(need) || i.attended === undefined };
+      return { ...base, text: `${want}${text}`, href: a.erased ? "/people" : `/people/${a.id}`, signal: Boolean(need) || i.attended === undefined };
     }
     const text = { 참석: "온다고 답함", 기다림: i.silentOn ? "답이 없어 다시 확인" : "아직 답이 없음", "보내기 전": "문자를 아직 안 보냄" }[i.reply];
-    return { ...base, text: `${shifts}${text}`, href: i.reply === "보내기 전" ? "/messages" : `/interview/${a.id}`, signal: i.reply !== "참석" };
+    return { ...base, text: `${want}${text}`, href: i.reply === "보내기 전" ? "/messages" : `/interview/${a.id}`, signal: i.reply !== "참석" };
   });
   for (const a of w.applicants) {
     if (a.later && !a.outcome) events.push({ on: a.later.from, kind: "기타", time: "", name: `${a.name} 면접 다시 잡기`, text: a.later.wish, href: `/people/${a.id}`, signal: a.later.from <= w.today });
@@ -31,7 +31,7 @@ export function eventsOf(w: Workplace): CalendarEvent[] {
   for (const p of w.staff) {
     if (p.lastDay) events.push({ on: p.lastDay, kind: "퇴사", time: "", name: p.name, text: `${placeName(w, p.dept, p.shift)}, 마지막 근무일`, href: `/staff/${p.id}`, signal: p.lastDay >= w.today });
   }
-  for (const p of w.staff) for (const t of p.transfers ?? []) events.push({ on: t.on, kind: "교육과 발령", time: "", name: p.name, text: `${t.fromName}에서 ${t.toName}로 부서 이동`, href: `/staff/${p.id}` });
+  for (const p of w.staff) for (const t of p.transfers ?? []) events.push({ on: t.on, kind: "교육과 발령", time: "", name: p.name, text: `${t.fromName}에서 ${t.toName}로 ${t.from.dept === t.to.dept ? "시간대" : "부서"} 이동`, href: `/staff/${p.id}` });
   for (const h of w.hires) {
     const href = `/joining?who=${h.id}`;
     trainingDays(h).forEach((on, i, all) => events.push({ on, kind: "교육과 발령", time: "", name: h.name, text: `교육 ${i + 1}일째${i === all.length - 1 ? ", 마지막 날" : ""}`, href }));

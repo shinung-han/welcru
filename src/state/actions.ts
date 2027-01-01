@@ -11,7 +11,7 @@ import { placeOn, plannedMove, samePlace, wishPlace } from "@/domain/transfer";
 import { openPlaces, planOf } from "@/domain/seats";
 import { sortShifts } from "@/domain/shift-time";
 import type {
-  Applicant, Answers, Department, DeptId, Hire, IsoDate, Message, OnboardingStep, Outcome, PostingSeat, Review, RosterCell, ShiftId, Staff, Stamped, SwapCase, Transfer, Workplace,
+  Applicant, Answers, Department, DeptId, Hire, IsoDate, Message, OnboardingStep, Outcome, Place, PostingSeat, Review, RosterCell, ShiftId, Staff, Stamped, SwapCase, Transfer, Workplace,
 } from "@/domain/types";
 
 /** 데이터를 바꾸는 규칙. 모두 새 Workplace를 돌려주고 원래 값은 건드리지 않는다. */
@@ -73,14 +73,36 @@ export const answerMove = (id: string, status: "동의" | "상담 원함" | "거
 };
 
 /** 본인이 동의한 건만 승인할 수 있다. */
-export const approveSwap = (id: string): Change => (w) => ({
+export const approveSwap = (id: string, on?: IsoDate): Change => (w) => syncSwaps({
   ...w,
-  swaps: w.swaps.map((s) => (s.id === id && s.status === "동의" ? { ...s, status: "승인" } : s)),
+  swaps: w.swaps.map((s) => (s.id === id && s.status === "동의" ? { ...s, status: "승인", on } : s)),
 });
-export const cancelSwap = (id: string): Change => (w) => ({
+/** 옮기는 날을 고친다. 비우면 다시 발령일을 따라간다. */
+export const setSwapDate = (id: string, on?: IsoDate): Change => (w) => syncSwaps({
+  ...w,
+  swaps: w.swaps.map((s) => (s.id === id && s.status === "승인" ? { ...s, on } : s)),
+});
+export const cancelSwap = (id: string): Change => (w) => syncSwaps({
   ...w,
   swaps: w.swaps.filter((s) => s.id !== id),
 });
+const swapMoveId = (c: SwapCase) => `transfer-${c.id}`;
+/**
+ * 합격이 정해진 자리 조정을 근무자의 이동 예정으로 맞춰 둔다. 발령일이 바뀌면 따라가고, 조정이 없어지면 이동도 거둔다.
+ * 날짜가 되었으면 바로 옮긴다. 발령일도 옮기는 날도 없으면 날짜가 생길 때까지 기다린다.
+ */
+export const syncSwaps: Change = (before) => {
+  const live = new Map(before.swaps.filter((c) => c.status === "승인").map((c) => [swapMoveId(c), c]));
+  const dateOf = (c?: SwapCase) => { const h = c && before.hires.find((x) => x.applicantId === c.applicantId); return h ? c.on ?? h.startsOn : null; };
+  const stale = before.staff.filter((p) => { const t = plannedMove(p); return t?.id.startsWith("transfer-swap-") && dateOf(live.get(t.id)) !== t.on; });
+  const cleared = forEach(stale, (p) => dropMove(p.id))(before);
+  return settleTransfers([...live.values()].reduce((w, c) => {
+    const on = dateOf(c);
+    const p = w.staff.find((x) => x.id === c.staffId);
+    if (!on || !p || p.lastDay || plannedMove(p)) return w;
+    return bookMove(p, { id: swapMoveId(c), on, to: { dept: c.toDept ?? p.dept, shift: c.to }, why: "본인 요청", note: "자리 맞추기로 옮김" })(w);
+  }, cleared));
+};
 
 export const setRosterCell = (staffId: string, day: number, cell: RosterCell): Change => (w) => ({
   ...w,
@@ -264,36 +286,45 @@ const swapCells = (id: string, from: IsoDate, a: ShiftId, b: ShiftId): Change =>
 export const withPlannedMoves: Change = (w) =>
   forEach(w.staff.filter((p) => plannedMove(p)), (p) => { const t = plannedMove(p)!; return swapCells(p.id, t.on, t.from.shift, t.to.shift); })(w);
 
+/** 이동 예정을 적고, 이동일부터의 근무표를 바꾼다. */
+const bookMove = (p: Staff, info: TransferInfo & { id: string }): Change => (w) => {
+  const from = { dept: p.dept, shift: p.shift };
+  const t: Transfer = { ...info, from, fromName: placeName(w, from.dept, from.shift), toName: placeName(w, info.to.dept, info.to.shift), done: false };
+  return chain(patchStaff(p.id, (x) => ({ ...x, transfers: [...(x.transfers ?? []), t] })), swapCells(p.id, info.on, from.shift, info.to.shift))(w);
+};
+const dropMove = (id: string): Change => (w) => {
+  const t = w.staff.filter((p) => p.id === id).map(plannedMove)[0];
+  return !t ? w : chain(patchStaff(id, (p) => ({ ...p, transfers: p.transfers!.filter((x) => x.done) })), swapCells(id, t.on, t.to.shift, t.from.shift))(w);
+};
+
 /** 이동일이 된 사람의 부서와 시간대를 바꾼다. 근무표는 등록할 때 이미 바꿔 두었다. */
 export const settleTransfers: Change = (w) => {
   const due = w.staff.filter((p) => (plannedMove(p)?.on ?? "9") <= w.today);
   return due.reduce((x, p): Workplace => {
-    const to = plannedMove(p)!.to;
+    const { to, id } = plannedMove(p)!;
     return {
       ...patchStaff(p.id, () => ({ ...p, ...to, wish: undefined, transfers: p.transfers!.map((t) => ({ ...t, done: true })) }))(x),
       hires: x.hires.map((h) => (h.staffId === p.id ? { ...h, ...to } : h)),
+      swaps: x.swaps.map((c) => (swapMoveId(c) === id ? { ...c, status: "완료" } : c)),
     };
   }, w);
 };
-/** 부서 이동을 등록한다. 예정된 이동이 있으면 새로 적은 것으로 바꾼다. 앞날이면 그날까지 지금 부서로 둔다. */
+/** 부서나 시간대 이동을 등록한다. 예정된 이동이 있으면 새로 적은 것으로 바꾼다. 앞날이면 그날까지 지금 자리로 둔다. */
 export const setTransfer = (id: string, info: TransferInfo): Change => (before) => {
   const w = cancelTransfer(id)(before);
   const p = w.staff.find((x) => x.id === id);
-  if (!p || p.lastDay || p.dept === info.to.dept) return before;
-  const from = { dept: p.dept, shift: p.shift };
+  if (!p || p.lastDay || samePlace(p, info.to)) return before;
   const n = Math.max(0, ...(p.transfers ?? []).map((t) => Number(t.id.split("-")[1]) || 0)) + 1;
-  const t: Transfer = { ...info, id: `transfer-${n}`, from, fromName: placeName(w, from.dept, from.shift), toName: placeName(w, info.to.dept, info.to.shift), done: false };
   return chain(
-    patchStaff(id, () => ({ ...p, transfers: [...(p.transfers ?? []), t] })),
-    swapCells(id, info.on, from.shift, info.to.shift),
+    bookMove(p, { ...info, id: `transfer-${n}` }),
     (x) => ({ ...x, swaps: x.swaps.filter((c) => c.staffId !== id || c.status === "완료" || c.status === "거절") }),
     settleTransfers,
   )(w);
 };
-/** 아직 옮기지 않은 이동을 거둔다. */
+/** 아직 옮기지 않은 이동을 거둔다. 자리 맞추기로 잡은 이동이면 그 조정도 거둔다. */
 export const cancelTransfer = (id: string): Change => (w) => {
   const t = w.staff.filter((p) => p.id === id).map(plannedMove)[0];
-  return !t ? w : chain(patchStaff(id, (p) => ({ ...p, transfers: p.transfers!.filter((x) => x.done) })), swapCells(id, t.on, t.to.shift, t.from.shift))(w);
+  return !t ? w : dropMove(id)({ ...w, swaps: w.swaps.filter((c) => c.status === "완료" || swapMoveId(c) !== t.id) });
 };
 export const clearTransferNote = (id: string, transferId: string): Change =>
   patchStaff(id, (p) => ({ ...p, transfers: p.transfers?.map((t) => (t.id === transferId ? { ...t, note: "" } : t)) }));
@@ -431,10 +462,11 @@ const settle = (id: string, o: Pick<Outcome, "result" | "reason" | "againOn">, s
     addTrail(id, stamp, `${o.result}: ${o.reason}${o.againOn ? `. ${formatDay(o.againOn)}에 다시 봄` : ""}`),
   )(w);
   // 합격하지 않은 사람 때문에 잡아 둔 근무자와 자리를 풀어 준다.
-  return o.result === "합격" ? next : { ...next, swaps: next.swaps.filter((c) => c.applicantId !== id || c.status === "완료") };
+  return o.result === "합격" ? next : syncSwaps({ ...next, swaps: next.swaps.filter((c) => c.applicantId !== id || c.status === "완료") });
 };
 
-export const askDirector = (id: string, r: { shift: ShiftId; dept?: DeptId; trainOn?: IsoDate; startsOn: IsoDate | null; reason: string }, stamp: Stamp): Change => chain(
+type Offer = { shift: ShiftId; dept?: DeptId; trainOn?: IsoDate; startsOn: IsoDate | null; overOk?: boolean; reason: string };
+export const askDirector = (id: string, r: Offer, stamp: Stamp): Change => chain(
   patchApplicant(id, { request: { ...r, status: "확인 요청" } }),
   addTrail(id, stamp, `확인 요청: 합격. ${r.reason}`),
 );
@@ -445,13 +477,21 @@ export const askRecheck = (id: string, note: string, stamp: Stamp): Change => (w
 export const cancelRequest = (id: string, stamp: Stamp): Change => chain(patchApplicant(id, { request: undefined }), addTrail(id, stamp, "확인 요청을 거둠"));
 
 /** 합격을 정하고 입사 준비를 시작한다. */
-export const accept = (id: string, r: { shift: ShiftId; dept?: DeptId; trainOn?: IsoDate; startsOn: IsoDate | null; reason: string }, stamp: Stamp): Change => (w) => {
+export const accept = (id: string, r: Offer, stamp: Stamp): Change => (w) => {
   const a = w.applicants.find((x) => x.id === id);
   if (!a) return w;
   const dept = r.dept ?? a.dept ?? seatDept(w, id, r.shift) ?? w.departments[0].id;
-  const hire: Hire = { id: `hire-${id}`, name: a.name, dept, shift: r.shift, trainOn: r.trainOn, startsOn: r.startsOn, applicantId: id, done: {}, papers: [], talks: [] };
+  const hire: Hire = { id: `hire-${id}`, name: a.name, dept, shift: r.shift, trainOn: r.trainOn, startsOn: r.startsOn, applicantId: id, ...(r.overOk ? { overOk: true } : {}), done: {}, papers: [], talks: [] };
   const next = settle(id, { result: "합격", reason: r.reason }, stamp)(w);
-  return { ...next, hires: [...next.hires.filter((h) => h.id !== hire.id), hire] };
+  return syncSwaps({ ...next, hires: [...next.hires.filter((h) => h.id !== hire.id), hire] });
+};
+/** 정원을 넘겨 함께 일하기로 정하거나, 다시 자리를 맞추기로 한다. */
+export const setOverOk = (hireId: string, overOk: boolean): Change => (w) => patchHire(hireId, () => ({ overOk: overOk || undefined }))(w);
+/** 아직 발령 전인 합격자의 자리를 바꾼다. 전 자리 때문에 잡은 조정은 거둔다. */
+export const setHirePlace = (hireId: string, to: Place): Change => (w) => {
+  const h = w.hires.find((x) => x.id === hireId);
+  if (!h || h.staffId) return w;
+  return syncSwaps({ ...patchHire(hireId, () => ({ ...to, overOk: undefined }))(w), swaps: w.swaps.filter((c) => c.applicantId !== h.applicantId || c.status === "완료") });
 };
 export const decline = (id: string, result: "보류" | "불합격", reason: string, stamp: Stamp, againOn?: IsoDate) => chain(settle(id, { result, reason, ...(againOn ? { againOn } : {}) }, stamp), dropPending(id));
 /** 정한 결과를 거두고 다시 검토한다. 면접을 보지 않은 사람은 약속도 비운다. 합격은 입사 준비에서 다룬다. */
@@ -469,7 +509,7 @@ function seatDepts(w: Workplace, applicantId: string, shift: ShiftId): DeptId[] 
   const pending = pendingSwaps(w);
   const mine = pending.filter((c) => c.applicantId === applicantId && c.from === shift && c.status === "승인")
     .flatMap((c) => w.staff.find((p) => p.id === c.staffId)?.dept ?? []);
-  const open = openPlaces(w, planOf(pending.filter((c) => c.applicantId !== applicantId))).filter((p) => p.shift.id === shift).map((p) => p.dept.id);
+  const open = openPlaces(w, planOf(pending.filter((c) => c.applicantId !== applicantId), w.hires)).filter((p) => p.shift.id === shift).map((p) => p.dept.id);
   return [...mine, ...open];
 }
 /** 지원 부서가 있으면 그 부서만 본다. */
@@ -486,12 +526,12 @@ const patchHire = (id: string, patch: (h: Hire) => Partial<Hire>): Change => (w)
   ...w, hires: w.hires.map((h) => (h.id === id ? { ...h, ...patch(h) } : h)),
 });
 /** 교육 날짜를 정한다. 발령일이 비었거나 교육과 겹치면 교육 다음 평일로 잡는다. */
-export const setTraining = (id: string, trainOn: IsoDate, trainEnd?: IsoDate): Change => (w) =>
+export const setTraining = (id: string, trainOn: IsoDate, trainEnd?: IsoDate): Change => (w) => syncSwaps(
   patchHire(id, (h) => {
     const to = trainingOf({ trainOn, trainEnd, startsOn: null })!.to;
     const keep = h.staffId || (h.startsOn && h.startsOn > to);
     return { trainOn, trainEnd, startsOn: keep ? h.startsOn : defaultStart(trainOn, w.today, trainEnd) ?? h.startsOn };
-  })(w);
+  })(w));
 
 /**
  * 발령일을 정하거나 고친다. 지난 날짜도 된다.
@@ -502,7 +542,7 @@ export const setStartDate = (id: string, startsOn: IsoDate): Change => (w) => {
   if (!h || h.left) return w;
   const next = patchHire(id, () => ({ startsOn }))(w);
   if (!h.staffId) return startHires(next);
-  return startsOn > w.today ? undoStart(h)(next) : { ...next, staff: next.staff.map((p) => (p.id === h.staffId ? { ...p, joinedOn: startsOn } : p)), roster: { ...next.roster, cells: moveStart(next, h, startsOn) } };
+  return startsOn > w.today ? syncSwaps(undoStart(h)(next)) : { ...next, staff: next.staff.map((p) => (p.id === h.staffId ? { ...p, joinedOn: startsOn } : p)), roster: { ...next.roster, cells: moveStart(next, h, startsOn) } };
 };
 const dateOfCell = (w: Workplace, i: number) => `${w.roster.month}-${String(i + 1).padStart(2, "0")}`;
 /** 발령일이 바뀐 만큼만 근무표를 고친다. 그 밖의 날에 직접 고친 근무는 그대로 둔다. */
@@ -516,10 +556,9 @@ function moveStart(w: Workplace, h: Hire, to: IsoDate) {
     return date < from && !isWeekend(date) ? { shift: h.shift } : c;
   }) };
 }
-/** 일을 시작한 것을 거둔다. 함께 옮긴 근무자도 원래 시간대로 돌린다. */
-const swapMoveId = (c: SwapCase) => `transfer-${c.id}`;
+/** 일을 시작한 것을 거둔다. 발령일에 맞춰 옮긴 근무자도 원래 자리로 돌린다. 날짜를 따로 정한 이동은 그대로 둔다. */
 const undoStart = (h: Hire): Change => (w) => {
-  const swap = h.applicantId ? w.swaps.find((c) => c.status === "완료" && c.applicantId === h.applicantId) : undefined;
+  const swap = h.applicantId ? w.swaps.find((c) => c.status === "완료" && !c.on && c.applicantId === h.applicantId) : undefined;
   const cells = { ...w.roster.cells };
   delete cells[h.staffId!];
   if (swap && cells[swap.staffId]) {
@@ -565,17 +604,8 @@ export const giveUpJoining = (hireId: string, reason: string, stamp: Stamp): Cha
   return h.applicantId ? settle(h.applicantId, { result: "입사 포기", reason }, stamp)(next) : next;
 };
 
-/** 자리 맞추기로 옮긴다. 부서가 바뀌면 이동 이력에도 남긴다. */
-const moveBySwap = (w: Workplace, p: Staff, c: SwapCase, on: IsoDate): Staff => {
-  const from = { dept: p.dept, shift: p.shift };
-  const to = { dept: c.toDept ?? p.dept, shift: c.to };
-  const moved: Staff = { ...p, ...to, wish: undefined };
-  return to.dept === from.dept ? moved : { ...moved, transfers: [...(p.transfers ?? []), {
-    id: swapMoveId(c), on, from, to, fromName: placeName(w, from.dept, from.shift), toName: placeName(w, to.dept, to.shift), why: "본인 요청", note: "자리 맞추기로 옮김", done: true,
-  }] };
-};
-/** 발령일이 된 사람을 근무자로 옮긴다. 함께 옮기기로 한 근무자도 이때 시간대를 바꾼다. */
-export const startHires: Change = (w) =>
+/** 발령일이 된 사람을 근무자로 옮긴다. 이날 옮기기로 한 근무자도 함께 옮긴다. */
+export const startHires: Change = (w) => syncSwaps(
   w.hires.filter((h) => !h.staffId && h.startsOn && h.startsOn <= w.today).reduce((x, h): Workplace => {
     const id = nextStaffId(x);
     const from = h.startsOn!;
@@ -584,19 +614,16 @@ export const startHires: Change = (w) =>
       return date >= from && !isWeekend(date) ? { shift } : c;
     });
     const empty: RosterCell[] = Array.from({ length: Object.values(x.roster.cells)[0]?.length ?? 31 }, () => ({ off: true }));
-    const swap = x.swaps.find((c) => c.status === "승인" && c.applicantId === h.applicantId);
     const phone = x.applicants.find((a) => a.id === h.applicantId)?.phone;
     const person: Staff = { id, name: h.name, dept: h.dept, shift: h.shift, weekend: "없음", joinedOn: from, ...(phone ? { phone } : {}) };
     const cells = { ...x.roster.cells, [id]: cellsFrom(empty, h.shift) };
-    if (swap && cells[swap.staffId]) cells[swap.staffId] = cellsFrom(cells[swap.staffId], swap.to);
     return {
       ...x,
-      staff: [...x.staff.map((p) => (p.id === swap?.staffId ? moveBySwap(x, p, swap, from) : p)), person],
+      staff: [...x.staff, person],
       roster: { ...x.roster, cells },
-      hires: x.hires.map((y) => (y.id === h.id ? { ...y, staffId: id, trainOn: y.trainOn ?? trainingOf(y)?.from } : swap && y.staffId === swap.staffId ? { ...y, shift: swap.to, dept: swap.toDept ?? y.dept } : y)),
-      swaps: x.swaps.map((c) => (c.id === swap?.id ? { ...c, status: "완료" } : c)),
+      hires: x.hires.map((y) => (y.id === h.id ? { ...y, staffId: id, trainOn: y.trainOn ?? trainingOf(y)?.from } : y)),
     };
-  }, w);
+  }, w));
 
 /** 보류했던 사람에게 다시 연락한다. 상황이 바뀌었을 수 있어 답을 비우고 처음부터 묻는다. */
 export const askAgain = (pastId: string, shift: ShiftId, dept?: DeptId): Change => (w) => {

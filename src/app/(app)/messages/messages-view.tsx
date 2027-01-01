@@ -1,5 +1,6 @@
 "use client";
 
+import { deptName } from "@/domain/department";
 import { CheckCheck, MessageSquare, PenLine, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -20,6 +21,8 @@ const TABS = ["보낼 문자", "보낸 문자"] as const;
 
 export function MessagesView({ start }: { start?: string }) {
   const w = useWorkplace();
+  /** 지원 부서. 정보를 지운 사람은 비워 둔다. */
+  const deptOf = (m: Message) => { const a = w.applicants.find((x) => x.id === m.applicantId); return a && !a.erased ? deptName(w.departments, a.dept) : ""; };
   const [tab, setTab] = useState<(typeof TABS)[number]>("보낼 문자");
   const [openId, setOpenId] = useState(start);
   const [asking, setAsking] = useState(false);
@@ -50,7 +53,7 @@ export function MessagesView({ start }: { start?: string }) {
                   <button type="button" aria-pressed={m.id === open.id} onClick={() => setOpenId(m.id)} className={`relative isolate w-full rounded-item px-4 py-3 text-left transition-colors ${m.id === open.id ? "" : "hover:bg-hover"}`}>
                     {m.id === open.id && <Slide id="message" className="-z-10 rounded-item bg-fill" />}
                     <span className="flex justify-between gap-3">
-                      <strong className="font-semibold">{m.name}</strong>
+                      <span><strong className="font-semibold">{m.name}</strong><span className="pl-1.5 text-note text-sub">{deptOf(m)}</span></span>
                       <span className="text-note text-sub">{messageLabel(m.kind)}{m.sentAt && `, ${formatStamp(m.sentAt, w.today)}`}</span>
                     </span>
                     <span className="block truncate text-label text-sub">{m.text}</span>

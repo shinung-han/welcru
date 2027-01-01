@@ -75,7 +75,7 @@ export function StaffForm({ start, joinedFixed, gone, onSave, onCancel }: {
         )}
         {!joinedFixed && <label className={label}>입사일<DateInput value={d.joinedOn ?? ""} onDate={(x) => edit({ joinedOn: x || undefined })} className={inputLook} /></label>}
       </div>
-      <p className="text-note text-sub">{fixed ? "부서 이동이 예정되어 있어 부서와 시간대는 이동을 취소한 뒤에 고칠 수 있습니다. " : gone || !start.name ? "" : "부서를 실제로 옮겼다면 여기서 고치지 말고 부서 이동으로 등록해 주세요. "}희망은 본인이 말한 경우에만 적습니다. 주민등록번호, 계좌, 급여는 적지 않습니다.</p>
+      <p className="text-note text-sub">{fixed ? "이동이 예정되어 있어 부서와 시간대는 이동을 취소한 뒤에 고칠 수 있습니다. " : gone || !start.name ? "" : "부서를 실제로 옮겼다면 여기서 고치지 말고 부서 이동으로 등록해 주세요. "}희망은 본인이 말한 경우에만 적습니다. 주민등록번호, 계좌, 급여는 적지 않습니다.</p>
       {problem && <p role="alert" className="text-label text-signal">{problem}</p>}
       <FormActions><Button tone="secondary" icon={X} onClick={onCancel}>취소</Button><Button type="submit" icon={Save} disabled={Boolean(problem) || !edited}>저장</Button></FormActions>
     </form>

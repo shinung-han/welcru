@@ -1,5 +1,6 @@
 "use client";
 
+import { deptName } from "@/domain/department";
 import { ClipboardPaste, ListChecks, MessageSquare, Save, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -71,7 +72,7 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
   return (
     <>
       <PageTitle back={{ href: `/people/${a.id}`, label: `${a.name} 님` }} title={`${a.name} 님에게 받은 답을 적습니다`}>
-        받은 문자를 붙여 넣으면 항목별로 나눠 채웁니다. 맞는지 보고 저장합니다. 전화로 들었다면 바로 골라도 됩니다.
+        {deptName(w.departments, a.dept)} 지원자입니다. 받은 문자를 붙여 넣으면 항목별로 나눠 채웁니다. 맞는지 보고 저장합니다. 전화로 들었다면 바로 골라도 됩니다.
       </PageTitle>
       <div className="grid grid-cols-1 items-start gap-x-[72px] gap-y-10 lg:grid-cols-2">
         <section className="flex flex-col gap-4">

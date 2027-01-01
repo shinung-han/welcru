@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarX, Check, CircleAlert, DoorOpen, MessagesSquare, Save, X } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, CalendarX, Check, CircleAlert, DoorOpen, MessagesSquare, Save, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -10,6 +10,8 @@ import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
 import { daysBetween, formatDay, formatDayFull } from "@/domain/dates";
 import { dueHires, missingPapers, PAPERS, nextOf, PHASES, payToApply, stageOf, stepsOf, TALK_STEPS, trainingOf, trainingPayday, dueOf, unpaidHires } from "@/domain/onboarding";
+import { activeSwapOf } from "@/domain/matching";
+import { seatAt } from "@/domain/seats";
 import { deptName, placeName } from "@/domain/department";
 import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import { ONBOARDING_STEPS, type Hire, type OnboardingStep, type Workplace } from "@/domain/types";
@@ -107,6 +109,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
             ))}
           </div>
         )}
+        {!h.left && h.applicantId && <PlaceNote h={h} w={w} />}
         {!h.left && gap !== null && gap <= 0 && <p className="pt-2 text-label text-signal">교육이 끝나기 전에 발령일이 잡혀 있습니다. 날짜를 확인해 주세요.</p>}
         {!h.left && gap !== null && gap > 3 && <p className="pt-2 text-label text-sub">교육이 끝나고 {gap}일 뒤에 발령합니다.</p>}
         {PHASES.map((p) => (
@@ -157,6 +160,26 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
       ) : ending ? <Ending h={h} w={w} onClose={() => setEnding(false)} /> : (
         <div><Button tone="secondary" icon={DoorOpen} onClick={() => setEnding(true)}>{h.staffId ? "퇴사 등록" : "발령 취소"}</Button></div>
       )}
+    </div>
+  );
+}
+
+/** 정원을 넘겨 합격했거나, 이 사람 때문에 다른 근무자가 옮길 때의 상태 */
+function PlaceNote({ h, w }: { h: Hire; w: Workplace }) {
+  const c = activeSwapOf(h.applicantId!, w);
+  const over = seatAt(w, h)?.over ?? 0;
+  if (!c && !over) return null;
+  const staff = w.staff.find((p) => p.id === c?.staffId);
+  const on = c?.on ?? h.startsOn;
+  const text = c && staff
+    ? c.status === "승인" ? `${staff.name} 님이 ${on ? formatDay(on) : "발령일"}부터 ${placeName(w, c.toDept ?? staff.dept, c.to)}로 옮겨 자리가 맞습니다.`
+      : c.status === "동의" ? `${staff.name} 님이 옮기는 데 동의했습니다. 옮기는 날을 정해 주세요.` : `${staff.name} 님에게 ${placeName(w, c.toDept ?? staff.dept, c.to)}로 옮길지 묻고 있습니다.`
+    : h.overOk ? `정원을 넘겨 함께 일하기로 했습니다. 지금 ${over}명 많습니다.` : `${placeName(w, h.dept, h.shift)}는 정원보다 ${over}명 많습니다. 누가 옮길지 정해 주세요.`;
+  const signal = c ? c.status !== "승인" : !h.overOk;
+  return (
+    <div className={`mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-item px-5 py-3 ${signal ? "border border-signal" : "bg-fill"}`}>
+      <p className="min-w-0 flex-[1_1_220px] text-label">{text}</p>
+      <ButtonLink tone={signal ? "secondary" : "inverse"} icon={ArrowLeftRight} className="min-h-11 px-4 text-label" href={`/match/${h.applicantId}`}>{c?.status === "승인" ? "날짜 수정" : "자리 맞추기"}</ButtonLink>
     </div>
   );
 }
