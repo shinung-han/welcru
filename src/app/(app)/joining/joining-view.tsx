@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { DateInput } from "@/components/date-input";
+import { RollText } from "@/components/roll";
 import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
 import { daysBetween, formatDay, formatDayFull } from "@/domain/dates";
@@ -195,7 +196,7 @@ function PayNotice({ w }: { w: Workplace }) {
   return (
     <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-panel border border-signal px-6 py-5">
       <div className="flex-[1_1_360px]">
-        <h2 className="font-semibold">{formatDay(due)}까지 본사에 교육비를 신청할 사람이 {list.length}명입니다</h2>
+        <h2 className="font-semibold"><RollText>{formatDay(due)}까지 본사에 교육비를 신청할 사람이 {list.length}명입니다</RollText></h2>
         <p className="text-label text-sub">{names} 님입니다. 직원 급여를 신청할 때 함께 올리면 {formatDay(trainingPayday(list[0], w.payday)!)} 급여일에 들어갑니다.</p>
       </div>
       <Button icon={Check} onClick={() => updateWorkplace(forEach(list, (h) => setStep(h.id, "교육비 신청", true)), { kind: "입사", text: `${names} 님의 교육비를 신청함` })}>신청 완료</Button>

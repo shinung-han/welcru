@@ -8,7 +8,7 @@ import { ChoiceGroup } from "@/components/choice-group";
 import { FindStaff } from "@/components/find-staff";
 import { FileButton } from "@/components/file-button";
 import { PageTitle } from "@/components/page-title";
-import { Roll } from "@/components/roll";
+import { Roll, RollText } from "@/components/roll";
 import { inputLook } from "@/components/text-field";
 import { addDays, formatDay, formatDayFull, mondayOf, weekdayOf } from "@/domain/dates";
 import { parseRosterRows, unreadCells, type ReadRoster } from "@/domain/import-roster";
@@ -189,7 +189,7 @@ function ReadSummary({ read, departments, onApply, onCancel }: { read: ReadRoste
     <div className="flex flex-col gap-4">
     <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-panel bg-ink p-7 text-white">
       <div className="flex min-w-0 flex-col gap-1">
-        <h2 className="text-title font-bold">파일에서 {read.staff.length}명을 읽었습니다</h2>
+        <h2 className="text-title font-bold"><RollText>파일에서 {read.staff.length}명을 읽었습니다</RollText></h2>
         <ul className="text-label text-on-ink-sub">
           <li>{read.added.length ? `새로 생긴 이름: ${some(read.added)}. 부서 열이 없으면 첫 부서에 두니 직원 메뉴에서 고쳐 주세요.` : "새로 생긴 이름은 없습니다."}</li>
           <li>{read.missing.length ? `파일에 없는 직원이 ${read.missing.length}명 있습니다. ${leave.length ? `${leave.length}명은 퇴사로 옮기고 나머지는 재직으로 둡니다.` : "아래에서 퇴사로 고르지 않으면 모두 재직으로 둡니다."}` : "파일에서 빠진 직원도 없습니다."}</li>

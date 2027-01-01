@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { DateInput } from "@/components/date-input";
 import { WeekStrip } from "@/components/find-staff";
+import { RollText } from "@/components/roll";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
 import { StaffForm } from "@/components/staff-form";
@@ -123,7 +124,7 @@ function Left({ p, onEdit, refill }: { p: Staff; onEdit: () => void; refill?: st
   return (
     <section className="flex flex-col items-start gap-4 rounded-panel bg-ink p-7 text-white">
       <div>
-        <h2 className="text-title font-bold">{gap ? `${placeName(w, p.dept, p.shift)}에 빈자리가 ${gap}명 있습니다` : `${placeName(w, p.dept, p.shift)}의 빈자리는 채워졌습니다`}</h2>
+        <h2 className="text-title font-bold"><RollText>{gap ? `${placeName(w, p.dept, p.shift)}에 빈자리가 ${gap}명 있습니다` : `${placeName(w, p.dept, p.shift)}의 빈자리는 채워졌습니다`}</RollText></h2>
         <p className="text-on-ink-sub">마지막 근무일은 {formatYearDay(p.lastDay!)}입니다. {p.leftReason ? `본인이 말한 이유: ${p.leftReason}` : "이유는 적혀 있지 않습니다."}</p>
       </div>
       <div className="flex flex-wrap gap-2">

@@ -1,3 +1,4 @@
+import { Roll } from "@/components/roll";
 import type { Seat } from "@/domain/seats";
 
 type Count = Pick<Seat, "filled" | "need" | "gap" | "over">;
@@ -15,7 +16,7 @@ export function FillFigure({ filled, need, gap, over }: Count) {
   const note = fillNote({ gap, over });
   return (
     <span className="flex flex-wrap items-baseline gap-x-2 whitespace-nowrap">
-      <span><strong className="text-figure font-bold">{filled}</strong><span className="text-sub"> / {need}명</span></span>
+      <span><strong className="text-figure font-bold"><Roll value={filled} /></strong><span className="text-sub"> / {need}명</span></span>
       {note && <span className="text-label font-semibold text-signal">{note}</span>}
     </span>
   );
@@ -33,7 +34,7 @@ export function ShiftTiles({ seats, names }: { seats: Seat[]; names: string[] })
           <li key={name} className="flex min-w-0 flex-col gap-1.5 rounded-item border border-line px-3 pt-2 pb-2.5">
             <span className="flex items-baseline justify-between gap-1">
               <strong className="truncate text-section font-bold" title={name}>{name || "이름 없음"}</strong>
-              <span className="text-label whitespace-nowrap"><strong className="font-semibold">{seat.filled}</strong><span className="text-sub">/{seat.need}</span></span>
+              <span className="text-label whitespace-nowrap"><strong className="font-semibold"><Roll value={seat.filled} /></strong><span className="text-sub">/{seat.need}</span></span>
             </span>
             <FillBar {...seat} />
             <span className="truncate text-note text-sub">{seat.shift.start}~{seat.shift.end}</span>

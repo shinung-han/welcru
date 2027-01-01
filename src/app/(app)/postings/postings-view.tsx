@@ -5,6 +5,7 @@ import { Lock, LockOpen, Megaphone, Plus, Users } from "lucide-react";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
+import { Roll } from "@/components/roll";
 import { PageTitle } from "@/components/page-title";
 import { formatDay } from "@/domain/dates";
 import { matchApplicant } from "@/domain/matching";
@@ -78,7 +79,7 @@ export function PostingsView() {
           {steps.map(([k, v]) => (
             <div key={k}>
               <dt className="text-label text-sub">{k}</dt>
-              <dd className="text-title font-bold">{v}명</dd>
+              <dd className="text-title font-bold"><Roll value={v} />명</dd>
             </div>
           ))}
         </dl>

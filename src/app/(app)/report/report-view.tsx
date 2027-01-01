@@ -9,6 +9,7 @@ import { ReportTabs } from "./report-tabs";
 import { useState, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { MoreMenu } from "@/components/more-menu";
+import { Roll } from "@/components/roll";
 import { PageTitle } from "@/components/page-title";
 import { SectionTitle } from "@/components/section-title";
 import { inputLook } from "@/components/text-field";
@@ -169,7 +170,7 @@ function Details({ facts }: { facts: ReportFacts }) {
             {facts.funnel.map((f) => (
               <li key={f.label} className="flex flex-col gap-1">
                 <span className="text-label text-sub">{f.label}</span>
-                <span className="text-title font-bold">{f.count}명</span>
+                <span className="text-title font-bold"><Roll value={f.count} />명</span>
                 <span aria-hidden className="h-1.5 w-full overflow-hidden rounded-pill bg-line"><span className="block h-full rounded-pill bg-ink" style={{ width: `${(f.count / max) * 100}%` }} /></span>
                 <span className="pt-1 text-note text-sub">{f.from}</span>
               </li>

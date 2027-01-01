@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import type { ReactNode } from "react";
 
 const DIGITS = "0123456789".split("");
 
@@ -32,9 +33,11 @@ export function Roll({ value, delay = 0 }: { value: number; delay?: number }) {
   );
 }
 
-/** 문장 속의 "6명", "3건" 같은 수만 굴린다. 날짜와 시각은 그대로 둔다. */
-export function RollText({ children }: { children: string }) {
-  return children.split(/(\d+(?:명|건|가지|개|%)\S*)/).map((part, i) => {
+/** 문장 속의 "6명", "4곳" 같은 수만 굴린다. 날짜, 시각, "6개월" 같은 기간은 그대로 둔다. 글이 아닌 것이 섞이면 손대지 않는다. */
+export function RollText({ children }: { children: ReactNode }) {
+  const parts = Array.isArray(children) ? children : [children];
+  if (!parts.every((x) => typeof x === "string" || typeof x === "number")) return children;
+  return parts.join("").split(/(\d+(?:명|건|곳|번|가지|개(?!월)|%)\S*)/).map((part, i) => {
     if (i % 2 === 0) return part;
     const n = part.match(/^\d+/)![0];
     return <span key={i} className="whitespace-nowrap"><Roll value={Number(n)} delay={0.1} />{part.slice(n.length)}</span>;
