@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { readSheet } from "read-excel-file/browser";
 import { ActDialog } from "@/components/act-dialog";
 import { Button, ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
@@ -22,6 +21,8 @@ import { updateWorkplace, useWorkplace } from "@/state/store";
 import { readWithAi } from "./read-with-ai";
 import { SectionTitle } from "@/components/section-title";
 import { FormActions } from "@/components/form-actions";
+import { DeptOptions } from "@/components/options";
+import { readSheet } from "@/state/read-sheet";
 
 const WAYS = ["캡처 올리기", "복사해서 붙여넣기", "엑셀 파일"] as const;
 const SAME = ["같은 사람", "다른 사람"] as const;
@@ -170,7 +171,7 @@ export function AddView() {
                 어느 부서에 지원했나요?
                 <select value={dept} onChange={(e) => setDept(e.target.value)} className={inputLook}>
                   <option value="">아직 모름</option>
-                  {w.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  <DeptOptions of={w.departments} />
                 </select>
                 <span className="text-note">이 명단 전체에 넣습니다. 한 사람씩은 지원자 화면에서 바꿀 수 있습니다.</span>
               </label>

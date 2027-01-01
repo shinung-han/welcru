@@ -2,7 +2,6 @@
 
 import { Check, ChevronLeft, ChevronRight, Search, UserX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { readSheet } from "read-excel-file/browser";
 import { Button } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { FindStaff } from "@/components/find-staff";
@@ -20,6 +19,8 @@ import { countDay, staffOn } from "@/domain/seats";
 import { applyRoster, setRosterCell } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
 import { SectionTitle } from "@/components/section-title";
+import { DeptOptions } from "@/components/options";
+import { readSheet } from "@/state/read-sheet";
 
 const OFF = "쉼";
 
@@ -122,7 +123,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
           <div className="mb-4 flex flex-wrap gap-2">
             <select aria-label="부서" value={dept ?? ""} onChange={(e) => setDept(e.target.value)} className={inputLook}>
               <option value="">모든 부서</option>
-              {w.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              <DeptOptions of={w.departments} />
             </select>
             <Button tone="secondary" icon={ChevronLeft} disabled={!inMonth(addDays(week, -1))} onClick={() => setWeek(addDays(week, -7))}>지난주</Button>
             <Button tone="secondary" icon={ChevronRight} disabled={!inMonth(addDays(week, 7))} onClick={() => setWeek(addDays(week, 7))}>다음 주</Button>

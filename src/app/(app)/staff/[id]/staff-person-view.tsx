@@ -11,7 +11,7 @@ import { Facts } from "@/components/rows";
 import { StaffForm } from "@/components/staff-form";
 import { inputLook } from "@/components/text-field";
 import { TransferPanel } from "@/components/transfer-panel";
-import { daysBetween, formatDay } from "@/domain/dates";
+import { daysBetween, formatDay, formatYearDay } from "@/domain/dates";
 import { deptName, placeName } from "@/domain/department";
 import { stepsOf, TALK_STEPS } from "@/domain/onboarding";
 import { openPlaces } from "@/domain/seats";
@@ -24,7 +24,6 @@ import { SectionTitle } from "@/components/section-title";
 import { FormActions } from "@/components/form-actions";
 import { changed } from "@/domain/changed";
 
-const fullDay = (d: string) => `${d.slice(0, 4)}년 ${formatDay(d)}`;
 
 export function StaffPersonView({ id }: { id: string }) {
   const w = useWorkplace();
@@ -57,7 +56,7 @@ export function StaffPersonView({ id }: { id: string }) {
               { label: "시간대", value: shiftsWithHours(w.shifts, [p.shift]) },
               { label: "주말 근무", value: p.weekend },
               { label: "연락처", value: p.phone ? <a href={`tel:${p.phone}`} className="underline">{p.phone}</a> : "없음" },
-              { label: "입사일", value: p.joinedOn ? fullDay(p.joinedOn) : "모름" },
+              { label: "입사일", value: p.joinedOn ? formatYearDay(p.joinedOn) : "모름" },
               ...(state === "재직" ? [{ label: "희망 자리", value: p.wish ? `${wishText(w, p)}, ${formatDay(p.wish.saidOn)}에 말함` : "없음" }] : []),
             ]} />
           )}
@@ -126,7 +125,7 @@ function Left({ p, onEdit, refill }: { p: Staff; onEdit: () => void; refill?: st
     <section className="flex flex-col items-start gap-4 rounded-panel bg-ink p-7 text-white">
       <div>
         <h2 className="text-title font-bold">{gap ? `${placeName(w, p.dept, p.shift)}에 빈자리가 ${gap}명 있습니다` : `${placeName(w, p.dept, p.shift)}의 빈자리는 채워졌습니다`}</h2>
-        <p className="text-on-ink-sub">마지막 근무일은 {fullDay(p.lastDay!)}입니다. {p.leftReason ? `본인이 말한 이유: ${p.leftReason}` : "이유는 적혀 있지 않습니다."}</p>
+        <p className="text-on-ink-sub">마지막 근무일은 {formatYearDay(p.lastDay!)}입니다. {p.leftReason ? `본인이 말한 이유: ${p.leftReason}` : "이유는 적혀 있지 않습니다."}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {gap > 0 && <ButtonLink tone="inverse" icon={refill ? ArrowRight : Megaphone} href={refill ?? "/postings/new"}>{refill ? "빈자리 채우기" : "새 공고"}</ButtonLink>}

@@ -25,6 +25,8 @@ export function formatDay(date: IsoDate): string {
   const [, m, d] = date.split("-").map(Number);
   return `${m}월 ${d}일`;
 }
+/** "2026년 1월 5일" */
+export const formatYearDay = (date: IsoDate) => `${date.slice(0, 4)}년 ${formatDay(date)}`;
 export const formatDayFull = (date: IsoDate) => `${formatDay(date)} ${weekdayOf(date)}요일`;
 
 /** 그 주의 월요일 */

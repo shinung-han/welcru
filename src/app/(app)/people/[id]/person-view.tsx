@@ -22,6 +22,7 @@ import { REVIEW_ITEMS, type Applicant, type Workplace } from "@/domain/types";
 import { reopen, setApplicantDept, setWaiting } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 import { SectionTitle } from "@/components/section-title";
+import { DeptOptions } from "@/components/options";
 
 function titleOf(a: Applicant, m: Match, w: Workplace): string {
   if (a.outcome) return a.outcome.result === "합격" ? `${a.name} 님은 합격했습니다` : `${a.name} 님은 ${withRo(a.outcome.result)} 정리했습니다`;
@@ -138,7 +139,7 @@ export function PersonView({ id }: { id: string }) {
                 { label: "지원 부서", value: open ? (
                   <select aria-label="지원 부서" value={a.dept ?? ""} onChange={(e) => updateWorkplace(setApplicantDept(a.id, e.target.value || undefined), { kind: "지원자", text: `${a.name} 님의 지원 부서를 ${withRo(deptName(w.departments, e.target.value || undefined))} 정함` })} className={inputLook}>
                     <option value="">부서 미정</option>
-                    {w.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    <DeptOptions of={w.departments} />
                   </select>
                 ) : deptName(w.departments, a.dept) },
                 { label: "적은 내용", value: a.note || "없음" },

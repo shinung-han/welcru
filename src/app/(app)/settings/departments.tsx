@@ -11,6 +11,7 @@ import { withRo } from "@/domain/josa";
 import type { Department } from "@/domain/types";
 import { addDepartment, moveDepartment, removeDepartment, renameDepartment } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
+import { DeptOptions } from "@/components/options";
 
 const note = (text: string) => ({ kind: "배치" as const, text });
 
@@ -89,7 +90,7 @@ function Remove({ d, onClose }: { d: Department; onClose: () => void }) {
         {uses.any && (
           <select aria-label="옮길 부서" value={to} onChange={(e) => setTo(e.target.value)} className={inputLook}>
             <option value="">옮길 부서</option>
-            {others.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+            <DeptOptions of={others} />
           </select>
         )}
         <Button icon={Trash2} disabled={!target} onClick={() => { updateWorkplace(removeDepartment(d.id, to), note(uses.any ? `${d.name} 부서를 지우고 ${withRo(target!.name)} 옮김` : `${d.name} 부서를 지움`)); onClose(); }}>{uses.any ? "옮기고 삭제" : "삭제"}</Button>

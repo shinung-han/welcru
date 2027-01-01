@@ -1,27 +1,26 @@
 "use client";
 
-import { CalendarClock, Clock, FileSpreadsheet, GitCompareArrows, UserPlus, X } from "lucide-react";
-import Link from "next/link";
-import { useState } from "react";
-import { ActButton } from "@/components/act-button";
+import { FileSpreadsheet, GitCompareArrows, UserPlus } from "lucide-react";
+import { useCallback, useDeferredValue, useState } from "react";
 import { ActDialog } from "@/components/act-dialog";
 import { Button, ButtonLink } from "@/components/button";
 import { CheckBox } from "@/components/check-box";
 import { ChoiceGroup } from "@/components/choice-group";
 import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
-import { formatDay } from "@/domain/dates";
 import { deptName } from "@/domain/department";
 import { unclearItems } from "@/domain/matching";
 import { nextStep, type Mode } from "@/domain/next-step";
-import { shiftNames, shiftsWithHours } from "@/domain/shift-name";
+import { shiftNames } from "@/domain/shift-name";
 import { statusOf } from "@/domain/today";
 import type { Applicant } from "@/domain/types";
 import { isConfirmed } from "@/domain/report";
 import { downloadSheet } from "@/state/download";
 import { useWorkplace } from "@/state/store";
+import { PersonRow } from "./person-row";
 import { FILTERS, type Filter } from "./filters";
 import { iconOf } from "@/components/label-icons";
+import { DeptOptions, ShiftOptions } from "@/components/options";
 
 /** 지원 부서를 정하지 않은 사람만 보는 값 */
 const NO_DEPT = "none";
@@ -43,6 +42,10 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
   const [picked, setPicked] = useState<string[]>([]);
   const [acting, setActing] = useState<{ ids: string[]; mode: Mode } | null>(null);
 
+  // 한 줄을 고르거나 이름을 적을 때 나머지 줄은 다시 그리지 않도록 같은 함수를 넘긴다.
+  const pick = useCallback((id: string) => setPicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id])), []);
+  const act = useCallback((id: string, mode: Mode) => setActing({ ids: [id], mode }), []);
+
   const rows = w.applicants
     .filter((a) => !posting || a.postingId === posting)
     .map((a) => ({ a, status: statusOf(a, w) }));
@@ -50,6 +53,8 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
   const shown = rows.filter(
     (r) => passes(r, filter) && r.a.name.includes(query.trim()) && (!shift || r.a.answers?.shifts.includes(shift)) && (!dept || (dept === NO_DEPT ? !r.a.dept && !r.a.erased : r.a.dept === dept)),
   );
+  // 화면에 보이는 줄부터 그리고, 아래쪽 줄은 바로 이어서 그린다.
+  const drawn = useDeferredValue(shown, shown.slice(0, 12));
   const waiting = rows.filter((r) => !isConfirmed(r.a)).length;
   const labels = new Map(FILTERS.filter((f) => f === "전체" || f === filter || count(f) > 0).map((f) => [`${f} ${count(f)}`, f]));
   const able = shown.filter((r) => selectable(r.a)).map((r) => r.a.id);
@@ -74,12 +79,12 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
           <input type="search" aria-label="지원자 이름으로 찾기" placeholder="이름으로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} className={`${inputLook} flex-[1_1_240px]`} />
           <select aria-label="지원 부서" value={dept} onChange={(e) => setDept(e.target.value)} className={inputLook}>
             <option value="">모든 부서</option>
-            {w.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            <DeptOptions of={w.departments} />
             <option value={NO_DEPT}>부서 미정</option>
           </select>
           <select aria-label="가능한 시간대" value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}>
             <option value="">모든 시간대</option>
-            {w.shifts.map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}
+            <ShiftOptions of={w.shifts} />
           </select>
           {askable.length > 1 && (
             <select aria-label="공고" value={posting} onChange={(e) => setPosting(e.target.value)} className={inputLook}>
@@ -100,36 +105,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
           <CheckBox checked={able.length > 0 && going.length === able.length} some={going.length > 0} disabled={!able.length} onChange={(on) => setPicked(on ? able : [])}>{able.length ? `전체 선택 (${able.length}명)` : "선택할 수 있는 사람이 없습니다"}</CheckBox>
         </div>
         <ul>
-          {shown.map(({ a, status }) => {
-            const next = nextStep(a, w);
-            const can = selectable(a);
-            const on = picked.includes(a.id);
-            const small = "min-h-11 px-4 text-label";
-            const act = (mode: Mode) => setActing({ ids: [a.id], mode });
-            const proposing = next.action && "mode" in next.action && next.action.mode === "면접";
-            const facts = a.erased ? [] : !a.answers ? [deptName(w.departments, a.dept), a.note || "적은 내용 없음"] : [
-              deptName(w.departments, a.dept),
-              shiftNames(w.shifts, a.answers.shifts),
-              a.answers.weekend ? `주말 ${a.answers.weekend}` : "주말 확인 필요",
-              a.answers.canStartOn ? (a.answers.canStartOn <= w.today ? "바로 시작" : `${formatDay(a.answers.canStartOn)}부터`) : "시작일 확인 필요",
-            ];
-            return (
-              <li key={a.id} className={`grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-b border-line py-3 row-hover lg:grid-cols-[28px_minmax(0,1fr)_auto] xl:grid-cols-[28px_76px_116px_minmax(0,1.1fr)_minmax(0,1fr)_356px] xl:gap-x-4 xl:py-2 ${on ? "before:opacity-100" : ""}`}>
-                {can ? <input type="checkbox" aria-label={`${a.name} 님 선택`} checked={on} onChange={() => setPicked(on ? picked.filter((x) => x !== a.id) : [...picked, a.id])} /> : <span />}
-                <Link href={`/people/${a.id}`} className="flex min-h-11 items-center gap-2 font-semibold hover:underline">{a.name}<span className="text-label font-normal text-sub xl:hidden">{status}</span></Link>
-                <span className="hidden text-label xl:block">{status}{a.pastId && <span className="block text-note text-sub">전에도 지원함</span>}</span>
-                <span className="col-start-2 text-label text-sub xl:col-start-auto">{facts.join(", ")}</span>
-                <span className={`col-start-2 text-label xl:col-start-auto ${next.signal ? "text-signal" : ""}`}>{next.text}</span>
-                <span className="col-start-2 flex flex-wrap gap-1.5 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:justify-end xl:col-start-auto xl:row-span-1 xl:row-start-auto">
-                  {next.action && <ActButton action={next.action} tone={on ? "inverse" : "secondary"} onMode={act} className={small} />}
-                  {can && !a.interview && !a.later && !a.request && !proposing && <Button tone={on ? "inverse" : "secondary"} icon={CalendarClock} className={small} onClick={() => act("면접")}>면접 제안</Button>}
-                  {can && !a.request && (["보류", "불합격"] as const).map((m) => (
-                    <button key={m} type="button" aria-label={`${a.name} 님 ${m}`} onClick={() => act(m)} className="press flex min-h-11 items-center gap-1 rounded-pill border border-line bg-white px-3 text-label font-medium hover:border-ink">{m === "보류" ? <Clock aria-hidden className="size-4" /> : <X aria-hidden className="size-4" />}{m}</button>
-                  ))}
-                </span>
-              </li>
-            );
-          })}
+          {drawn.map(({ a, status }) => <PersonRow key={a.id} a={a} status={status} w={w} on={picked.includes(a.id)} can={selectable(a)} onPick={pick} onAct={act} />)}
         </ul>
       </div>
       {going.length > 0 && (

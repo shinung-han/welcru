@@ -13,6 +13,14 @@ import { Avatar } from "./avatar";
 import { Logo } from "./logo";
 import { Roll } from "./roll";
 
+/**
+ * 개발용 실행(npm run dev)은 화면을 처음 열 때 그 화면을 만드느라 늦다. 메뉴의 화면을 미리 하나씩 만들어 둔다.
+ * 완성본(npm run preview)에는 들어가지 않는다.
+ */
+async function warmUp() {
+  for (const { href } of NAV) await fetch(href).catch(() => {});
+}
+
 /** 메뉴와, 그 메뉴에 속하는 화면 주소 */
 const NAV: { href: string; label: string; icon: LucideIcon; also?: string[] }[] = [
   { href: "/board", label: "배치판", icon: LayoutGrid, also: ["/roster", "/postings"] },
@@ -27,15 +35,20 @@ const NAV: { href: string; label: string; icon: LucideIcon; also?: string[] }[] 
 export function Header() {
   const demo = useDemo();
   const path = usePathname();
+  // 누른 메뉴에 바로 표시를 옮긴다. 화면이 바뀌면 주소를 따른다.
+  const [going, setGoing] = useState<{ from: string; to: string } | null>(null);
+  if (going && going.from !== path) setGoing(null);
+  const at = going?.to ?? path;
   const w = demo.workplace;
   const todo = tasksOf(w, demo.role).length;
-  const inside = (base: string) => path === base || path.startsWith(`${base}/`);
+  const inside = (base: string) => at === base || at.startsWith(`${base}/`);
+  useEffect(() => { if (process.env.NODE_ENV === "development") void warmUp(); }, []);
   // 좁은 화면에서는 지금 있는 메뉴가 보이도록 메뉴 줄만 옆으로 옮긴다.
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
     const on = nav.current?.querySelector<HTMLElement>("[aria-current=page]");
     if (on) nav.current!.scrollTo({ left: on.offsetLeft - (nav.current!.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
-  }, [path]);
+  }, [at]);
   return (
     <header className="border-b border-line">
       {/* 한 줄에 왼쪽은 갈 수 있는 화면, 오른쪽은 어디의 누구인지. 좁은 화면에서는 메뉴만 아랫줄로 내려간다. */}
@@ -45,7 +58,7 @@ export function Header() {
           {NAV.map(({ href, label, icon: Icon, also }) => {
             const on = [href, ...(also ?? [])].some(inside);
             return (
-              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`press relative flex min-h-11 shrink-0 items-center rounded-pill px-3.5 text-body font-semibold whitespace-nowrap lg:max-[1439px]:px-2.5 lg:max-xl:px-2 lg:max-xl:text-label ${on ? "text-ink" : "text-sub hover:text-ink"}`}>
+              <Link key={href} href={href} onNavigate={() => { if (href !== path) setGoing({ from: path, to: href }); }} aria-current={on ? "page" : undefined} className={`press relative flex min-h-11 shrink-0 items-center rounded-pill px-3.5 text-body font-semibold whitespace-nowrap lg:max-[1439px]:px-2.5 lg:max-xl:px-2 lg:max-xl:text-label ${on ? "text-ink" : "text-sub hover:text-ink"}`}>
                 {on && <motion.span layoutId="nav" className="absolute inset-0 rounded-pill bg-fill" />}
                 <span className="relative flex items-center gap-1.5">
                   <Icon aria-hidden className="size-[17px] shrink-0" strokeWidth={2.1} />{label}

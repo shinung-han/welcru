@@ -10,11 +10,12 @@ import { inputLook } from "@/components/text-field";
 import { formatDay } from "@/domain/dates";
 import { deptName } from "@/domain/department";
 import { plannedMove } from "@/domain/transfer";
-import { shiftName, shiftsWithHours } from "@/domain/shift-name";
+import { shiftName } from "@/domain/shift-name";
 import { listStaff, pageOf, STAFF_PAGE, STAFF_SORTS, STAFF_STATES, staffState, wishText, workingStaff, type StaffQuery, type StaffSort } from "@/domain/staff";
 import { downloadSheet } from "@/state/download";
 import { useWorkplace } from "@/state/store";
 import { Slide } from "@/components/slide";
+import { DeptOptions, ShiftOptions } from "@/components/options";
 
 const EMPTY: StaffQuery = { state: "모두", text: "", dept: "", shift: "", sort: "이름순" };
 /** 직원 화면에 들어갔다 나와도 보던 자리로 돌아오도록 마지막 조건을 기억한다. */
@@ -56,11 +57,11 @@ export function StaffView() {
           <input type="search" aria-label="직원 이름이나 연락처로 찾기" placeholder="이름이나 연락처로 찾기" value={q.text} onChange={(e) => change({ text: e.target.value })} className={`${inputLook} flex-[1_1_240px]`} />
           <select aria-label="부서" value={query.dept} onChange={(e) => change({ dept: e.target.value })} className={inputLook}>
             <option value="">모든 부서</option>
-            {w.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            <DeptOptions of={w.departments} />
           </select>
           <select aria-label="시간대" value={query.shift} onChange={(e) => change({ shift: e.target.value })} className={inputLook}>
             <option value="">모든 시간대</option>
-            {w.shifts.map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}
+            <ShiftOptions of={w.shifts} />
           </select>
           <select aria-label="정렬" value={query.sort} onChange={(e) => change({ sort: e.target.value as StaffSort })} className={inputLook}>
             {STAFF_SORTS.map((s) => <option key={s}>{s}</option>)}

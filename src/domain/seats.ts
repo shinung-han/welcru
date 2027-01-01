@@ -24,7 +24,15 @@ export type Plan = {
  * 채워질 인원 = 현재 인원 - 퇴사 예정 + 입사 예정, 빈자리 = 정원 - 채워질 인원
  * 부서 이동 예정은 옮긴 자리로 센다. 합격자와 함께 옮기기로 정해진 근무자는 옮긴 자리로 센다.
  */
-export function countSeats({ departments, shifts, staff, hires, swaps }: People, plan: Plan = {}, dept?: DeptId): Seat[] {
+export function countSeats(w: People, plan: Plan = {}, dept?: DeptId): Seat[] {
+  return seatsIn(w, headcount(w, plan), dept);
+}
+
+const seatsIn = ({ departments, shifts }: People, count: Map<string, number>, dept?: DeptId) =>
+  shifts.map((shift) => sumDepts(shift, departments, dept, (d) => ({ need: needOf(shift, d).weekday, have: count.get(`${d} ${shift.id}`) ?? 0 })));
+
+/** "부서 시간대"마다 채워질 인원 */
+function headcount({ departments, staff, hires, swaps }: People, plan: Plan): Map<string, number> {
   const moved = new Map([...confirmedSwaps({ swaps, hires }), ...(plan.moves ?? [])].map((m) => [m.staffId, m]));
   const deptOf = new Map(staff.map((p) => [p.id, p.dept]));
   const places = [
@@ -37,7 +45,7 @@ export function countSeats({ departments, shifts, staff, hires, swaps }: People,
   ];
   const count = new Map<string, number>();
   for (const p of places) count.set(`${p.dept} ${p.shift}`, (count.get(`${p.dept} ${p.shift}`) ?? 0) + 1);
-  return shifts.map((shift) => sumDepts(shift, departments, dept, (d) => ({ need: needOf(shift, d).weekday, have: count.get(`${d} ${shift.id}`) ?? 0 })));
+  return count;
 }
 
 function sumDepts(shift: Shift, departments: Department[], dept: DeptId | undefined, of: (d: DeptId) => { need: number; have: number }): Seat {
@@ -53,8 +61,10 @@ function sumDepts(shift: Shift, departments: Department[], dept: DeptId | undefi
 }
 
 /** 빈자리를 부서와 시간대로 나눈 목록 */
-export const openPlaces = (w: People, plan: Plan = {}) =>
-  w.departments.flatMap((dept) => countSeats(w, plan, dept.id).filter((s) => s.gap > 0).map((s) => ({ dept, shift: s.shift, gap: s.gap })));
+export const openPlaces = (w: People, plan: Plan = {}) => {
+  const count = headcount(w, plan);
+  return w.departments.flatMap((dept) => seatsIn(w, count, dept.id).filter((s) => s.gap > 0).map((s) => ({ dept, shift: s.shift, gap: s.gap })));
+};
 
 export function totalGap(seats: Seat[]): number {
   return seats.reduce((sum, s) => sum + s.gap, 0);

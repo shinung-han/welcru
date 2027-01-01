@@ -1,7 +1,14 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { JoiningView } from "./joining-view";
 
-export default async function Page({ searchParams }: PageProps<"/joining">) {
-  const { who } = await searchParams;
-  return <Shell width="wide"><JoiningView start={typeof who === "string" ? who : undefined} /></Shell>;
+export default function Page() {
+  return <Shell width="wide"><FromAddress /></Shell>;
+}
+
+function FromAddress() {
+  const query = useSearchParams();
+  return <JoiningView start={query.get("who") ?? undefined} />;
 }

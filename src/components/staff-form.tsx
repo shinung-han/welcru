@@ -3,7 +3,6 @@
 import { Save, X } from "lucide-react";
 import { useState } from "react";
 import { digits, formatPhone, isPhoneComplete } from "@/domain/import-applicants";
-import { shiftsWithHours } from "@/domain/shift-name";
 import type { Staff } from "@/domain/types";
 import { plannedMove } from "@/domain/transfer";
 import { useWorkplace } from "@/state/store";
@@ -12,6 +11,7 @@ import { DateInput } from "./date-input";
 import { inputLook } from "./text-field";
 import { FormActions } from "./form-actions";
 import { changed } from "@/domain/changed";
+import { DeptOptions, ShiftOptions } from "./options";
 
 export type StaffDraft = Pick<Staff, "name" | "dept" | "shift" | "weekend" | "phone" | "joinedOn" | "wish">;
 
@@ -49,10 +49,10 @@ export function StaffForm({ start, joinedFixed, gone, onSave, onCancel }: {
         <label className={label}>이름<input value={d.name} maxLength={20} onChange={(e) => edit({ name: e.target.value })} className={inputLook} /></label>
         <label className={label}>연락처<input type="tel" value={d.phone ?? ""} placeholder="010-0000-0000" onChange={(e) => edit({ phone: e.target.value })} onBlur={() => d.phone && digits(d.phone).length === 11 && edit({ phone: formatPhone(d.phone) })} className={inputLook} /></label>
         <label className={label}>부서
-          <select disabled={fixed} value={d.dept} onChange={(e) => setWish(wished.dept, wished.shift, { ...d, dept: e.target.value })} className={inputLook}>{w.departments.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+          <select disabled={fixed} value={d.dept} onChange={(e) => setWish(wished.dept, wished.shift, { ...d, dept: e.target.value })} className={inputLook}><DeptOptions of={w.departments} /></select>
         </label>
         <label className={label}>평일 시간대
-          <select disabled={fixed} value={d.shift} onChange={(e) => setWish(wished.dept, wished.shift, { ...d, shift: e.target.value })} className={inputLook}>{w.shifts.map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}</select>
+          <select disabled={fixed} value={d.shift} onChange={(e) => setWish(wished.dept, wished.shift, { ...d, shift: e.target.value })} className={inputLook}><ShiftOptions of={w.shifts} /></select>
         </label>
         <label className={label}>주말 근무
           <select value={d.weekend} onChange={(e) => edit({ weekend: e.target.value as Staff["weekend"] })} className={inputLook}>{["없음", "격주", "고정"].map((x) => <option key={x}>{x}</option>)}</select>
@@ -61,7 +61,7 @@ export function StaffForm({ start, joinedFixed, gone, onSave, onCancel }: {
           <label className={label}>옮기고 싶은 부서
             <select value={wished.dept} onChange={(e) => setWish(e.target.value, wished.shift)} className={inputLook}>
               <option value="">없음</option>
-              {w.departments.filter((x) => x.id !== d.dept).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              <DeptOptions of={w.departments} without={d.dept} />
             </select>
           </label>
         )}
@@ -69,7 +69,7 @@ export function StaffForm({ start, joinedFixed, gone, onSave, onCancel }: {
           <label className={label}>옮기고 싶은 시간대
             <select value={wished.shift} onChange={(e) => setWish(wished.dept, e.target.value)} className={inputLook}>
               <option value="">{wished.dept ? "지금 시간대 그대로" : "없음"}</option>
-              {w.shifts.filter((s) => s.id !== d.shift).map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}
+              <ShiftOptions of={w.shifts} without={d.shift} />
             </select>
           </label>
         )}

@@ -1,4 +1,5 @@
 import { formatDay } from "./dates";
+import { onceEach } from "./cache";
 import { activeSwapOf, matchApplicant, unclearItems, type Match } from "./matching";
 import { messageLabel, waitingFor, wasAsked } from "./messages";
 import type { Applicant, Workplace } from "./types";
@@ -21,7 +22,7 @@ const wait = (text: string, action?: Action): Step => ({ text, signal: false, ac
 export const isDueAgain = (a: Applicant, w: Workplace) => a.outcome?.result === "보류" && !a.erased && !!a.outcome.againOn && a.outcome.againOn <= w.today;
 
 /** 지원자 목록의 "다음 할 일" 한 줄과 바로 누를 버튼. signal은 관리자가 챙길 일이다. */
-export function nextStep(a: Applicant, w: Workplace): Step {
+export const nextStep = onceEach((a: Applicant, w: Workplace): Step => {
   const review = { label: "결정", href: `/review/${a.id}` };
   const message = waitingFor(w, a.id);
   if (a.outcome) {
@@ -65,4 +66,4 @@ export function nextStep(a: Applicant, w: Workplace): Step {
     case "맞는 자리 없음": return wait("보류하거나 대기 명단에 두기");
     default: return todo("면접 시간 정하기", interview);
   }
-}
+});

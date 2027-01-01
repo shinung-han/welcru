@@ -19,6 +19,7 @@ import { SectionTitle } from "@/components/section-title";
 import { FormActions } from "@/components/form-actions";
 import { ChoiceGroup } from "@/components/choice-group";
 import { Slide } from "@/components/slide";
+import { DeptOptions, ShiftOptions } from "@/components/options";
 
 const LABEL: Partial<Record<OnboardingStep, string>> = { 서류: "등본, 사진, 통장사본 받기", "고객사 등록": "고객사에 외부 협력사원으로 등록", "교육비 신청": "본사에 급여와 함께 교육비 신청", "결격사유 확인": "큰 결격사유가 없는지 확인" };
 const label = (s: OnboardingStep) => LABEL[s] ?? (s.endsWith("째") ? `${s} 이야기 나누기` : s);
@@ -227,11 +228,11 @@ function Talk({ h, w, step }: { h: Hire; w: Workplace; step: OnboardingStep }) {
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <select aria-label="옮기고 싶은 부서" value={wishDept} onChange={(e) => setWishDept(e.target.value)} className={inputLook}>
           <option value="">지금 부서 그대로</option>
-          {w.departments.filter((d) => d.id !== h.dept).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          <DeptOptions of={w.departments} without={h.dept} />
         </select>
         <select aria-label="옮기고 싶은 시간대" value={wish} onChange={(e) => setWish(e.target.value)} className={inputLook}>
           <option value="">{wishDept ? "지금 시간대 그대로" : "어느 시간대인가요?"}</option>
-          {w.shifts.filter((s) => s.id !== h.shift).map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}
+          <ShiftOptions of={w.shifts} without={h.shift} />
         </select>
         </div>
       )}

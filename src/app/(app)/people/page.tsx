@@ -1,14 +1,18 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { FILTERS } from "./filters";
 import { PeopleView } from "./people-view";
 
-export default async function PeoplePage({ searchParams }: PageProps<"/people">) {
-  const { status, posting } = await searchParams;
-  const filter = FILTERS.find((f) => f === status) ?? "전체";
+export default function Page() {
+  return <Shell width="wide"><FromAddress /></Shell>;
+}
+
+function FromAddress() {
+  const query = useSearchParams();
+  const filter = FILTERS.find((f) => f === query.get("status")) ?? "전체";
+  const posting = query.get("posting") ?? "";
   // 같은 화면에서 주소만 바뀌어도 고른 조건을 새로 적용한다.
-  return (
-    <Shell width="wide">
-      <PeopleView key={`${filter} ${posting}`} start={filter} startPosting={typeof posting === "string" ? posting : ""} />
-    </Shell>
-  );
+  return <PeopleView key={`${filter} ${posting}`} start={filter} startPosting={posting} />;
 }

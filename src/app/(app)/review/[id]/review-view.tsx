@@ -24,6 +24,7 @@ import { signIn, stampNow, updateWorkplace, useDemo } from "@/state/store";
 import { Trail } from "../../people/[id]/person-view";
 import { SectionTitle } from "@/components/section-title";
 import { FormActions } from "@/components/form-actions";
+import { DeptOptions, ShiftOptions } from "@/components/options";
 
 export function ReviewView({ id }: { id: string }) {
   const { workplace: w, role, accounts } = useDemo();
@@ -133,10 +134,10 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
         <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-4">
             <label className="flex flex-col gap-1.5 text-label text-sub">부서
-              <select value={dept} onChange={(e) => setDept(e.target.value)} className={inputLook}>{w.departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+              <select value={dept} onChange={(e) => setDept(e.target.value)} className={inputLook}><DeptOptions of={w.departments} /></select>
             </label>
             <label className="flex flex-col gap-1.5 text-label text-sub">시간대
-              <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}>{options.map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}</select>
+              <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}><ShiftOptions of={options} /></select>
             </label>
             <label className="flex flex-col gap-1.5 text-label text-sub">교육 첫날 (비워 두면 나중에 정합니다)
               <DateInput value={trainOn} onDate={setTrainOn} className={inputLook} />

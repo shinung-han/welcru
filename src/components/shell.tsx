@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { useDemoOrNull } from "@/state/store";
 
 const WIDTH = { page: "max-w-page", wide: "max-w-[1200px]", reading: "max-w-[720px]", list: "max-w-[880px]" };
@@ -14,7 +14,8 @@ export function DemoGate({ children }: { children: ReactNode }) {
 export function Shell({ width = "page", children }: { width?: keyof typeof WIDTH; children: ReactNode }) {
   return (
     <main className={`rise mx-auto flex w-full flex-1 flex-col gap-9 px-6 pt-8 pb-16 ${WIDTH[width]}`}>
-      <DemoGate>{children}</DemoGate>
+      {/* 주소의 ? 뒤는 브라우저에서 읽는다. 서버를 기다리지 않아 메뉴를 누르면 바로 열린다. */}
+      <DemoGate><Suspense>{children}</Suspense></DemoGate>
     </main>
   );
 }

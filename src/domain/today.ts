@@ -3,6 +3,7 @@ import { unreadCells } from "./import-roster";
 import { LATE_DAYS, daysSinceInterview, undecided } from "./interview";
 import { activeSwapOf, MATCH_STATUSES, matchApplicant, unclearItems } from "./matching";
 import { messageLabel, toNotify, waitingFor, waitingMessages, wasAsked } from "./messages";
+import { once, onceEach } from "./cache";
 import { isDueAgain } from "./next-step";
 import { dueHires, dueOf, missingPapers, payToApply, unpaidHires } from "./onboarding";
 import { placeName } from "./department";
@@ -22,16 +23,18 @@ export const isFresh = (a: Applicant, w: Workplace) =>
 
 export const PEOPLE_STATUSES = ["새 지원자", ...MATCH_STATUSES] as const;
 /** 목록과 배치판에서 지원자를 나누는 이름 */
-export const statusOf = (a: Applicant, w: Workplace): (typeof PEOPLE_STATUSES)[number] => (isFresh(a, w) ? "새 지원자" : matchApplicant(a, w).status);
+export const statusOf = onceEach((a: Applicant, w: Workplace): (typeof PEOPLE_STATUSES)[number] => (isFresh(a, w) ? "새 지원자" : matchApplicant(a, w).status));
 
 /** 오늘 할 일. 기록에서 계산하므로 일을 끝내면 저절로 사라진다. */
-export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
-  if (role === "소장") {
-    return w.applicants.filter((a) => a.request?.status === "확인 요청").map((a) => ({
-      id: `request-${a.id}`, group: "확인할 합격 의견", name: a.name, text: a.request!.reason,
-      tag: `${placeName(w, a.request!.dept, a.request!.shift)} 근무`, href: `/review/${a.id}`, action: "결정",
-    }));
-  }
+export const tasksOf = (w: Workplace, role: "부소장" | "소장"): Task[] => (role === "소장" ? directorTasks(w) : deputyTasks(w));
+
+const directorTasks = once((w): Task[] =>
+  w.applicants.filter((a) => a.request?.status === "확인 요청").map((a) => ({
+    id: `request-${a.id}`, group: "확인할 합격 의견", name: a.name, text: a.request!.reason,
+    tag: `${placeName(w, a.request!.dept, a.request!.shift)} 근무`, href: `/review/${a.id}`, action: "결정",
+  })));
+
+const deputyTasks = once((w): Task[] => {
   const shiftsOf = (a: Workplace["applicants"][number]) => (a.answers ? `${shiftNames(w.shifts, a.answers.shifts)} 가능` : "");
   const swaps = w.applicants.flatMap((a): Task[] => {
     if (a.outcome || a.waiting) return [];
@@ -95,4 +98,4 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
     text: `${formatDay(`${w.roster.month}-${String(day + 1).padStart(2, "0")}`)} 근무가 무엇인지 정합니다`,
   }));
   return [...rechecks, ...swaps, ...newcomers, ...again, ...messages, ...calls, ...late, ...notify, ...hires, ...pays, ...unread];
-}
+});

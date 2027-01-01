@@ -1,8 +1,15 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { SettingsView } from "./settings-view";
 import { tabFrom } from "./tabs";
 
-export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
-  const { tab } = await searchParams;
-  return <Shell width="wide"><SettingsView start={tabFrom(tab)} /></Shell>;
+export default function Page() {
+  return <Shell width="wide"><FromAddress /></Shell>;
+}
+
+function FromAddress() {
+  const query = useSearchParams();
+  return <SettingsView start={tabFrom(query.get("tab"))} />;
 }

@@ -1,7 +1,14 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { MessagesView } from "./messages-view";
 
-export default async function Page({ searchParams }: PageProps<"/messages">) {
-  const { open } = await searchParams;
-  return <Shell><MessagesView start={typeof open === "string" ? open : undefined} /></Shell>;
+export default function Page() {
+  return <Shell><FromAddress /></Shell>;
+}
+
+function FromAddress() {
+  const query = useSearchParams();
+  return <MessagesView start={query.get("open") ?? undefined} />;
 }

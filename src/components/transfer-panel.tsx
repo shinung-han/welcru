@@ -2,10 +2,9 @@
 
 import { ArrowRightLeft, Pencil, RotateCcw, Save, X } from "lucide-react";
 import { useState } from "react";
-import { formatDay } from "@/domain/dates";
+import { formatDay, formatYearDay } from "@/domain/dates";
 import { placeName } from "@/domain/department";
 import { countSeats } from "@/domain/seats";
-import { shiftsWithHours } from "@/domain/shift-name";
 import { moveDateProblem, pastMoves, plannedMove, wishPlace } from "@/domain/transfer";
 import { TRANSFER_WHYS, type Place, type Staff, type Transfer, type Workplace } from "@/domain/types";
 import { cancelTransfer, clearTransferNote, setTransfer } from "@/state/actions";
@@ -17,8 +16,8 @@ import { inputLook } from "./text-field";
 import { SectionTitle } from "./section-title";
 import { FormActions } from "./form-actions";
 import { changed } from "@/domain/changed";
+import { DeptOptions, ShiftOptions } from "./options";
 
-const fullDay = (d: string) => `${d.slice(0, 4)}년 ${formatDay(d)}`;
 
 /** 부서 이동 등록과 이력. 재직 중인 사람만 새로 등록할 수 있다. */
 export function TransferPanel({ p, canMove }: { p: Staff; canMove: boolean }) {
@@ -32,7 +31,7 @@ export function TransferPanel({ p, canMove }: { p: Staff; canMove: boolean }) {
       {editing ? <TransferForm p={p} start={next} onClose={() => setEditing(false)} /> : next ? (
         <div className="flex flex-col items-start gap-4 rounded-panel bg-fill p-6">
           <div>
-            <p className="font-semibold">{fullDay(next.on)}에 {next.toName}로 옮깁니다</p>
+            <p className="font-semibold">{formatYearDay(next.on)}에 {next.toName}로 옮깁니다</p>
             <p className="text-label text-sub">{next.why}. 전날까지는 {next.fromName}에서 일합니다.</p>
             {next.note && <p className="text-label text-sub">{next.note}</p>}
           </div>
@@ -48,7 +47,7 @@ export function TransferPanel({ p, canMove }: { p: Staff; canMove: boolean }) {
             <li key={t.id} className="border-b border-line py-2.5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="font-semibold">{t.fromName}에서 {t.toName}로</span>
-                <span className="text-label text-sub">{fullDay(t.on)}, {t.why}</span>
+                <span className="text-label text-sub">{formatYearDay(t.on)}, {t.why}</span>
               </div>
               {t.note && (
                 <p className="flex flex-wrap items-center justify-between gap-x-3 text-label text-sub">{t.note}
@@ -84,11 +83,11 @@ function TransferForm({ p, start, onClose }: { p: Staff; start?: Transfer; onClo
         <label className={label}>옮길 부서
           <select value={dept} onChange={(e) => setDept(e.target.value)} className={inputLook}>
             <option value="">골라 주세요</option>
-            {w.departments.filter((d) => d.id !== p.dept).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            <DeptOptions of={w.departments} without={p.dept} />
           </select>
         </label>
         <label className={label}>옮긴 뒤 시간대
-          <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}>{w.shifts.map((s) => <option key={s.id} value={s.id}>{shiftsWithHours(w.shifts, [s.id])}</option>)}</select>
+          <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}><ShiftOptions of={w.shifts} /></select>
         </label>
         <label className={label}>새 부서에서 일하는 첫날<DateInput value={on} onDate={setOn} className={inputLook} /></label>
       </div>
