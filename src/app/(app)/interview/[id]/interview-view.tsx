@@ -62,9 +62,9 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
   }
   async function sort() {
     setBusy(true);
-    const { list, by } = await sortWithAi(memo);
+    const { list, by, usedUp } = await sortWithAi(memo);
     apply(list);
-    setNote(by === "AI" ? "AI가 메모의 문장을 항목별로 나눴습니다." : "정해 둔 낱말로 문장을 나눴습니다. 항목이 맞지 않으면 아래에서 직접 고쳐 주세요.");
+    setNote(by === "AI" ? "AI가 메모의 문장을 항목별로 나눴습니다." : `${usedUp} 정해 둔 낱말로 문장을 나눴습니다. 항목이 맞지 않으면 아래에서 직접 고쳐 주세요.`.trim());
     setBusy(false);
   }
   const changeMemo = (v: string) => { setMemo(v); setSorted(null); };

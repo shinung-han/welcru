@@ -17,8 +17,8 @@ const fail = (status: number) => Response.json({ error: "AI로 나누지 못했�
 export async function POST(request: Request) {
   const body = Body.safeParse(await request.json().catch(() => null));
   if (!body.success) return fail(400);
-  if (!process.env.ANTHROPIC_API_KEY) return fail(503);
-  if (!takeAiTurn()) return fail(429);
+  const closed = await takeAiTurn();
+  if (closed) return closed;
   const { text, today, shifts } = body.data;
   try {
     const reply = await askReply(new Anthropic({ timeout: 30_000, maxRetries: 0 }), { text, today, shifts });

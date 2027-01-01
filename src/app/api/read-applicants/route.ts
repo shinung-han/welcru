@@ -26,10 +26,8 @@ const fail = (status: number, error: string) => Response.json({ error }, { statu
 export async function POST(request: Request) {
   const body = Body.safeParse(await request.json().catch(() => null));
   if (!body.success) return fail(400, "읽을 수 없는 자료이거나 너무 큽니다. 나눠서 넣어 주세요.");
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return fail(503, "이 체험판에는 아직 AI 읽기가 연결되지 않았습니다. 복사해서 붙여 넣거나 예시로 해 보세요.");
-  }
-  if (!takeAiTurn()) return fail(429, "오늘 쓸 수 있는 AI 읽기를 모두 썼습니다. 복사해서 붙여 넣으면 AI 없이 읽습니다.");
+  const closed = await takeAiTurn();
+  if (closed) return closed;
 
   const content: Anthropic.Beta.BetaContentBlockParam[] = "image" in body.data
     ? [

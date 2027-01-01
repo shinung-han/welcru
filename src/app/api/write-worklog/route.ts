@@ -24,8 +24,8 @@ const fail = (status: number) => Response.json({ error: "AI로 정리하지 못�
 export async function POST(request: Request) {
   const body = Body.safeParse(await request.json().catch(() => null));
   if (!body.success) return fail(400);
-  if (!process.env.ANTHROPIC_API_KEY) return fail(503);
-  if (!takeAiTurn()) return fail(429);
+  const closed = await takeAiTurn();
+  if (closed) return closed;
   try {
     const reply = await new Anthropic({ timeout: 30_000, maxRetries: 0 }).beta.messages.parse({
       model: "claude-opus-5-6",

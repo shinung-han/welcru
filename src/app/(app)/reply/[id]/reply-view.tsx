@@ -17,6 +17,7 @@ import { acceptReply, EMPTY_REPLY, readReply, type ReplyDraft } from "@/domain/r
 import { shiftsWithHours } from "@/domain/shift-name";
 import type { Applicant, Workplace } from "@/domain/types";
 import { addAiRead, saveReply } from "@/state/actions";
+import { askAi } from "@/state/ask-ai";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 import { SectionTitle } from "@/components/section-title";
 import { FormActions } from "@/components/form-actions";
@@ -38,6 +39,7 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
   const [text, setText] = useState("");
   const [d, setD] = useState<ReplyDraft>(a.answers ? { ...a.answers, keepConsent: a.keepConsent ?? null } : EMPTY_REPLY);
   const [read, setRead] = useState<"" | "AI" | "규칙">("");
+  const [usedUp, setUsedUp] = useState("");
   /** AI가 채운 그대로의 값과 그때의 글. 저장할 때 무엇을 고쳤는지 견준다. */
   const [byAi, setByAi] = useState<{ draft: ReplyDraft; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,14 +49,9 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
 
   async function split() {
     setBusy(true);
-    let next: ReplyDraft | null = null;
-    try {
-      const res = await fetch("/api/read-reply", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: text.trim(), today: w.today, shifts: shifts.map(({ id, name, start, end }) => ({ id, name, start, end })) }),
-      });
-      if (res.ok) next = acceptReply(await res.json(), shifts, w.today);
-    } catch { /* 연결되지 않으면 낱말 규칙으로 읽는다. */ }
+    const ai = await askAi("/api/read-reply", { text: text.trim(), today: w.today, shifts: shifts.map(({ id, name, start, end }) => ({ id, name, start, end })) });
+    const next = ai.data && acceptReply(ai.data as ReplyDraft, shifts, w.today);
+    setUsedUp(ai.usedUp);
     setRead(next ? "AI" : "규칙");
     setByAi(next && { draft: next, text });
     setD(next ?? readReply(text, shifts, w.today));
@@ -89,7 +86,7 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
             <Button icon={ListChecks} disabled={busy || !text.trim()} onClick={split}>{busy ? "나누는 중" : "항목 나누기"}</Button>
             <Button tone="secondary" icon={ClipboardPaste} disabled={busy} onClick={() => setText(EXAMPLE_REPLY)}>예시 답장</Button>
           </div>
-          <p role="status" className="text-label">{read === "AI" ? "AI가 나눴습니다. 문자와 같은지 확인해 주세요." : read === "규칙" ? "AI를 쓰지 못해 정해 둔 낱말로 나눴습니다. 빈 항목은 직접 골라 주세요." : ""}</p>
+          <p role="status" className="text-label">{read === "AI" ? "AI가 나눴습니다. 문자와 같은지 확인해 주세요." : read === "규칙" ? `${usedUp || "AI를 쓰지 못했습니다."} 대신 정해 둔 낱말로 나눴습니다. 맞는지 보고 빈 항목은 직접 골라 주세요.` : ""}</p>
           {asked && <p className="text-label text-sub">{formatStamp(asked.sentAt!, w.today)}에 {messageLabel(asked.kind)} 문자를 보냈습니다.</p>}
           <Guide items={[
             { icon: TriangleAlert, text: "나눌 때 답장 글이 외부 AI(Anthropic)로 전송됩니다. 이름과 연락처는 보내지 않습니다." },

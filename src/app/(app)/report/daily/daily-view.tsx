@@ -62,10 +62,10 @@ export function DailyView() {
   async function write() {
     const memo = d.memo.trim();
     setBusy(true);
-    const { rows: more, by } = await writeWithAi(memo, [...w.staff, ...w.applicants, ...w.hires].map((p) => p.name));
+    const { rows: more, by, usedUp } = await writeWithAi(memo, [...w.staff, ...w.applicants, ...w.hires].map((p) => p.name));
     // 정리하는 동안 더 적은 메모는 남긴다.
     edit((x) => ({ ...x, memo: x.memo.replace(memo, "").trim(), rows: addMemoRows(x.rows, more) }), on);
-    setNote(by === "AI" ? `AI가 메모를 ${more.length}줄로 정리해 아래 초안에 넣었습니다. 메모와 견주어 확인해 주세요.` : `AI를 쓰지 못해 메모의 글을 그대로 ${more.length}줄로 나눠 넣었습니다. 아래에서 고칠 수 있습니다.`);
+    setNote(by === "AI" ? `AI가 메모를 ${more.length}줄로 정리해 아래 초안에 넣었습니다. 메모와 견주어 확인해 주세요.` : `${usedUp || "AI를 쓰지 못했습니다."} 메모의 글을 그대로 ${more.length}줄로 나눠 넣었습니다. 아래에서 고칠 수 있습니다.`);
     setBusy(false);
   }
   async function copy() {
