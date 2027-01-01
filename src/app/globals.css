@@ -214,7 +214,11 @@ a:hover .logo-new { animation: sit 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
   animation: slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes slide-in {
-  from { opacity: 0; transform: translateX(24px); }
+  from { opacity: 0; transform: translateX(var(--slide-in, 24px)); }
+}
+/* 휴대폰에서는 옆 여백(20px)보다 적게 움직여 화면이 잠깐 넓어지지 않게 한다. */
+@media (width < 40rem) {
+  :root { --slide-in: 16px; }
 }
 
 /* 캡처를 위에서 아래로 훑는 선 */

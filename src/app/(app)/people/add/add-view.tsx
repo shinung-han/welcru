@@ -231,14 +231,14 @@ function PersonRow({ item, issue, settled, onEdit }: ReturnType<typeof inspect> 
       </div>
       {cut && !item.skip && (
         <div className="flex flex-wrap items-center gap-3 text-label text-sub">
-          <label className="flex flex-1 items-center gap-3">
+          <label className="flex min-w-0 flex-1 items-center gap-3 whitespace-nowrap max-sm:basis-full">
             연락처
             <input
               type="tel"
               value={item.phone}
               onChange={(e) => onEdit({ phone: e.target.value })}
               onBlur={() => digits(item.phone).length === 11 && onEdit({ phone: formatPhone(item.phone) })}
-              className={`${inputLook} min-w-0 flex-1`}
+              className={`${inputLook} w-full min-w-0 flex-1`}
             />
           </label>
           <button type="button" className="min-h-11 underline" onClick={() => onEdit({ skip: true })}>이 사람 빼기</button>
@@ -249,7 +249,7 @@ function PersonRow({ item, issue, settled, onEdit }: ReturnType<typeof inspect> 
         <>
           <p className="text-label text-sub">
             {issue.past.appliedOn.slice(0, 4)}년 {formatDay(issue.past.appliedOn)}에{" "}
-            {issue.samePhone ? "같은 이름과 연락처로 지원한 기록이 있습니다." : `이름이 같은 분이 다른 번호(${issue.past.phone})로 지원했습니다.`}
+            {issue.samePhone ? "같은 이름과 연락처로 지원한 기록이 있습니다." : <>이름이 같은 분이 다른 <span className="max-xl:whitespace-nowrap">번호({issue.past.phone})로</span> 지원했습니다.</>}
           </p>
           <ChoiceGroup form label={`${item.name} 님이 같은 사람인지`} options={SAME} value={item.same ? [item.same] : []} onPick={(same) => onEdit({ same })} />
         </>
