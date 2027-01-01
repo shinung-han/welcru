@@ -3,7 +3,7 @@ import type { ReadRoster } from "@/domain/import-roster";
 import { emptyReview, type Slot } from "@/domain/interview";
 import { pendingSwaps } from "@/domain/matching";
 import { messageLabel, shortPlace, writeMessage } from "@/domain/messages";
-import { ERASED_NAME, KEEP_MONTHS, purgeOn } from "@/domain/privacy";
+import { ERASED_NAME, KEEP_MONTHS, PURGE_DAYS, purgeOn } from "@/domain/privacy";
 import { addDays, addMonths, daysBetween, formatClock, formatDay, isWeekend } from "@/domain/dates";
 import { withRo } from "@/domain/josa";
 import { fitNeeds, needOf, placeName, withNeeds } from "@/domain/department";
@@ -39,8 +39,12 @@ export const setWaiting = (id: string, waiting: boolean) => patchApplicant(id, {
 /** 여러 명에게 같은 일을 한다. */
 export const forEach = <T,>(list: T[], f: (x: T) => Change): Change => chain(...list.map(f));
 
+/** 지금까지 쓴 가장 큰 번호. 지웠지만 되돌릴 수 있는 것의 번호도 다시 쓰지 않는다. */
+const lastNumber = (w: Workplace, list: string, items: { id: string }[]) =>
+  Math.max(0, ...[...items, ...w.log.flatMap((e) => e.patches.filter((p) => p.list === list))].map((x) => Number(x.id.split("-")[1]) || 0));
+
 export const addApplicants = (people: Omit<Applicant, "id" | "answers">[]): Change => (w) => {
-  const last = Math.max(0, ...w.applicants.map((a) => Number(a.id.split("-")[1])));
+  const last = lastNumber(w, "applicants", w.applicants);
   const added = people.map((p, i) => ({ ...p, id: `applicant-${last + i + 1}`, answers: null }));
   return { ...w, applicants: [...added, ...w.applicants] };
 };
@@ -298,7 +302,7 @@ const nextStaffId = (w: Workplace) => `staff-${Math.max(0, ...w.staff.map((p) =>
 
 /* 문자 */
 
-const messageId = (w: Workplace) => `message-${Math.max(0, ...w.messages.map((m) => Number(m.id.split("-")[1]))) + 1}`;
+const messageId = (w: Workplace) => `message-${lastNumber(w, "messages", w.messages) + 1}`;
 
 /** 보내기 전 문자를 만든다. 같은 사람에게 보낼 같은 종류의 문자가 있으면 새로 쓴 것으로 바꾼다. */
 export const draftMessage = (applicantId: string, kind: Message["kind"], extra: { shift?: ShiftId; text?: string } = {}): Change => (w) => {
@@ -603,6 +607,36 @@ export const askAgain = (pastId: string, shift: ShiftId, dept?: DeptId): Change 
   return draftMessage(next.applicants[0].id, "조건 다시 묻기", { shift })(next);
 };
 
+/** 잘못 등록한 지원자를 지울 수 있는지. 합격해 입사를 준비하거나 직원이 된 사람은 그 화면에서 다룬다. */
+export const canRemove = (a: Applicant, w: Workplace) => !a.erased && !w.hires.some((h) => h.applicantId === a.id);
+/** 지원자를 목록에서 지운다. 받은 답, 문자, 면접 기록, 진행 중인 자리 조정도 함께 지우고, 지원자 수에서도 뺀다. */
+export const removeApplicants = (ids: string[]): Change => (w) => {
+  const going = new Set(w.applicants.filter((a) => ids.includes(a.id) && canRemove(a, w)).map((a) => a.id));
+  return going.size ? {
+    ...w,
+    applicants: w.applicants.filter((a) => !going.has(a.id)),
+    messages: w.messages.filter((m) => !going.has(m.applicantId)),
+    swaps: w.swaps.filter((c) => !going.has(c.applicantId)),
+  } : w;
+};
+
+/* 저장한 문자 문구 */
+
+/** 같은 쓰임에 같은 이름이 있으면 덮어쓴다. */
+export const saveTemplate = (use: string, name: string, text: string): Change => (w) => {
+  const list = w.templates ?? [];
+  const old = list.find((t) => t.use === use && t.name === name);
+  if (old) return { ...w, templates: list.map((t) => (t === old ? { ...t, text } : t)) };
+  const n = Math.max(0, ...list.map((t) => Number(t.id.split("-")[1]))) + 1;
+  return { ...w, templates: [...list, { id: `template-${n}`, use, name, text }] };
+};
+export const removeTemplate = (id: string): Change => (w) => ({ ...w, templates: w.templates?.filter((t) => t.id !== id) });
+/** 새 문자를 만들 때 먼저 쓸 문구를 정한다. 쓰임마다 하나다. */
+export const setFirstTemplate = (id: string, on: boolean): Change => (w) => {
+  const use = w.templates?.find((t) => t.id === id)?.use;
+  return { ...w, templates: w.templates?.map((t) => (t.use === use ? { ...t, first: on && t.id === id } : t)) };
+};
+
 /* 개인정보 */
 
 /** 지원 정보를 지운다. 동의한 사람만 이름, 연락처, 면접 기록을 남긴다. 기록과 되돌리기에서도 지운다. */
@@ -648,8 +682,18 @@ export const setDayOff = (on: IsoDate, why: string | null): Change => (w) => {
 };
 export const setInterviewTimes = (interviewTimes: Workplace["interviewTimes"]): Change => (w) => ({ ...w, interviewTimes });
 export const saveReport = (r: Workplace["reports"][number]): Change => (w) => ({ ...w, reports: [r, ...w.reports.filter((x) => x.id !== r.id)] });
+/** 목록에서 지운 지원자를 되돌릴 수 있게 남겨 둔 값은 7일 뒤에 마저 지운다. */
+const forgetRemoved: Change = (w) => {
+  const due = w.log.filter((e) => addDays(e.at.slice(0, 10), PURGE_DAYS) <= w.today)
+    .flatMap((e) => e.patches.filter((p) => p.list === "applicants" && !p.after && !w.applicants.some((a) => a.id === p.id)).map((p) => p.before as Applicant));
+  return due.reduce((x, a) => {
+    const shared = [...x.applicants, ...x.staff, ...x.pastRecords].some((p) => p.name === a.name);
+    const about = (p: { id: string; before: unknown; after: unknown }) => p.id === a.id || [p.before, p.after].some((v) => (v as { applicantId?: string } | null)?.applicantId === a.id);
+    return shared ? { ...x, log: x.log.map((e) => (e.patches.some(about) ? { ...e, patches: [] } : e)) } : scrub(x, a.name, a.id);
+  }, w);
+};
 /** 정한 날이 지난 정보를 모두 지운다. */
 export const eraseDue: Change = (w) => w.applicants.reduce((x, a) => {
   const on = purgeOn(a);
   return on && on <= w.today ? eraseApplicant(a.id)(x) : x;
-}, w.pastRecords.filter((p) => p.keepUntil < w.today).reduce((x, p) => erasePast(p.id)(x), w));
+}, w.pastRecords.filter((p) => p.keepUntil < w.today).reduce((x, p) => erasePast(p.id)(x), forgetRemoved(w)));

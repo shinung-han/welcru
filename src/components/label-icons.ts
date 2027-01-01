@@ -8,7 +8,7 @@ import {
 const ICONS: Record<string, LucideIcon> = {
   모두: Users, 재직: UserCheck, "재직 유지": UserCheck, "퇴사 예정": UserMinus, 퇴사: DoorOpen,
   전체: List, "새 지원자": UserPlus, "바로 배치 가능": CircleCheck, "자리 조정 필요": ArrowLeftRight, "답을 기다리는 중": Hourglass, "맞는 자리 없음": Ban, "확인할 답 있음": Phone, "다시 온 지원자": History,
-  "결과 정해짐": ClipboardCheck, 합격: CircleCheck, 보류: Clock, 불합격: X, "입사 포기": UserX,
+  "결과 정해짐": ClipboardCheck, 합격: CircleCheck, 보류: Clock, 불합격: X, 삭제: Trash2, "입사 포기": UserX,
   "모집 중": Megaphone, 마감: Lock,
   "시간대와 정원": Clock, 부서: Building2, "면접과 급여일": CalendarClock,
   결정: ClipboardCheck, 배치: LayoutGrid, 지원자: Users, 문자: MessageSquare, 입사: Sprout,

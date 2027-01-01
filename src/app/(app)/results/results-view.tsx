@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldCheck, Sprout } from "lucide-react";
+import { FileX, ShieldCheck, Sprout } from "lucide-react";
 import { useState } from "react";
 import { ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
@@ -12,6 +12,7 @@ import { PURGE_DAYS } from "@/domain/privacy";
 import { draftMessage, markSent } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 import { Slide } from "@/components/slide";
+import { Guide } from "@/components/guide";
 
 const RESULTS = ["합격", "보류", "불합격"] as const;
 
@@ -47,7 +48,7 @@ export function ResultsView() {
   const columns = "grid min-w-[440px] grid-cols-[90px_1fr_1fr] items-center gap-3";
   return (
     <>
-      <PageTitle back={back} title={`결과를 알릴 사람이 ${all.length}명 남았습니다`}>면접에 와 준 모든 사람에게 결과를 알립니다. 내 휴대폰으로 보낸 뒤 표시하면 다음 사람이 열립니다.</PageTitle>
+      <PageTitle back={back} title={`결과를 알릴 사람이 ${all.length}명 남았습니다`}>보냈다고 표시하면 다음 사람이 열립니다.</PageTitle>
       <ChoiceGroup label="결과" options={[...labels.keys()]} value={[`${result} ${count(result)}`]} onPick={(l) => setPicked(labels.get(l))} />
       <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-2">
         <section className="flex flex-col gap-5">
@@ -66,11 +67,11 @@ export function ResultsView() {
           </div>
         </section>
         <section className="flex flex-col gap-6">
-          <SendBox key={look.id} name={look.name} phone={look.phone} text={writeMessage("결과 안내", look, w)} onSent={sent} />
-          <div>
-            <h2 className="text-label font-semibold">무엇을 남기고 지우나요?</h2>
-            <p className="text-label text-sub">지원서와 첨부 서류는 모두 지웁니다. 다시 연락해도 된다고 답한 사람만 이름, 연락처, 면접 기록을 6개월 동안 남깁니다.</p>
-          </div>
+          <SendBox key={look.id} name={look.name} phone={look.phone} about={{ a: look, kind: "결과 안내" }} text={writeMessage("결과 안내", look, w)} onSent={sent} />
+          <Guide fold="무엇을 남기고 지우나요?" items={[
+            { icon: FileX, text: "지원서와 첨부 서류는 모두 지웁니다." },
+            { icon: ShieldCheck, text: "다시 연락해도 된다고 답한 사람만 이름, 연락처, 면접 기록을 6개월 동안 남깁니다." },
+          ]} />
         </section>
       </div>
     </>

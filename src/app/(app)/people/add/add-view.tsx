@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, ClipboardPaste, FileSpreadsheet, FolderOpen, ImageUp, ListChecks, MessageSquare, Plus, Sparkles, UserPlus, Users } from "lucide-react";
+import { CalendarClock, ClipboardPaste, FileSpreadsheet, FolderOpen, ImageUp, ListChecks, MessageSquare, Plus, ScanText, Sparkles, TriangleAlert, UserPlus, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,6 +23,7 @@ import { SectionTitle } from "@/components/section-title";
 import { FormActions } from "@/components/form-actions";
 import { DeptOptions } from "@/components/options";
 import { readSheet } from "@/state/read-sheet";
+import { Guide } from "@/components/guide";
 
 const WAYS = ["캡처 올리기", "복사해서 붙여넣기", "엑셀 파일"] as const;
 const SAME = ["같은 사람", "다른 사람"] as const;
@@ -123,9 +124,11 @@ export function AddView() {
                 <Button icon={ImageUp} onClick={() => run(readExample, "예시")} disabled={busy}>{busy ? "나누는 중" : "명단 만들기"}</Button>
                 <FileButton tone="secondary" label="내 캡처" accept="image/png,image/jpeg,image/webp" disabled={busy} onFile={(f) => run(() => readWithAi(f), "AI")} />
               </div>
-              <p className="text-note text-sub">
-                AI는 사진 속 글자를 이름, 연락처, 경력으로 나눠 적습니다. 잘린 번호는 지어내지 않고 사람에게 묻습니다. 이 예시는 미리 준비한 결과이고, 직접 고른 캡처는 AI가 읽도록 외부(Anthropic)로 전송되니, 실제 지원자의 정보는 넣지 마세요.
-              </p>
+              <Guide items={[
+                { icon: TriangleAlert, text: "직접 고른 캡처는 AI가 읽도록 외부(Anthropic)로 전송됩니다. 실제 지원자의 정보는 넣지 마세요." },
+                { icon: ScanText, text: "AI는 사진 속 글자를 이름, 연락처, 경력으로 나눠 적습니다. 잘린 번호는 지어내지 않고 사람에게 묻습니다." },
+                { icon: ImageUp, text: "예시 캡처는 미리 준비한 결과를 보여 줍니다." },
+              ]} />
             </>
           )}
           {way === "복사해서 붙여넣기" && (

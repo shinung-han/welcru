@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardPaste, ListChecks, MessageSquare, Save } from "lucide-react";
+import { ClipboardPaste, ListChecks, MessageSquare, Save, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/button";
@@ -19,6 +19,7 @@ import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 import { SectionTitle } from "@/components/section-title";
 import { FormActions } from "@/components/form-actions";
 import { changed } from "@/domain/changed";
+import { Guide } from "@/components/guide";
 
 const ALL_FINE = "모두 올 수 있음";
 const KEEP = ["괜찮음", "원하지 않음"] as const;
@@ -82,7 +83,10 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
           </div>
           <p role="status" className="text-label">{read === "AI" ? "AI가 나눴습니다. 문자와 같은지 확인해 주세요." : read === "규칙" ? "AI를 쓰지 못해 정해 둔 낱말로 나눴습니다. 빈 항목은 직접 골라 주세요." : ""}</p>
           {asked && <p className="text-label text-sub">{formatStamp(asked.sentAt!, w.today)}에 {messageLabel(asked.kind)} 문자를 보냈습니다.</p>}
-          <p className="text-note text-sub">나눌 때 답장 글이 외부 AI(Anthropic)로 전송됩니다. 이름과 연락처는 보내지 않습니다. AI는 적힌 답만 옮기고 평가하지 않습니다.</p>
+          <Guide items={[
+            { icon: TriangleAlert, text: "나눌 때 답장 글이 외부 AI(Anthropic)로 전송됩니다. 이름과 연락처는 보내지 않습니다." },
+            { icon: ListChecks, text: "AI는 적힌 답만 옮기고 평가하지 않습니다." },
+          ]} />
         </section>
         <section className="flex flex-col gap-6">
           <SectionTitle icon={ListChecks}>확인하고 저장할 답</SectionTitle>

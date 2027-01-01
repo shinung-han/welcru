@@ -12,7 +12,7 @@ const REASON = {
 export const explainNoSeat = (m: Extract<Match, { status: "맞는 자리 없음" }>, w: Workplace) => REASON[m.reason](w);
 
 /** 지원자를 처리하는 방법. 목록과 지원자 화면이 같은 이름을 쓴다. */
-export type Mode = "면접" | "답" | "질문" | "문자" | "보류" | "불합격";
+export type Mode = "면접" | "답" | "질문" | "문자" | "보류" | "불합격" | "삭제";
 export type Action = { label: string; mode: Mode } | { label: string; href: string };
 type Step = { text: string; signal: boolean; action?: Action };
 const todo = (text: string, action?: Action): Step => ({ text, signal: true, action });

@@ -2,6 +2,7 @@ import { addDays, formatClock, formatDay, formatDayFull, formatHours } from "./d
 import { deptName } from "./department";
 import { minutesPer } from "./interview";
 import { trainingOf, trainingPayday } from "./onboarding";
+import { fill, holesIn, templatesFor, type Values } from "./templates";
 import type { Applicant, Message, ShiftId, Workplace } from "./types";
 
 export const PLACE = "1층 안내 데스크";
@@ -21,12 +22,47 @@ const questions = (w: Workplace) => [
 ].join("\n");
 const REPLY = "번호와 함께 짧게 답장해 주세요.";
 
-/** 상황에 맞는 문자 초안. 관리자가 읽고 고쳐 자기 휴대폰으로 보낸다. */
-export function writeMessage(kind: Message["kind"], a: Applicant, w: Workplace, extra: { shift?: ShiftId } = {}): string {
+type Extra = { shift?: ShiftId };
+const PURGE_AFTER = 7;
+const workText = (a: Applicant, w: Workplace, extra: Extra) => {
   const s = w.shifts.find((x) => x.id === extra.shift) ?? shiftOf(a, w);
-  const dept = a.dept ? `${deptName(w.departments, a.dept)} ` : "";
-  const work = s ? `${dept}${s.name} 근무(${formatHours(s)})` : "근무";
-  const when = a.interview ? `${formatDayFull(a.interview.on)} ${formatClock(a.interview.at)}` : "";
+  return s ? `${a.dept ? `${deptName(w.departments, a.dept)} ` : ""}${s.name} 근무(${formatHours(s)})` : "근무";
+};
+const whenText = (a: Applicant) => (a.interview ? `${formatDayFull(a.interview.on)} ${formatClock(a.interview.at)}` : "");
+/** 서류를 지우는 날. 알린 날부터 7일 안이다. */
+const dropText = (a: Applicant, w: Workplace) => formatDay(addDays(a.outcome?.againOn && a.outcome.againOn > w.today ? a.outcome.againOn : w.today, PURGE_AFTER));
+const trainingText = (t: { from: string; to: string }) => `${formatDay(t.from)}부터 ${formatDay(t.to)}까지`;
+
+/** 저장한 문구의 빈자리에 넣을, 이 사람의 값 */
+export function valuesOf(a: Applicant, w: Workplace, extra: Extra = {}): Values {
+  const hire = a.outcome?.result === "합격" ? w.hires.find((h) => h.applicantId === a.id) : undefined;
+  const t = hire && trainingOf(hire);
+  return [
+    ["이름", a.name], ["사업장", place(w)], ["면접 일시", whenText(a)], ["근무", workText(a, w, extra)], ["질문 목록", questions(w)],
+    ["파기일", a.outcome && a.outcome.result !== "합격" ? dropText(a, w) : ""],
+    ["교육 기간", t ? trainingText(t) : ""], ["발령일", hire?.startsOn ? formatDay(hire.startsOn) : ""], ["급여일", t ? formatDay(trainingPayday(hire, w.payday)!) : ""],
+  ];
+}
+
+/** 저장한 문구를 나누는 쓰임. 합격 문구가 불합격한 사람에게 나오지 않도록 결과와 상황까지 나눈다. */
+export function usageOf(kind: Message["kind"], a: Applicant): string {
+  if (kind === "결과 안내") return `${a.outcome?.result ?? ""} 안내`.trim();
+  if (kind === "면접 안내" && a.interview?.silentOn) return "면접 답 다시 묻기";
+  if (kind.startsWith("면접") && a.interview?.movedFrom) return kind === "면접 안내" ? "바뀐 면접 안내" : "면접 시간 변경 제안";
+  return messageLabel(kind);
+}
+
+/** 문자 초안. "먼저 쓰기"로 정한 문구가 있으면 그것을, 없거나 채울 수 없는 자리가 있으면 기본 문구를 쓴다. */
+export function writeMessage(kind: Message["kind"], a: Applicant, w: Workplace, extra: Extra = {}): string {
+  const mine = templatesFor(w, usageOf(kind, a)).find((t) => t.first);
+  const text = mine && fill(mine.text, valuesOf(a, w, extra));
+  return text && !holesIn(text).length ? text : basicMessage(kind, a, w, extra);
+}
+
+/** 상황에 맞는 기본 문구. 관리자가 읽고 고쳐 자기 휴대폰으로 보낸다. */
+export function basicMessage(kind: Message["kind"], a: Applicant, w: Workplace, extra: Extra = {}): string {
+  const work = workText(a, w, extra);
+  const when = whenText(a);
   switch (kind) {
     case "면접 시간 제안":
       if (a.interview?.movedFrom) return `${a.name} 님, ${place(w)}입니다. 면접 시간을 ${when}로 바꾸려고 합니다. 장소는 ${PLACE}입니다. 오실 수 있는지 답장 부탁드립니다. 어려우시면 가능한 날짜와 시간을 알려 주세요.`;
@@ -50,14 +86,12 @@ export function writeMessage(kind: Message["kind"], a: Applicant, w: Workplace, 
 
 function writeResult(a: Applicant, w: Workplace): string {
   const hello = `${a.name} 님, ${place(w)}${a.interview?.attended ? " 면접에 와" : "에 지원해"} 주셔서 감사합니다.`;
-  // 서류는 알린 날부터 7일 안에 지운다.
-  const until = a.outcome?.againOn && a.outcome.againOn > w.today ? a.outcome.againOn : w.today;
-  const drop = `지원 서류는 ${formatDay(addDays(until, 7))}에 파기합니다.`;
+  const drop = `지원 서류는 ${dropText(a, w)}에 파기합니다.`;
   if (a.outcome?.result === "합격") {
     const hire = w.hires.find((h) => h.applicantId === a.id);
     const t = hire && trainingOf(hire);
     const start = !t ? "함께 일하게 되어 기쁩니다. 교육 날짜를 정하려고 하니 가능한 날을 답해 주세요."
-      : `함께 일하게 되어 기쁩니다. ${formatDay(t.from)}부터 ${formatDay(t.to)}까지 위치와 업무 교육을 받고${hire.startsOn ? `, ${formatDay(hire.startsOn)}부터 근무합니다` : " 근무를 시작합니다"}. 교육비는 ${formatDay(trainingPayday(hire, w.payday)!)} 급여일에 들어갑니다.`;
+      : `함께 일하게 되어 기쁩니다. ${trainingText(t)} 위치와 업무 교육을 받고${hire.startsOn ? `, ${formatDay(hire.startsOn)}부터 근무합니다` : " 근무를 시작합니다"}. 교육비는 ${formatDay(trainingPayday(hire, w.payday)!)} 급여일에 들어갑니다.`;
     return `${hello} ${start} 등본, 사진, 통장사본은 교육 때 가져와 주세요.`;
   }
   if (a.outcome?.result === "보류") {

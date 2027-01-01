@@ -127,7 +127,7 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
           <div className="flex flex-wrap items-center gap-2"><span className="pr-2">보냈다고 표시했습니다. 답장이 오면 적어 주세요.</span><ButtonLink icon={PenLine} href={`/reply/${a.id}`}>답 기록</ButtonLink></div>
         ) : (
           <SendBox key={i} name={cur.to} phone={cur.phone} text={cur.message} sentLabel={cur.sentLabel} onSent={cur.run}>
-            {cur.sentLabel && <Button tone="secondary" icon={Hourglass} onClick={() => cur.run("")}>문자 없이 대기</Button>}
+            {cur.sentLabel && <Button tone="inverse" icon={Hourglass} onClick={() => cur.run("")}>문자 없이 대기</Button>}
           </SendBox>
         )}
       </section>

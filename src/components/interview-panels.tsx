@@ -17,6 +17,7 @@ import { SchedulePicker } from "./schedule-picker";
 import { inputLook } from "./text-field";
 import { SectionTitle } from "./section-title";
 import { FormActions } from "./form-actions";
+import { Guide } from "./guide";
 
 const whenText = (s: Slot) => `${formatDayFull(s.on)} ${formatClock(s.at)}`;
 /** 지금 잡힌 면접이 어떤 상태인지 한 문장으로 */
@@ -58,7 +59,10 @@ export function PlanMany({ list, w, onDone }: { list: Applicant[]; w: Workplace;
   const going = list.slice(0, slots.length);
   return (
     <>
-      <p className="text-sub">시작할 날을 고르면 그날부터 빈 시간에 한 명씩 잡습니다. 주말, 공휴일, 면접을 볼 수 없는 날은 건너뜁니다. 한 사람씩 나중에 바꿀 수 있습니다.</p>
+      <Guide items={[
+        { icon: CalendarCheck, text: "시작할 날을 고르면 그날부터 빈 시간에 한 명씩 잡습니다. 한 사람씩 나중에 바꿀 수 있습니다." },
+        { icon: CalendarX, text: "주말, 공휴일, 면접을 볼 수 없는 날은 건너뜁니다." },
+      ]} />
       <div className="grid grid-cols-1 gap-x-9 gap-y-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <MonthGrid w={w} day={from} onDay={setFrom} />
         <section className="flex min-w-0 flex-col gap-3">
@@ -135,7 +139,10 @@ function Postpone({ a, w, onDone }: { a: Applicant; w: Workplace; onDone: () => 
       <label className="flex flex-col items-start gap-1.5 text-label text-sub">다시 연락할 날
         <DateInput min={w.today} value={from} onDate={setFrom} className={inputLook} />
       </label>
-      <p className="text-label text-sub">지금 잡힌 {formatSlot(a.interview!)}는 비워 둡니다. 원래 일정은 기록에 남고, 다시 연락할 날이 되면 오늘 할 일에 나옵니다.</p>
+      <Guide items={[
+        { icon: CalendarX, text: `지금 잡힌 ${formatSlot(a.interview!)}는 비우고, 원래 일정은 기록에 남깁니다.` },
+        { icon: CalendarClock, text: "다시 연락할 날이 되면 오늘 할 일에 나옵니다." },
+      ]} />
       <FormActions><Button icon={CalendarClock} disabled={!wish.trim() || !from} onClick={() => {
         updateWorkplace(postponeInterview(a.id, { from, wish: wish.trim() }, stampNow()), { kind: "지원자", text: `${a.name} 님의 면접을 미루고 ${formatDay(from)}에 다시 연락하기로 함` });
         onDone();

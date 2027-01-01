@@ -1,10 +1,11 @@
 "use client";
 
-import { CalendarClock, Clock, X } from "lucide-react";
+import { CalendarClock, Clock, Ellipsis, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { memo } from "react";
 import { ActButton } from "@/components/act-button";
 import { Button } from "@/components/button";
+import { MoreMenu } from "@/components/more-menu";
 import { formatDay } from "@/domain/dates";
 import { deptName } from "@/domain/department";
 import { nextStep, type Mode } from "@/domain/next-step";
@@ -14,34 +15,46 @@ import type { Applicant, Workplace } from "@/domain/types";
 
 type Props = {
   a: Applicant; status: ReturnType<typeof statusOf>; w: Workplace;
-  on: boolean; can: boolean; onPick: (id: string) => void; onAct: (id: string, mode: Mode) => void;
+  on: boolean; can: boolean; removable: boolean; onPick: (id: string) => void; onAct: (id: string, mode: Mode) => void;
 };
 
+/** 표 머리글과 한 줄이 함께 쓰는 칸 너비 */
+export const PERSON_COLUMNS = "xl:grid-cols-[28px_72px_116px_84px_64px_64px_92px_minmax(0,1fr)_288px]";
+
 /** 지원자 목록의 한 줄. 넘겨받은 값이 그대로면 다시 그리지 않는다. */
-export const PersonRow = memo(function PersonRow({ a, status, w, on, can, onPick, onAct }: Props) {
+export const PersonRow = memo(function PersonRow({ a, status, w, on, can, removable, onPick, onAct }: Props) {
   const next = nextStep(a, w);
-  const small = "min-h-11 px-4 text-label";
+  const small = "min-h-11 px-4 text-label whitespace-nowrap";
   const act = (mode: Mode) => onAct(a.id, mode);
   const proposing = next.action && "mode" in next.action && next.action.mode === "면접";
-  const facts = a.erased ? [] : !a.answers ? [deptName(w.departments, a.dept), a.note || "적은 내용 없음"] : [
-    deptName(w.departments, a.dept),
-    shiftNames(w.shifts, a.answers.shifts),
-    a.answers.weekend ? `주말 ${a.answers.weekend}` : "주말 확인 필요",
-    a.answers.canStartOn ? (a.answers.canStartOn <= w.today ? "바로 시작" : `${formatDay(a.answers.canStartOn)}부터`) : "시작일 확인 필요",
-  ];
+  const undecided = can && !a.outcome && !a.request;
+  const dept = a.erased ? "" : deptName(w.departments, a.dept);
+  const facts = a.answers && {
+    shifts: shiftNames(w.shifts, a.answers.shifts),
+    weekend: a.answers.weekend ?? "확인 필요",
+    start: !a.answers.canStartOn ? "확인 필요" : a.answers.canStartOn <= w.today ? "바로" : formatDay(a.answers.canStartOn),
+  };
+  const cell = "hidden text-label xl:block";
   return (
-    <li className={`grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 border-b border-line py-3 row-hover lg:grid-cols-[28px_minmax(0,1fr)_auto] xl:grid-cols-[28px_76px_116px_minmax(0,1.1fr)_minmax(0,1fr)_356px] xl:gap-x-4 xl:py-2 ${on ? "before:opacity-100" : ""}`}>
+    <li className={`grid grid-cols-[28px_minmax(0,1fr)] items-center gap-x-3 gap-y-1 border-b border-line py-3 row-hover lg:grid-cols-[28px_minmax(0,1fr)_auto] xl:gap-x-3.5 xl:py-2 ${PERSON_COLUMNS} ${on ? "before:opacity-100" : ""}`}>
       {can ? <input type="checkbox" aria-label={`${a.name} 님 선택`} checked={on} onChange={() => onPick(a.id)} /> : <span />}
       <Link href={`/people/${a.id}`} className="flex min-h-11 items-center gap-2 font-semibold hover:underline">{a.name}<span className="text-label font-normal text-sub xl:hidden">{status}</span></Link>
-      <span className="hidden text-label xl:block">{status}{a.pastId && <span className="block text-note text-sub">전에도 지원함</span>}</span>
-      <span className="col-start-2 text-label text-sub xl:col-start-auto">{facts.join(", ")}</span>
+      <span className={cell}>{status}{a.pastId && <span className="block text-note text-sub">전에도 지원함</span>}</span>
+      <span className={cell}>{dept}</span>
+      {facts
+        ? <><span className={cell}>{facts.shifts}</span><span className={cell}>{facts.weekend}</span><span className={cell}>{facts.start}</span></>
+        : <span className={`${cell} col-span-3 truncate text-sub`} title={a.note}>{a.erased ? "" : a.note || "아직 답이 없습니다"}</span>}
+      {!a.erased && <span className="col-start-2 text-label text-sub xl:hidden">{[dept, ...(facts ? [facts.shifts, `주말 ${facts.weekend}`, `시작 ${facts.start}`] : [a.note || "적은 내용 없음"])].join(", ")}</span>}
       <span className={`col-start-2 text-label xl:col-start-auto ${next.signal ? "text-signal" : ""}`}>{next.text}</span>
-      <span className="col-start-2 flex flex-wrap gap-1.5 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:justify-end xl:col-start-auto xl:row-span-1 xl:row-start-auto">
+      <span className="col-start-2 flex flex-wrap items-center gap-1.5 pt-1 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:flex-nowrap lg:justify-end lg:pt-0 xl:col-start-auto xl:row-span-1 xl:row-start-auto">
         {next.action && <ActButton action={next.action} tone={on ? "inverse" : "secondary"} onMode={act} className={small} />}
-        {can && !a.interview && !a.later && !a.request && !proposing && <Button tone={on ? "inverse" : "secondary"} icon={CalendarClock} className={small} onClick={() => act("면접")}>면접 제안</Button>}
-        {can && !a.request && (["보류", "불합격"] as const).map((m) => (
-          <button key={m} type="button" aria-label={`${a.name} 님 ${m}`} onClick={() => act(m)} className="press flex min-h-11 items-center gap-1 rounded-pill border border-line bg-white px-3 text-label font-medium hover:border-ink">{m === "보류" ? <Clock aria-hidden className="size-4" /> : <X aria-hidden className="size-4" />}{m}</button>
-        ))}
+        {undecided && !a.interview && !a.later && !proposing && <Button tone={on ? "inverse" : "secondary"} icon={CalendarClock} className={small} onClick={() => act("면접")}>면접 제안</Button>}
+        {(undecided || removable) && (
+          <MoreMenu label={`${a.name} 님 더 보기`} icon={Ellipsis} items={[
+            ...(undecided ? [{ icon: Clock, text: "보류", run: () => act("보류") }, { icon: X, text: "불합격", run: () => act("불합격") }] : []),
+            ...(removable ? [{ icon: Trash2, text: "삭제", apart: undecided, run: () => act("삭제") }] : []),
+          ]} />
+        )}
       </span>
     </li>
   );

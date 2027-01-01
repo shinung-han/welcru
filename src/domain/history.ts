@@ -4,7 +4,7 @@ import type { LogEntry, Patch, Workplace } from "./types";
 
 const LISTS = ["shifts", "staff", "hires", "postings", "applicants", "pastRecords", "swaps", "messages", "reports"] as const;
 /** 목록이 아니라 값 하나인 설정 */
-const VALUES = ["name", "capacity", "departments", "payday"] as const;
+const VALUES = ["name", "capacity", "departments", "payday", "templates"] as const;
 const isValue = (list: string): list is (typeof VALUES)[number] => (VALUES as readonly string[]).includes(list);
 type List = (typeof LISTS)[number];
 type Item = { id: string };
@@ -72,7 +72,8 @@ export const canToggle = (w: Workplace, e: LogEntry) =>
 export function toggleEntry(w: Workplace, id: string): Workplace {
   const entry = w.log.find((e) => e.id === id);
   if (!entry || !canToggle(w, entry)) return w;
-  const flipped = entry.patches.map(flip).reverse();
+  // 여러 명을 되살릴 때 앞자리부터 넣어야 원래 순서가 된다.
+  const flipped = entry.patches.map(flip).sort((a, b) => a.index - b.index);
   return {
     ...repair(flipped.reduce(put, w)),
     log: w.log.map((e) => (e.id === id ? { ...e, patches: flipped, undone: !e.undone } : e)),

@@ -39,7 +39,7 @@ export function InterviewTimes() {
         </div>
       </div>
       <SectionTitle as="h3" icon={CalendarCheck}>면접할 수 있는 시간</SectionTitle>
-      <p className="text-sub">면접을 잡을 때 켜 둔 시간이 빈 시간으로 나옵니다. 그때그때 다른 시각을 적을 수도 있습니다.</p>
+      <p className="text-sub">켜 둔 시간이 면접을 잡을 때 빈 시간으로 나옵니다.</p>
       <div className="relative overflow-x-auto overscroll-x-contain">
         <table className="w-full min-w-[520px] table-fixed text-center">
           <thead><tr className="border-b border-line text-note text-sub"><th scope="col" className="w-20 pb-2.5 text-left font-normal">시각</th>{DAYS.map((d) => <th key={d} scope="col" className="pb-2.5 font-normal">{d}</th>)}</tr></thead>
@@ -77,7 +77,7 @@ function DaysOff() {
   return (
     <section className="flex flex-col gap-3 pt-4">
       <SectionTitle as="h3" icon={CalendarX}>면접을 볼 수 없는 날</SectionTitle>
-      <p className="text-sub">휴가나 행사가 있는 날을 정하면 빈 시간에서 빠집니다. 공휴일은 달력에 표시만 하고, 필요하면 면접을 잡을 수 있습니다.</p>
+      <p className="text-sub">정한 날은 빈 시간에서 빠집니다. 공휴일은 달력에 표시만 합니다.</p>
       <div className="flex flex-wrap items-center gap-2">
         <DateInput aria-label="면접을 볼 수 없는 날짜" min={w.today} value={on} onDate={setOn} className={inputLook} />
         <input aria-label="이유" placeholder="이유 (적지 않아도 됩니다)" maxLength={30} value={why} onChange={(e) => setWhy(e.target.value)} className={`${inputLook} min-w-0 flex-[1_1_200px]`} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardCheck, Clock, X } from "lucide-react";
+import { ClipboardCheck, Clock, PenLine, Users, X } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -18,6 +18,7 @@ import { countSeats } from "@/domain/seats";
 import { shiftNames, shiftsWithHours } from "@/domain/shift-name";
 import { REVIEW_ITEMS, type ReviewItem } from "@/domain/types";
 import { useWorkplace } from "@/state/store";
+import { Guide } from "@/components/guide";
 
 const SORTS = ["면접 본 순서", "합계 높은 순"] as const;
 
@@ -88,7 +89,10 @@ export function CompareView({ start }: { start?: string }) {
               })}
             </ul>
           </div>
-          <p className="text-note text-sub">점수는 면접관이 직접 적습니다. AI는 점수를 매기거나 누구를 뽑으라고 권하지 않고, 합계가 높다고 자동으로 합격하지 않습니다.</p>
+          <Guide fold="점수는 이렇게 씁니다" items={[
+            { icon: PenLine, text: "점수는 면접관이 직접 적습니다. AI는 점수를 매기거나 누구를 뽑으라고 권하지 않습니다." },
+            { icon: Users, text: "합계가 높다고 저절로 합격하지 않습니다. 결정은 사람이 합니다." },
+          ]} />
         </section>
         {/* 상자는 그대로 두고 글만 바꾼다. 상자까지 바꾸면 화면이 열리는 움직임과 겹쳐 튄다. */}
         <section aria-live="polite" className="flex flex-col gap-4 rounded-panel border border-line px-6 pt-4 pb-5 lg:sticky lg:top-24">

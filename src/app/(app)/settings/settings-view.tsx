@@ -69,7 +69,7 @@ export function SettingsView({ start }: { start: Tab }) {
         title="부서와 정원을 바꾸면 빈자리가 다시 계산됩니다"
         actions={<ChoiceGroup label="설정 나누어 보기" options={TABS} value={[tab]} onPick={setTab} />}
       >
-        정원은 결과를 보고 저장하면 배치판에 반영됩니다. 부서, 면접, 급여일은 바꾸는 즉시 저장되고 되돌릴 수 있습니다.
+        {tab === "시간대와 정원" ? "오른쪽에서 결과를 보고 저장하면 배치판에 반영됩니다." : "바꾸면 바로 저장되고, 아래 알림에서 되돌릴 수 있습니다."}
       </PageTitle>
       <div className="flex flex-wrap items-start gap-x-14 gap-y-10">
         <section className="flex min-w-0 flex-[1_1_640px] flex-col gap-4">

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, Search, UserX, X } from "lucide-react";
+import { Ban, CalendarDays, Check, ChevronLeft, ChevronRight, Search, UserX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
@@ -21,6 +21,7 @@ import { updateWorkplace, useWorkplace } from "@/state/store";
 import { SectionTitle } from "@/components/section-title";
 import { DeptOptions } from "@/components/options";
 import { readSheet } from "@/state/read-sheet";
+import { Guide } from "@/components/guide";
 
 const OFF = "쉼";
 
@@ -168,9 +169,10 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
         </section>
         <DayPanel key={`${picked.date} ${shift.id}`} dept={dept} date={picked.date} shiftId={shift.id} find={picked.find} />
       </div>
-      <p className="text-note text-sub">
-        근무표를 대신 짜거나 출퇴근, 연차, 급여를 계산하지 않습니다. 빈자리를 찾는 데 필요한 인원만 읽습니다.
-      </p>
+      <Guide items={[
+        { icon: CalendarDays, text: "빈자리를 찾는 데 필요한 인원만 읽습니다." },
+        { icon: Ban, text: "근무표를 대신 짜거나 출퇴근, 연차, 급여를 계산하지 않습니다." },
+      ]} />
     </>
   );
 }
@@ -259,7 +261,7 @@ function DayPanel({ date, shiftId, find, dept }: { date: string; shiftId: string
       </ul>
       {people.length === 0 && <p className="text-sub">{word ? "찾는 이름이 없습니다." : "일하는 사람이 없습니다."}</p>}
       <p className="text-note text-sub">
-        바꾸면 이날 인원에만 바로 반영됩니다. 고정 시간대, 부서 이동, 퇴사 예정은 직원 메뉴에서 바꿉니다.
+        바꾸면 이날 인원에만 반영됩니다.<br />고정 시간대와 부서 이동, 퇴사는 직원 메뉴에서 바꿉니다.
       </p>
     </section>
   );

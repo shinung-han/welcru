@@ -28,7 +28,7 @@ export function MessagesView({ start }: { start?: string }) {
   const list = tab === "보낼 문자" ? waiting : sent;
   const at = Math.max(0, list.findIndex((m) => m.id === openId));
   const open = list[at];
-  const phone = w.applicants.find((a) => a.id === open?.applicantId)?.phone;
+  const person = w.applicants.find((a) => a.id === open?.applicantId);
   // 보냈다고 표시하면 다음 사람이 바로 열린다.
   const next = () => setOpenId((list[at + 1] ?? list[at - 1])?.id);
 
@@ -39,7 +39,7 @@ export function MessagesView({ start }: { start?: string }) {
         title={waiting.length ? `내 휴대폰으로 보낼 문자가 ${waiting.length}건 있습니다` : "보낼 문자를 모두 보냈습니다"}
         actions={<ChoiceGroup label="문자 나누어 보기" options={TABS} value={[tab]} onPick={(t) => { setTab(t); setOpenId(undefined); setAsking(false); }} />}
       >
-        {waiting.length ? "문구를 확인해 내 휴대폰으로 보낸 뒤 표시합니다. 표시하면 다음 사람이 열립니다." : "답장이 오면 보낸 문자에서 바로 적을 수 있습니다."}
+        {waiting.length ? "보냈다고 표시하면 다음 사람이 열립니다." : "답장이 오면 보낸 문자에서 바로 적을 수 있습니다."}
       </PageTitle>
       {open && (
         <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -68,10 +68,10 @@ export function MessagesView({ start }: { start?: string }) {
           </section>
           {open.sentAt ? <Sent m={open} w={w} /> : (
             <section>
-              <SendBox key={open.id} name={open.name} phone={phone} text={open.text}
+              <SendBox key={open.id} name={open.name} phone={person?.phone} text={open.text} about={person && { a: person, kind: open.kind }}
                 onText={(t) => updateWorkplace(editMessage(open.id, t))}
                 onSent={(t) => { updateWorkplace(markSent(open.id, t, stampNow()), { kind: "문자", text: `${open.name} 님에게 ${messageLabel(open.kind)} 문자를 보냈다고 표시함` }); next(); }}>
-                <Button tone="secondary" icon={Trash2} onClick={() => { updateWorkplace(dropMessage(open.id), { kind: "문자", text: `${open.name} 님에게 보낼 문자를 지움` }); next(); }}>삭제</Button>
+                <Button tone="inverse" icon={Trash2} onClick={() => { updateWorkplace(dropMessage(open.id), { kind: "문자", text: `${open.name} 님에게 보낼 문자를 지움` }); next(); }}>삭제</Button>
               </SendBox>
             </section>
           )}

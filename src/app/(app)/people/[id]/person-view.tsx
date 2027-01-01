@@ -1,7 +1,8 @@
 "use client";
 
 import { withRo } from "@/domain/josa";
-import { CalendarClock, ClipboardCheck, Clock, FileText, GitCompareArrows, History, Hourglass, ListChecks, MessageSquare, NotebookPen, PenLine, RotateCcw, X } from "lucide-react";
+import { CalendarClock, ClipboardCheck, Clock, FileText, GitCompareArrows, History, Hourglass, ListChecks, MessageSquare, NotebookPen, PenLine, RotateCcw, Trash2, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActButton } from "@/components/act-button";
 import { ActDialog } from "@/components/act-dialog";
@@ -19,7 +20,7 @@ import { wasAsked } from "@/domain/messages";
 import { explainNoSeat, nextStep, type Mode } from "@/domain/next-step";
 import { shiftsWithHours } from "@/domain/shift-name";
 import { REVIEW_ITEMS, type Applicant, type Workplace } from "@/domain/types";
-import { reopen, setApplicantDept, setWaiting } from "@/state/actions";
+import { canRemove, reopen, setApplicantDept, setWaiting } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 import { SectionTitle } from "@/components/section-title";
 import { DeptOptions } from "@/components/options";
@@ -40,6 +41,7 @@ function titleOf(a: Applicant, m: Match, w: Workplace): string {
 
 export function PersonView({ id }: { id: string }) {
   const w = useWorkplace();
+  const router = useRouter();
   const [mode, setMode] = useState<Mode>();
   const a = w.applicants.find((x) => x.id === id);
   const back = { href: "/people", label: "지원자" };
@@ -60,7 +62,7 @@ export function PersonView({ id }: { id: string }) {
       <PageTitle back={back} title={titleOf(a, m, w)}>
         {open && met && `${formatDay(a.interview!.on)}에 면접을 봤고 ${daysSinceInterview(a, w.today)}일이 지났습니다. `}
         {open && !a.interview && !a.later && m.status === "맞는 자리 없음" && explainNoSeat(m, w)}
-        {open && !a.interview && !a.later && m.status === "답을 기다리는 중" && (asked ? "근무 조건을 묻는 문자를 보냈고 아직 답장이 없습니다. 답장이 오면 붙여 넣어 적습니다." : "아직 연락하지 않았습니다. 근무 조건을 묻거나, 바로 면접을 제안하거나, 여기서 정리할 수 있습니다.")}
+        {open && !a.interview && !a.later && m.status === "답을 기다리는 중" && (asked ? "근무 조건을 묻는 문자를 보냈고 아직 답장이 없습니다. 답장이 오면 붙여 넣어 적습니다." : "아직 연락하지 않았습니다. 다음에 할 일을 골라 주세요.")}
         {unclear.length > 0 && `통화로 ${unclear.join("과 ")}을 확인해 주세요.`}
         {a.outcome && !a.outcome.notifiedOn && met && "본인에게 아직 결과를 알리지 않았습니다."}
       </PageTitle>
@@ -83,7 +85,7 @@ export function PersonView({ id }: { id: string }) {
         {open && <Button tone="secondary" icon={X} onClick={() => setMode("불합격")}>불합격</Button>}
         {a.outcome && !["합격", "입사 포기"].includes(a.outcome.result) && <Button tone="secondary" icon={RotateCcw} onClick={() => updateWorkplace(reopen(a.id, stampNow()), { kind: "결정", text: `${a.name} 님을 다시 검토하기로 함` })}>다시 검토</Button>}
       </div>
-      {mode && <ActDialog ids={[a.id]} mode={mode} onClose={() => setMode(undefined)} />}
+      {mode && <ActDialog ids={[a.id]} mode={mode} onClose={() => setMode(undefined)} onDone={() => mode === "삭제" && router.push("/people")} />}
       <div className="grid grid-cols-1 items-start gap-x-[72px] gap-y-10 lg:grid-cols-2">
         <div className="flex flex-col gap-9">
           {open && a.interview && a.interview.attended === undefined && (
@@ -155,6 +157,7 @@ export function PersonView({ id }: { id: string }) {
               <p className="text-note text-sub">본인이 동의해 {formatDay(past.keepUntil)}까지 보관하는 기록입니다.</p>
             </section>
           )}
+          {canRemove(a, w) && <button type="button" onClick={() => setMode("삭제")} className="press flex min-h-11 items-center gap-2 self-start text-label text-sub hover:text-ink order-last"><Trash2 aria-hidden className="size-[18px]" />잘못 올린 지원자라면 삭제</button>}
           {a.trail && a.trail.length > 0 && (
             <section>
               <SectionTitle icon={History} className="pb-2">지난 기록</SectionTitle>

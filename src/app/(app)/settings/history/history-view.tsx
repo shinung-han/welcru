@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, ClipboardCheck, MessageSquare, RotateCcw, Sprout, Undo2, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, ClipboardCheck, MessageSquare, PenLine, RotateCcw, ShieldCheck, Sprout, Undo2, Users, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 import { ChoiceGroup } from "@/components/choice-group";
@@ -9,6 +9,7 @@ import { formatStamp } from "@/domain/dates";
 import { canToggle, toggleEntry } from "@/domain/history";
 import type { LogKind } from "@/domain/types";
 import { updateWorkplace, useWorkplace } from "@/state/store";
+import { Guide } from "@/components/guide";
 
 const TABS = ["전체", "결정", "배치", "지원자", "문자", "입사"] as const;
 const ICONS: Record<LogKind, LucideIcon> = { 결정: ClipboardCheck, 배치: ArrowLeftRight, 지원자: Users, 문자: MessageSquare, 입사: Sprout };
@@ -41,7 +42,11 @@ export function HistoryView() {
         })}
       </ul>
       {!list.length && <p className="text-sub">아직 기록이 없습니다.</p>}
-      <p className="text-note text-sub">되돌리면 이 앱의 기록만 돌아갑니다. 휴대폰으로 이미 보낸 문자는 취소되지 않고, 지운 개인정보도 되살릴 수 없습니다. 뒤에 같은 내용이 또 바뀐 기록도 되돌리기가 나오지 않습니다.</p>
+      <Guide fold="되돌릴 수 없는 것" items={[
+        { icon: MessageSquare, text: "휴대폰으로 이미 보낸 문자는 취소되지 않습니다. 앱의 기록만 돌아갑니다." },
+        { icon: ShieldCheck, text: "보관 기간이 지나 지운 개인정보는 되살릴 수 없습니다. 목록에서 삭제한 지원자도 7일이 지나면 되살릴 수 없습니다." },
+        { icon: PenLine, text: "뒤에 같은 내용이 또 바뀐 기록에는 되돌리기가 나오지 않습니다." },
+      ]} />
     </>
   );
 }

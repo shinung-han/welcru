@@ -1,3 +1,5 @@
+import type { Template } from "./templates";
+
 /** 바뀌지 않는 식별자. 화면에는 Shift.name을 보여 준다. */
 export type ShiftId = string;
 
@@ -248,6 +250,8 @@ export type Workplace = {
   /** 면접할 수 있는 시각과 닫아 둔 칸("월 10:00") */
   interviewTimes: { times: string[]; closed: string[]; minutes?: number; daysOff?: { on: IsoDate; why: string }[] };
   messages: Message[];
+  /** 저장해 둔 문자 문구. 없으면 기본 문구만 쓴다. */
+  templates?: Template[];
   reports: Report[];
   log: LogEntry[];
 };

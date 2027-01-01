@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightLeft, Pencil, RotateCcw, Save, X } from "lucide-react";
+import { ArrowRightLeft, EyeOff, Pencil, RotateCcw, Save, TriangleAlert, X } from "lucide-react";
 import { useState } from "react";
 import { formatDay, formatYearDay } from "@/domain/dates";
 import { placeName } from "@/domain/department";
@@ -17,6 +17,7 @@ import { SectionTitle } from "./section-title";
 import { FormActions } from "./form-actions";
 import { changed } from "@/domain/changed";
 import { DeptOptions, ShiftOptions } from "./options";
+import { Guide } from "./guide";
 
 
 /** 부서 이동 등록과 이력. 재직 중인 사람만 새로 등록할 수 있다. */
@@ -92,7 +93,10 @@ function TransferForm({ p, start, onClose }: { p: Staff; start?: Transfer; onClo
         <label className={label}>새 부서에서 일하는 첫날<DateInput value={on} onDate={setOn} className={inputLook} /></label>
       </div>
       <label className={label}>메모 (적지 않아도 됩니다)<input value={note} maxLength={100} placeholder="사실만 짧게" onChange={(e) => setNote(e.target.value)} className={inputLook} /></label>
-      <p className="text-note text-sub">민원 때문이라도 민원인이나 환자의 이름, 병명, 자세한 내용은 적지 마세요. 사유와 메모는 이 화면에만 보입니다.</p>
+      <Guide items={[
+        { icon: TriangleAlert, text: "민원 때문이라도 민원인이나 환자의 이름, 병명, 자세한 내용은 적지 마세요." },
+        { icon: EyeOff, text: "사유와 메모는 이 화면에만 보입니다." },
+      ]} />
       {problem && <p role="alert" className="text-label text-signal">{problem}</p>}
       {save && <Effect before={w} after={save(w)} places={[{ dept: p.dept, shift: p.shift }, { dept, shift }]} future={on > w.today} />}
       <FormActions>
