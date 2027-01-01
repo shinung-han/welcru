@@ -379,6 +379,7 @@ const base: Workplace = {
   messages: [],
   reports: [],
   worklogs: [],
+  aiReads: [],
   log,
 };
 

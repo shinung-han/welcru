@@ -1,7 +1,7 @@
 "use client";
 
 import { deptName, shiftsOf } from "@/domain/department";
-import { ClipboardPaste, ListChecks, MessageSquare, Save, TriangleAlert } from "lucide-react";
+import { ClipboardPaste, ListChecks, MessageSquare, PenLine, Save, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/button";
@@ -10,12 +10,13 @@ import { DateInput } from "@/components/date-input";
 import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
 import { EXAMPLE_REPLY } from "@/data/example-reply";
+import { fixesOf } from "@/domain/ai-record";
 import { formatStamp } from "@/domain/dates";
 import { messageLabel } from "@/domain/messages";
 import { acceptReply, EMPTY_REPLY, readReply, type ReplyDraft } from "@/domain/read-reply";
 import { shiftsWithHours } from "@/domain/shift-name";
 import type { Applicant, Workplace } from "@/domain/types";
-import { saveReply } from "@/state/actions";
+import { addAiRead, saveReply } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 import { SectionTitle } from "@/components/section-title";
 import { FormActions } from "@/components/form-actions";
@@ -37,6 +38,8 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
   const [text, setText] = useState("");
   const [d, setD] = useState<ReplyDraft>(a.answers ? { ...a.answers, keepConsent: a.keepConsent ?? null } : EMPTY_REPLY);
   const [read, setRead] = useState<"" | "AI" | "규칙">("");
+  /** AI가 채운 그대로의 값과 그때의 글. 저장할 때 무엇을 고쳤는지 견준다. */
+  const [byAi, setByAi] = useState<{ draft: ReplyDraft; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const shifts = shiftsOf(w, a.dept);
   const set = (patch: Partial<ReplyDraft>) => setD({ ...d, ...patch });
@@ -53,6 +56,7 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
       if (res.ok) next = acceptReply(await res.json(), shifts, w.today);
     } catch { /* 연결되지 않으면 낱말 규칙으로 읽는다. */ }
     setRead(next ? "AI" : "규칙");
+    setByAi(next && { draft: next, text });
     setD(next ?? readReply(text, shifts, w.today));
     setBusy(false);
   }
@@ -65,9 +69,11 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
   const ready = d.shifts.length > 0 && d.cannotReach !== null;
 
   function save() {
-    updateWorkplace(saveReply(a.id, {
+    const keep = saveReply(a.id, {
       shifts: shifts.filter((s) => d.shifts.includes(s.id)).map((s) => s.id), cannotReach: d.cannotReach!, weekend: d.weekend, canStartOn: d.canStartOn, experience: d.experience,
-    }, d.keepConsent ?? undefined, text, stampNow()), { kind: "지원자", text: `${a.name} 님의 근무 조건을 적음` });
+    }, d.keepConsent ?? undefined, text, stampNow());
+    const note = byAi && addAiRead(a.id, fixesOf(byAi.draft, d, byAi.text, shifts, a.name));
+    updateWorkplace((x) => (note ? note(keep(x)) : keep(x)), { kind: "지원자", text: `${a.name} 님의 근무 조건을 적음` });
     router.push(`/people/${a.id}`);
   }
   return (
@@ -88,6 +94,7 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
           <Guide items={[
             { icon: TriangleAlert, text: "나눌 때 답장 글이 외부 AI(Anthropic)로 전송됩니다. 이름과 연락처는 보내지 않습니다." },
             { icon: ListChecks, text: "AI는 적힌 답만 옮기고 평가하지 않습니다." },
+            { icon: PenLine, text: "AI가 채운 값을 고쳐 저장하면 AI가 틀린 기록에 남습니다." },
           ]} />
         </section>
         <section className="flex flex-col gap-6">

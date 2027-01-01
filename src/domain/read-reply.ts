@@ -16,7 +16,7 @@ const NO = /안\s?(돼|되|됩)|못|어렵|어려|힘들|불가|아니|싫/;
 const YES = /네|예|넵|가능|괜찮|좋|동의|문제\s?없|올 수|맞출 수|됩니다|돼요|되어요/;
 
 /** "1. … 2. …"처럼 번호를 붙인 답을 질문별로 나눈다. 번호가 셋보다 적으면 나누지 않는다. */
-function byNumber(text: string): Record<number, string> | null {
+export function splitAnswers(text: string): Record<number, string> | null {
   const parts = [...text.matchAll(/(?:^|[\s,])([1-6])\s*[.):번]\s*([\s\S]*?)(?=[\s,][1-6]\s*[.):번]\s*\D|$)/g)];
   return parts.length < 3 ? null : Object.fromEntries(parts.map((m) => [Number(m[1]), m[2].trim()]));
 }
@@ -40,7 +40,7 @@ const hasName = (text: string, name: string) => new RegExp(`(^|[^A-Za-z가-힣])
 
 /** AI 없이 정해 둔 낱말로 읽는다. 뜻이 분명하지 않으면 비워 둔다. */
 export function readReply(text: string, shifts: Shift[], today: IsoDate): ReplyDraft {
-  const part = byNumber(text);
+  const part = splitAnswers(text);
   const of = (n: number) => (part ? part[n] ?? "" : text);
   const named = (t: string) => shifts.filter((s) => hasName(t, s.name)).map((s) => s.id);
   // 어렵다고 한 시간대가 섞인 구절은 뺀다.

@@ -39,6 +39,8 @@ npm run lint
 npm run build
 ```
 
+AI가 지원자 답장을 얼마나 바르게 읽는지 재려면 `npm run ai-test`를 실행합니다. 먼저 예상 금액을 보여 주고, 진행할지 묻습니다. 방법은 [eval/reply/README.md](eval/reply/README.md)에 있습니다.
+
 예시 엑셀을 다시 만들 때는 `npx tsx scripts/make-samples.mts`를 실행합니다.
 
 ## 문서

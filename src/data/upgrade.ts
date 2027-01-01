@@ -23,7 +23,7 @@ function splitNeeds(s: Shift): Shift {
  * 부서가 생기기 전에 저장한 자료를 연다. 이름, 시간대, 결정, 근무표는 그대로 두고
  * 없던 값만 채운다. 기본으로 들어 있던 사람은 기본 부서를, 직접 넣은 사람은 빈자리가 있는 부서를 받는다.
  */
-export const upgrade = (old: Workplace): Workplace => withReports(withDepartments(old.worklogs ? old : { ...old, worklogs: [] }));
+export const upgrade = (old: Workplace): Workplace => withReports(withDepartments(old.worklogs && old.aiReads ? old : { ...old, worklogs: old.worklogs ?? [], aiReads: old.aiReads ?? [] }));
 /** 숫자를 남기지 않던 때의 자료에는 견줄 지난 보고가 없어 예시 보고를 채운다. */
 const withReports = (w: Workplace): Workplace => (w.reports.some((r) => r.facts) ? w : { ...w, reports: [...w.reports, ...pastReports] });
 

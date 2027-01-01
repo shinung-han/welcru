@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChartColumn, ChevronDown, Compass, History, IdCard, LayoutGrid, ListTodo, LogOut, Search, Settings, ShieldCheck, Sprout, UserRound, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, ChartColumn, ChevronDown, Compass, History, IdCard, LayoutGrid, ListTodo, LogOut, Search, Settings, ShieldCheck, SpellCheck, Sprout, UserRound, Users, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -112,6 +112,7 @@ function AccountMenu() {
             <Link href="/settings/profile" onClick={() => setOpen(false)} className={row}><UserRound aria-hidden className="size-[18px]" />내 정보</Link>
             <Link href="/settings" onClick={() => setOpen(false)} className={row}><Settings aria-hidden className="size-[18px]" />사업장 설정</Link>
             <Link href="/settings/history" onClick={() => setOpen(false)} className={row}><History aria-hidden className="size-[18px]" />변경 기록</Link>
+            <Link href="/settings/ai-record" onClick={() => setOpen(false)} className={row}><SpellCheck aria-hidden className="size-[18px]" />AI가 틀린 기록</Link>
             <Link href="/settings/privacy" onClick={() => setOpen(false)} className={row}><ShieldCheck aria-hidden className="size-[18px]" />지원자 정보 보관</Link>
             <hr className="mx-3 my-1.5 border-line" />
             <Link href="/tour" onClick={() => setOpen(false)} className={row}><Compass aria-hidden className="size-[18px]" />체험 안내</Link>

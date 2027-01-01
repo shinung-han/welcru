@@ -11,7 +11,8 @@ import type { SettingsDraft } from "@/domain/settings-draft";
 import { settingsApplied } from "./apply-settings";
 import { placeOn, plannedMove, samePlace, wishPlace } from "@/domain/transfer";
 import { openPlaces, planOf } from "@/domain/seats";
-import type { Applicant, Answers, DeptId, Hire, IsoDate, Message, OnboardingStep, Outcome, Place, PostingSeat, Review, RosterCell, ShiftId, Staff, Stamped, SwapCase, Transfer, Workplace } from "@/domain/types";
+import { forgetReads } from "@/domain/ai-record";
+import type { AiFix, Applicant, Answers, DeptId, Hire, IsoDate, Message, OnboardingStep, Outcome, Place, PostingSeat, Review, RosterCell, ShiftId, Staff, Stamped, SwapCase, Transfer, Workplace } from "@/domain/types";
 
 /** 데이터를 바꾸는 규칙. 모두 새 Workplace를 돌려주고 원래 값은 건드리지 않는다. */
 export type Change = (w: Workplace) => Workplace;
@@ -331,6 +332,13 @@ export const saveReply = (id: string, answers: Answers, keepConsent: boolean | u
   addTrail(id, stamp, reply.trim() ? `문자로 받은 답: ${reply.trim()}` : "근무 조건을 적음"),
 );
 
+/** AI가 읽은 답장과 사람이 고친 항목을 남긴다. */
+export const addAiRead = (applicantId: string, fixes: AiFix[]): Change => (w) => {
+  return { ...w, aiReads: [{ id: `read-${lastNumber(w, "aiReads", w.aiReads) + 1}`, on: w.today, applicantId, fixes }, ...w.aiReads] };
+};
+/** AI의 잘못이 아니었던 것을 기록에서 뺀다. 읽은 건수는 그대로다. */
+export const dropFix = (id: string, field: string): Change => (w) => ({ ...w, aiReads: w.aiReads.map((r) => (r.id === id ? { ...r, fixes: r.fixes.filter((x) => x.field !== field) } : r)) });
+
 /* 면접 */
 
 const slotText = (s: string) => { const [on, at] = s.split(" "); return `${formatDay(on)} ${formatClock(at)}`; };
@@ -594,6 +602,7 @@ export const removeApplicants = (ids: string[]): Change => (w) => {
     applicants: w.applicants.filter((a) => !going.has(a.id)),
     messages: w.messages.filter((m) => !going.has(m.applicantId)),
     swaps: w.swaps.filter((c) => !going.has(c.applicantId)),
+    aiReads: forgetReads(w.aiReads, [...going]),
   } : w;
 };
 
@@ -634,6 +643,7 @@ export const eraseApplicant = (id: string): Change => (w) => {
     applicants: w.applicants.map((x) => (x.id === id ? stub : x)),
     messages: w.messages.filter((m) => m.applicantId !== id),
     pastRecords: [...w.pastRecords, ...kept],
+    aiReads: forgetReads(w.aiReads, [id]),
   }, a.name, id);
 };
 export const erasePast = (id: string): Change => (w) => {
@@ -647,7 +657,7 @@ function scrub(w: Workplace, name: string, id: string): Workplace {
     log: w.log.map((e) => ({
       ...e,
       text: e.text.replaceAll(name, ERASED_NAME),
-      patches: e.patches.some((p) => p.id === id || JSON.stringify(p).includes(name)) ? [] : e.patches,
+      patches: e.patches.some((p) => { const s = JSON.stringify(p); return p.id === id || s.includes(name) || s.includes(`"applicantId":"${id}"`); }) ? [] : e.patches,
     })),
   };
 }
@@ -670,8 +680,16 @@ const forgetRemoved: Change = (w) => {
     return shared ? { ...x, log: x.log.map((e) => (e.patches.some(about) ? { ...e, patches: [] } : e)) } : scrub(x, a.name, a.id);
   }, w);
 };
+/** 합격해 지원 정보를 계속 두는 사람의 것도 답장의 말은 6개월 뒤에 지운다. */
+const forgetOldReads: Change = (w) => {
+  const old = w.aiReads.filter((r) => r.applicantId && addMonths(r.on, KEEP_MONTHS) <= w.today);
+  return old.length ? {
+    ...w, aiReads: w.aiReads.map((r) => (old.includes(r) ? forgetReads([r], [r.applicantId!])[0] : r)),
+    log: w.log.map((e) => (e.patches.some((p) => p.list === "aiReads" && old.some((r) => r.id === p.id)) ? { ...e, patches: [] } : e)),
+  } : w;
+};
 /** 정한 날이 지난 정보를 모두 지운다. */
 export const eraseDue: Change = (w) => w.applicants.reduce((x, a) => {
   const on = purgeOn(a);
   return on && on <= w.today ? eraseApplicant(a.id)(x) : x;
-}, w.pastRecords.filter((p) => p.keepUntil < w.today).reduce((x, p) => erasePast(p.id)(x), forgetRemoved(w)));
+}, w.pastRecords.filter((p) => p.keepUntil < w.today).reduce((x, p) => erasePast(p.id)(x), forgetRemoved(forgetOldReads(w))));

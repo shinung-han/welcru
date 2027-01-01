@@ -215,6 +215,11 @@ export type WorkRow = { id: string; section: string; text: string; base?: string
 /** 하루의 업무일지. 저장한 뒤 기록이 바뀌어도 저장한 글은 그대로다. removed는 지운 기록 줄의 id, memo는 아직 정리하지 않은 메모다. */
 export type WorkLog = { id: string; on: IsoDate; rows: WorkRow[]; removed: string[]; memo: string; savedAt: string };
 
+/** AI가 채운 값 하나를 사람이 고친 것. said는 답장에서 그 항목에 해당하는 짧은 구절이며 이름과 번호는 가렸다. */
+export type AiFix = { field: string; ai: string; person: string; said?: string };
+/** AI가 읽은 답장 하나. 고친 것이 없어도 남겨 몇 건 중 몇 건을 고쳤는지 센다. */
+export type AiRead = { id: string; on: IsoDate; applicantId?: string; fixes: AiFix[] };
+
 /** 본인이 보관에 동의한 지난 지원 기록 */
 export type PastRecord = {
   id: string;
@@ -292,6 +297,7 @@ export type Workplace = {
   templates?: Template[];
   reports: Report[];
   worklogs: WorkLog[];
+  aiReads: AiRead[];
   log: LogEntry[];
 };
 
