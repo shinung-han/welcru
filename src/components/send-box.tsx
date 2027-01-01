@@ -67,7 +67,7 @@ export function SendBox({ name, phone, text: first, about, onSent, onText, sentL
           <p className="text-note text-sub">{where}</p>
           <div className="flex gap-2 *:flex-1 *:px-3 *:text-label">{copyButton}{children}</div>
           {/* 문구가 길어도 보내는 버튼은 늘 첫 화면에 보인다. */}
-          <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 -mx-5 flex gap-2 border-t border-line bg-white px-5 py-3 *:flex-1 *:px-3 in-[dialog]:bottom-0">{openApp}{mark}</div>
+          <div className="sticky bottom-[calc(60px+env(safe-area-inset-bottom))] z-10 -mx-5 flex gap-2 border-t border-line bg-white px-5 py-3 *:flex-1 *:px-3 in-[dialog]:bottom-0">{openApp}{mark}</div>
         </>
       ) : (
         <ol className="grid gap-3 sm:grid-cols-2">
