@@ -163,7 +163,7 @@ function Choose({ who, swaps, at, w }: { who: Who; swaps: Swap[]; at: Place; w: 
           text={`${name} 님, 지원해 주셔서 감사합니다. 희망하신 ${shiftName(w.shifts, at.shift)} 시간대에는 지금 빈자리가 없습니다. 자리가 나면 먼저 연락드려도 괜찮으실까요?`}
           onSent={hold}
         >
-          <Button tone="inverse" icon={Hourglass} onClick={hold}>문자 없이 대기</Button>
+          <Button tone="onFill" icon={Hourglass} onClick={hold}>문자 없이 대기</Button>
         </SendBox>
       ),
     }]),

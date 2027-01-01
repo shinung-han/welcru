@@ -48,8 +48,8 @@ export const PersonRow = memo(function PersonRow({ a, status, w, on, can, remova
       {!a.erased && <span className="col-start-2 text-label text-sub xl:hidden">{[dept, ...(facts ? [facts.shifts, `주말 ${facts.weekend}`, `시작 ${facts.start}`] : [a.note || "적은 내용 없음"])].join(", ")}</span>}
       <span className={`col-start-2 text-label xl:col-start-auto ${next.signal ? "text-signal" : ""}`}>{next.text}</span>
       <span className="col-start-2 flex flex-wrap items-center gap-1.5 pt-1 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:flex-nowrap lg:justify-end lg:pt-0 xl:col-start-auto xl:row-span-1 xl:row-start-auto">
-        {next.action && <ActButton action={next.action} tone={on ? "inverse" : "secondary"} onMode={act} className={small} />}
-        {undecided && !a.interview && !a.later && !proposing && <Button tone={on ? "inverse" : "secondary"} icon={CalendarClock} className={small} onClick={() => act("면접")}>면접 제안</Button>}
+        {next.action && <ActButton action={next.action} tone={on ? "onFill" : "secondary"} onMode={act} className={small} />}
+        {undecided && !a.interview && !a.later && !proposing && <Button tone={on ? "onFill" : "secondary"} icon={CalendarClock} className={small} onClick={() => act("면접")}>면접 제안</Button>}
         {(undecided || removable) && (
           <MoreMenu label={`${a.name} 님 더 보기`} icon={Ellipsis} items={[
             ...(undecided ? [{ icon: Clock, text: "보류", run: () => act("보류") }, { icon: X, text: "불합격", run: () => act("불합격") }] : []),

@@ -9,6 +9,7 @@ import { finishTime, isTime } from "@/domain/shift-time";
 import type { Applicant, IsoDate, Workplace } from "@/domain/types";
 import { setDayOff } from "@/state/actions";
 import { updateWorkplace } from "@/state/store";
+import { smallLook } from "./button";
 import { MonthGrid } from "./month-grid";
 import { TimeInput } from "./time-input";
 import { SectionTitle } from "./section-title";
@@ -79,7 +80,7 @@ export function SchedulePicker({ w, a, from, value, onChange }: { w: Workplace; 
             {closing ? (
               <div className="flex flex-wrap items-center gap-2">
                 <input aria-label="면접을 볼 수 없는 이유" value={why} maxLength={30} placeholder="이유 (적지 않아도 됩니다)" onChange={(e) => setWhy(e.target.value)} className="h-11 min-w-0 flex-1 rounded-input border border-control px-4 text-label" />
-                <button type="button" onClick={() => { updateWorkplace(setDayOff(day, why.trim()), { kind: "지원자", text: `${formatDayFull(day)}을 면접을 볼 수 없는 날로 정함` }); setClosing(false); setWhy(""); onChange(null); }} className="press min-h-11 rounded-pill px-4 text-label font-semibold hover:bg-ink/6">정하기</button>
+                <button type="button" onClick={() => { updateWorkplace(setDayOff(day, why.trim()), { kind: "지원자", text: `${formatDayFull(day)}을 면접을 볼 수 없는 날로 정함` }); setClosing(false); setWhy(""); onChange(null); }} className={smallLook}>정하기</button>
                 <button type="button" onClick={() => setClosing(false)} className="min-h-11 px-1 text-label text-sub">취소</button>
               </div>
             ) : <button type="button" onClick={() => setClosing(true)} className="min-h-10 self-start text-label text-sub underline">이날은 면접을 볼 수 없어요</button>}

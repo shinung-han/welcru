@@ -37,8 +37,8 @@ export function TransferPanel({ p, canMove }: { p: Staff; canMove: boolean }) {
             {next.note && <p className="text-label text-sub">{next.note}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            {canMove && <Button tone="inverse" icon={Pencil} onClick={() => setEditing(true)}>수정</Button>}
-            <Button tone="inverse" icon={RotateCcw} onClick={() => updateWorkplace(cancelTransfer(p.id), { kind: "배치", text: `${p.name} 님의 이동을 취소함` })}>이동 취소</Button>
+            {canMove && <Button tone="onFill" icon={Pencil} onClick={() => setEditing(true)}>수정</Button>}
+            <Button tone="onFill" icon={RotateCcw} onClick={() => updateWorkplace(cancelTransfer(p.id), { kind: "배치", text: `${p.name} 님의 이동을 취소함` })}>이동 취소</Button>
           </div>
         </div>
       ) : canMove && <div><Button tone="secondary" icon={ArrowRightLeft} onClick={() => setEditing(true)}>이동 등록</Button></div>}

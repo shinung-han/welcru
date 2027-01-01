@@ -41,7 +41,8 @@ function Enter({ demo }: { demo: Demo }) {
       <div>
         <Logo className="mb-9 lg:hidden" />
         <h1 className="text-[30px] leading-[1.35] font-bold tracking-[-0.035em] text-pretty">현장 인력의 채용과 배치를 한곳에서 관리합니다</h1>
-        <p className="pt-2 text-sub">가입 없이 둘러볼 수 있는 체험판입니다. 사업장과 사람, 숫자는 모두 가상입니다.</p>
+        <p className="pt-3">병원 현장에서 사람을 뽑고 배치한 경험으로 만들었습니다.</p>
+        <p className="pt-1 text-sub">가입 없이 둘러볼 수 있는 체험판입니다. 사업장과 사람, 숫자는 모두 가상입니다.</p>
       </div>
       <div className="flex flex-col gap-1">
         <Button icon={ArrowRight} className="min-h-14 w-full text-[17px]" onClick={() => router.push("/demo")}>바로 체험하기</Button>
@@ -110,7 +111,7 @@ function LoginForm({ demo }: { demo: Demo }) {
             </motion.div>
           )}
         </AnimatePresence>
-        <Button type="submit" tone="secondary" icon={LogIn} className="w-full border border-control">로그인</Button>
+        <Button type="submit" tone="secondary" icon={LogIn} className="w-full">로그인</Button>
       </div>
     </form>
   );

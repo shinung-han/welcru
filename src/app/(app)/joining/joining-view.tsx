@@ -181,7 +181,7 @@ function PlaceNote({ h, w }: { h: Hire; w: Workplace }) {
   return (
     <div className={`mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-item px-5 py-3 ${signal ? "border border-signal" : "bg-fill"}`}>
       <p className="min-w-0 flex-[1_1_220px] text-label">{text}</p>
-      <ButtonLink tone={signal ? "secondary" : "inverse"} icon={ArrowLeftRight} className="min-h-11 px-4 text-label" href={`/match/${h.applicantId}`}>{c?.status === "승인" ? "날짜 수정" : "자리 맞추기"}</ButtonLink>
+      <ButtonLink tone={signal ? "secondary" : "onFill"} icon={ArrowLeftRight} className="min-h-11 px-4 text-label" href={`/match/${h.applicantId}`}>{c?.status === "승인" ? "날짜 수정" : "자리 맞추기"}</ButtonLink>
     </div>
   );
 }

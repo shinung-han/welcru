@@ -43,7 +43,7 @@ export function Toast() {
             <Check aria-hidden className="size-[18px] shrink-0" />
             <span className="min-w-0 truncate py-2">{text}</span>
             {undoable
-              ? <button type="button" onClick={() => updateWorkplace((x) => toggleEntry(x, last.id))} className="press flex min-h-10 shrink-0 items-center gap-1.5 rounded-pill bg-white/15 px-4 font-semibold hover:bg-white/25 focus-visible:outline-white"><Undo2 aria-hidden className="size-4" />되돌리기</button>
+              ? <button type="button" onClick={() => updateWorkplace((x) => toggleEntry(x, last.id))} className="press flex min-h-10 shrink-0 items-center gap-1.5 rounded-pill border border-on-ink-sub px-4 font-semibold hover:bg-white/15 focus-visible:outline-white"><Undo2 aria-hidden className="size-4" />되돌리기</button>
               : <span className="pr-3" />}
           </motion.div>
         )}

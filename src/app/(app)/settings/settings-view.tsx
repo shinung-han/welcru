@@ -83,7 +83,7 @@ export function SettingsView({ start }: { start: Tab }) {
       {edited && (
         <div data-bar className={`slide-in sticky bottom-4 z-30 flex flex-wrap items-center justify-between gap-2 rounded-panel bg-ink px-5 py-3 text-white ${tab === "면접과 급여일" ? "" : "lg:hidden"}`}>
           <span className="text-label font-semibold">{problem?.text ?? "저장하지 않은 설정이 있습니다"}</span>
-          <span className="flex items-center gap-1"><button type="button" onClick={() => setEdits(null)} className="min-h-11 px-3 text-label text-on-ink-sub underline">되돌리기</button><Button tone="inverse" icon={Save} disabled={problem !== null} onClick={save}>저장</Button></span>
+          <span className="flex items-center gap-2"><button type="button" onClick={() => setEdits(null)} className="press min-h-11 rounded-pill border border-on-ink-sub px-4 text-label font-semibold hover:bg-white/15 focus-visible:outline-white">되돌리기</button><Button tone="inverse" icon={Save} disabled={problem !== null} onClick={save}>저장</Button></span>
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-6">
@@ -162,7 +162,7 @@ function SaveCard({ next, rest, edited, problem, onFit, onSave, onCancel }: { ne
       )}
       <p role={problem ? "alert" : undefined} className="min-h-[1.5em] text-label font-semibold">{problem ?? (edited ? "저장하지 않은 내용이 있습니다." : "")}</p>
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" disabled={!edited} onClick={onCancel} className="press flex min-h-12 items-center justify-center gap-2 rounded-pill font-semibold focus-visible:outline-white enabled:hover:bg-white/15 disabled:opacity-40"><RotateCcw aria-hidden className="size-[18px]" />되돌리기</button>
+        <button type="button" disabled={!edited} onClick={onCancel} className="press flex min-h-12 items-center justify-center gap-2 rounded-pill border border-on-ink-sub font-semibold focus-visible:outline-white enabled:hover:bg-white/15 disabled:opacity-40"><RotateCcw aria-hidden className="size-[18px]" />되돌리기</button>
         <Button tone="inverse" icon={Save} disabled={!edited || problem !== null} onClick={onSave}>저장</Button>
       </div>
     </aside>

@@ -139,7 +139,7 @@ function AskOne({ a, w, onDone }: { a: Applicant; w: Workplace; onDone: () => vo
         }, { kind: "문자", text: `${a.name} 님에게 질문 문자를 보냈다고 표시함` });
         onDone();
       }}>
-      <Button tone="inverse" icon={Clock} onClick={() => { updateWorkplace(withDraft(text), { kind: "문자", text: `${a.name} 님에게 보낼 질문 문자를 준비함` }); onDone(); }}>나중에</Button>
+      <Button tone="onFill" icon={Clock} onClick={() => { updateWorkplace(withDraft(text), { kind: "문자", text: `${a.name} 님에게 보낼 질문 문자를 준비함` }); onDone(); }}>나중에</Button>
     </SendBox>
   );
 }

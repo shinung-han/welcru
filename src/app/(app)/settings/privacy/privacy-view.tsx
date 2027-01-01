@@ -4,7 +4,7 @@ import { CELLS, ColumnHead } from "@/components/column-head";
 import { ShieldCheck, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { Button } from "@/components/button";
+import { Button, smallLook } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
@@ -42,7 +42,7 @@ export function PrivacyView() {
                 <strong className="font-semibold">{r.name}</strong><span>{r.what}</span><span className="text-sub">{r.why}</span>
                 <span className={r.soon ? "text-signal" : ""}>{formatDay(r.on)}</span>
                 {asking === r.id
-                  ? <span className="flex justify-end gap-1.5"><button type="button" onClick={() => erase(r)} className="press flex min-h-11 items-center gap-1.5 rounded-pill bg-ink px-4 text-label font-semibold text-white"><Trash2 aria-hidden className="size-4" />삭제</button><button type="button" onClick={() => setAsking("")} className="press flex min-h-11 items-center gap-1.5 rounded-pill bg-fill px-4 text-label font-semibold"><X aria-hidden className="size-4" />취소</button></span>
+                  ? <span className="flex justify-end gap-1.5"><button type="button" onClick={() => erase(r)} className="press flex min-h-11 items-center gap-1.5 rounded-pill bg-ink px-4 text-label font-semibold text-white"><Trash2 aria-hidden className="size-4" />삭제</button><button type="button" onClick={() => setAsking("")} className={smallLook}><X aria-hidden className="size-4" />취소</button></span>
                   : <span className="text-right"><Button tone="secondary" icon={Trash2} className="min-h-11 text-label" onClick={() => setAsking(r.id)}>삭제</Button></span>}
               </motion.li>
             ))}

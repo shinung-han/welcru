@@ -84,8 +84,8 @@ export function PostingsView() {
         </dl>
         {!picked.result && (
           <div className="flex flex-wrap gap-2">
-            <ButtonLink tone="inverse" icon={Users} href={`/people?posting=${picked.id}`}>지원자 보기</ButtonLink>
-            <Button tone="inverse" icon={picked.closedOn ? LockOpen : Lock} onClick={() => updateWorkplace(setPostingClosed(picked.id, !picked.closedOn), { kind: "지원자", text: `${picked.name} 공고를 ${picked.closedOn ? "다시 엶" : "마감함"}` })}>
+            <ButtonLink tone="onFill" icon={Users} href={`/people?posting=${picked.id}`}>지원자 보기</ButtonLink>
+            <Button tone="onFill" icon={picked.closedOn ? LockOpen : Lock} onClick={() => updateWorkplace(setPostingClosed(picked.id, !picked.closedOn), { kind: "지원자", text: `${picked.name} 공고를 ${picked.closedOn ? "다시 엶" : "마감함"}` })}>
               {picked.closedOn ? "다시 열기" : "마감"}
             </Button>
           </div>

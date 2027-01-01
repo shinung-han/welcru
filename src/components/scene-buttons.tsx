@@ -31,7 +31,7 @@ export function SceneButtons() {
         })}
       </ol>
       {next
-        ? <Button tone="inverse" icon={FastForward} onClick={() => { updateWorkplace(advanceTo(next.to)); router.push(GO[next.to]); }}>{formatDayFull(next.to)}로 이동</Button>
+        ? <Button tone="onFill" icon={FastForward} onClick={() => { updateWorkplace(advanceTo(next.to)); router.push(GO[next.to]); }}>{formatDayFull(next.to)}로 이동</Button>
         : <p className="text-sub">마지막 장면입니다. 처음 상태로 되돌리면 1월 14일부터 다시 볼 수 있습니다.</p>}
     </div>
   );

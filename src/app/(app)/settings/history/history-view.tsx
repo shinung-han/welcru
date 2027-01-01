@@ -3,6 +3,7 @@
 import { ArrowLeftRight, ClipboardCheck, MessageSquare, PenLine, RotateCcw, ShieldCheck, Sprout, Undo2, Users, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
+import { smallLook } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { PageTitle } from "@/components/page-title";
 import { formatStamp } from "@/domain/dates";
@@ -33,7 +34,7 @@ export function HistoryView() {
                 <span className="block text-note text-sub">{formatStamp(e.at, w.today)}, {e.who}{e.undone && ", 되돌림"}</span>
               </span>
               {canToggle(w, e) && (
-                <motion.button type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={() => updateWorkplace((x) => toggleEntry(x, e.id))} className="press flex min-h-11 items-center gap-1.5 rounded-pill px-4 text-label font-semibold hover:bg-ink/6">
+                <motion.button type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={() => updateWorkplace((x) => toggleEntry(x, e.id))} className={smallLook}>
                   {e.undone ? <RotateCcw aria-hidden className="size-4" /> : <Undo2 aria-hidden className="size-4" />}{e.undone ? "다시 적용" : "되돌리기"}
                 </motion.button>
               )}

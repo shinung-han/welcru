@@ -71,7 +71,7 @@ function RemoveSlot({ dept, slot, last, onRemove, onClose }: { dept: DraftDept; 
           {dept.slots.filter((s) => s.key !== slot.key && s.name.trim()).map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}
         </select>
         <Button icon={Trash2} disabled={!to} onClick={() => onRemove(to)}>합치고 삭제</Button>
-        <Button tone="inverse" icon={X} onClick={onClose}>취소</Button>
+        <Button tone="onFill" icon={X} onClick={onClose}>취소</Button>
       </div>
     </div>
   );

@@ -54,14 +54,14 @@ export function SendBox({ name, phone, text: first, about, onSent, onText, sentL
       {holes.length > 0 && <p role="alert" className="text-label text-signal">이 지원자에게는 {holes.join(", ")}에 넣을 내용이 없습니다. 직접 적거나 지워 주세요.</p>}
       <ol className="grid gap-3 sm:grid-cols-2">
         <Step n={1} title="내 휴대폰으로 보내기" text={phone ? "문자 앱에 번호와 문구가 채워집니다." : "받는 사람은 문자 앱에서 고릅니다."}>
-          <Button tone="inverse" icon={Copy} disabled={!ready} onClick={copy}>복사</Button>
+          <Button tone="onFill" icon={Copy} disabled={!ready} onClick={copy}>복사</Button>
           {ready
-            ? <a href={smsLink(phone ?? "", text.trim(), /Android/i.test(navigator.userAgent))} onClick={() => setUsed(true)} className={buttonLook(used ? "inverse" : "primary")}><MessageSquare aria-hidden className="-ml-1 size-[18px]" />문자 앱</a>
+            ? <a href={smsLink(phone ?? "", text.trim(), /Android/i.test(navigator.userAgent))} onClick={() => setUsed(true)} className={buttonLook(used ? "onFill" : "primary")}><MessageSquare aria-hidden className="-ml-1 size-[18px]" />문자 앱</a>
             : <Button icon={MessageSquare} disabled>문자 앱</Button>}
         </Step>
         <Step n={2} title="보낸 뒤 표시하기" text="표시하면 할 일에서 빠집니다.">
           {children}
-          <Button tone={used ? "primary" : "inverse"} icon={CheckCheck} disabled={!ready} onClick={() => onSent(text.trim())}>{sentLabel}</Button>
+          <Button tone={used ? "primary" : "onFill"} icon={CheckCheck} disabled={!ready} onClick={() => onSent(text.trim())}>{sentLabel}</Button>
         </Step>
       </ol>
     </div>

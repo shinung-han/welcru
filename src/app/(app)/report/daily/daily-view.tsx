@@ -97,7 +97,7 @@ export function DailyView() {
           <MemoField label="기록에 없는 일" value={d.memo} rows={3} placeholder="예: 오후에 이송 지연 민원 1건, 사과드리고 한 명 더 보냄. 휠체어 2대 수리 맡김" onChange={(memo) => edit((x) => ({ ...x, memo }))} />
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <p className="min-w-0 flex-[1_1_300px] text-note text-sub">누르면 이 메모만 AI(Claude)로 보냅니다. 환자나 실제 사람의 이름은 적지 마세요.</p>
-            <Button tone="inverse" icon={Sparkles} disabled={busy || !d.memo.trim()} onClick={write}>{busy ? "정리하는 중" : "AI로 정리"}</Button>
+            <Button tone="onFill" icon={Sparkles} disabled={busy || !d.memo.trim()} onClick={write}>{busy ? "정리하는 중" : "AI로 정리"}</Button>
           </div>
           <p role="status" className="text-label font-medium empty:hidden">{note}</p>
         </section>

@@ -129,7 +129,7 @@ export function DraftView() {
                 <>
                   <p className="flex-1">채용 사이트에 올렸다면 목록에 추가해 지원자를 따로 모을 수 있습니다.</p>
                   <Button
-                    tone="inverse"
+                    tone="onFill"
                     icon={Plus}
                     onClick={() => {
                       updateWorkplace(addPosting(seats.map((s) => ({ dept: s.id, shift: s.shift.id, count: s.count }))), { kind: "지원자", text: "새 공고를 목록에 올림" });

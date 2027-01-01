@@ -4,6 +4,7 @@ import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { smallLook } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { DateInput } from "@/components/date-input";
 import { PageTitle } from "@/components/page-title";
@@ -144,7 +145,7 @@ function MonthPicker({ month, today, day, onMonth, onDay }: { month: string; tod
             <label className="flex flex-col gap-1 border-t border-line pt-3 text-note text-sub">날짜로 바로 가기
               <DateInput value={day} onDate={(d) => { if (d) { onDay(d); close(); } }} className={`${inputLook} w-full`} />
             </label>
-            <button type="button" onClick={() => { onDay(today); close(); }} className="press min-h-11 rounded-pill text-label font-semibold hover:bg-ink/6">오늘로 가기</button>
+            <button type="button" onClick={() => { onDay(today); close(); }} className={smallLook}>오늘로 가기</button>
           </motion.div>
         )}
       </AnimatePresence>

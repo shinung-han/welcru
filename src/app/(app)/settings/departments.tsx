@@ -86,7 +86,7 @@ function Remove({ d, others, onRemove, onClose }: { d: DraftDept; others: DraftD
           {others.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
         <Button icon={Trash2} disabled={!to} onClick={() => onRemove(to)}>옮기고 삭제</Button>
-        <Button tone="inverse" icon={X} onClick={onClose}>취소</Button>
+        <Button tone="onFill" icon={X} onClick={onClose}>취소</Button>
       </div>
     </div>
   );

@@ -51,7 +51,7 @@ export function MemoField({ label, value, onChange, rows = 6, placeholder }: Pro
       <div className="flex items-center justify-between gap-3">
         <SectionTitle icon={NotebookPen}>{label}</SectionTitle>
         {can && (
-          <button type="button" aria-pressed={on} onClick={toggle} className={`press flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill px-4 text-label font-semibold ${on ? "bg-ink text-white" : "hover:bg-ink/6"}`}>
+          <button type="button" aria-pressed={on} onClick={toggle} className={`press flex min-h-11 shrink-0 items-center gap-1.5 rounded-pill border px-4 text-label font-semibold ${on ? "border-ink bg-ink text-white" : "border-control hover:bg-ink/6"}`}>
             {on ? <Square aria-hidden className="size-4 animate-pulse" /> : <Mic aria-hidden className="size-4" />}{on ? "그만 말하기" : "말로 남기기"}
           </button>
         )}

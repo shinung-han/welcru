@@ -74,7 +74,7 @@ export function MessagesView({ start }: { start?: string }) {
               <SendBox key={open.id} name={open.name} phone={person?.phone} text={open.text} about={person && { a: person, kind: open.kind }}
                 onText={(t) => updateWorkplace(editMessage(open.id, t))}
                 onSent={(t) => { updateWorkplace(markSent(open.id, t, stampNow()), { kind: "문자", text: `${open.name} 님에게 ${messageLabel(open.kind)} 문자를 보냈다고 표시함` }); next(); }}>
-                <Button tone="inverse" icon={Trash2} onClick={() => { updateWorkplace(dropMessage(open.id), { kind: "문자", text: `${open.name} 님에게 보낼 문자를 지움` }); next(); }}>삭제</Button>
+                <Button tone="onFill" icon={Trash2} onClick={() => { updateWorkplace(dropMessage(open.id), { kind: "문자", text: `${open.name} 님에게 보낼 문자를 지움` }); next(); }}>삭제</Button>
               </SendBox>
             </section>
           )}

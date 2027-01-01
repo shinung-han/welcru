@@ -61,7 +61,7 @@ export function TextChoice({ a, kind, text, onText }: { a: Applicant; kind: Kind
             <input autoFocus value={name} maxLength={20} placeholder="예: 짧은 질문" onChange={(e) => setName(e.target.value)} className={inputLook} />
           </label>
           <p className="text-note text-sub">{same ? "같은 이름의 문구를 지금 글로 바꿉니다." : "이름, 사업장, 면접 시간처럼 사람마다 다른 말은 받는 사람에 맞게 저절로 바뀝니다."}</p>
-          <FormActions><Button tone="inverse" icon={X} onClick={() => setName(null)}>취소</Button><Button type="submit" icon={Save} disabled={!label}>{same ? "덮어쓰기" : "저장"}</Button></FormActions>
+          <FormActions><Button tone="onFill" icon={X} onClick={() => setName(null)}>취소</Button><Button type="submit" icon={Save} disabled={!label}>{same ? "덮어쓰기" : "저장"}</Button></FormActions>
         </form>
       )}
     </div>

@@ -95,8 +95,8 @@ export function PersonView({ id }: { id: string }) {
                 <p className="text-label">{interviewState(a)}{a.interview.movedFrom && <span className="block text-sub">원래 일정: {formatDay(a.interview.movedFrom.slice(0, 10))} {formatClock(a.interview.movedFrom.slice(11))}</span>}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {a.interview.reply !== "보내기 전" && !same("답") && <Button tone="inverse" icon={PenLine} className={small} onClick={() => setMode("답")}>답 기록</Button>}
-                <Button tone="inverse" icon={CalendarClock} className={small} onClick={() => setMode("면접")}>일정 변경</Button>
+                {a.interview.reply !== "보내기 전" && !same("답") && <Button tone="onFill" icon={PenLine} className={small} onClick={() => setMode("답")}>답 기록</Button>}
+                <Button tone="onFill" icon={CalendarClock} className={small} onClick={() => setMode("면접")}>일정 변경</Button>
               </div>
             </section>
           )}

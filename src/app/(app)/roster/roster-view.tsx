@@ -3,7 +3,7 @@
 import { ColumnHead } from "@/components/column-head";
 import { Ban, CalendarDays, Check, ChevronLeft, ChevronRight, Search, UserX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/button";
+import { Button, buttonLook } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { FindStaff } from "@/components/find-staff";
 import { FileButton } from "@/components/file-button";
@@ -81,7 +81,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
         title={`${monthName} 근무표에서 ${workingStaff(w).length}명의 근무를 읽었습니다`}
         actions={
           <>
-            <FindStaff className="press inline-flex min-h-12 items-center gap-2 rounded-pill px-6 font-semibold hover:bg-fill"><Search aria-hidden className="size-[18px]" />근무자 찾기</FindStaff>
+            <FindStaff className={buttonLook("secondary")}><Search aria-hidden className="-ml-1 size-[18px]" />근무자 찾기</FindStaff>
             <FileButton label="엑셀 올리기" accept=".xlsx" onFile={open} />
           </>
         }

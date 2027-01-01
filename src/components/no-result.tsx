@@ -8,7 +8,7 @@ export function NoResult({ title, text, onReset }: { title: string; text: string
       <SearchX aria-hidden className="mb-2 size-8 text-sub" />
       <p className="text-section font-bold text-pretty">{title}</p>
       <p className="text-label text-sub">{text}</p>
-      {onReset && <div className="pt-4"><Button tone="inverse" icon={RotateCcw} onClick={onReset}>조건 지우기</Button></div>}
+      {onReset && <div className="pt-4"><Button tone="onFill" icon={RotateCcw} onClick={onReset}>조건 지우기</Button></div>}
     </div>
   );
 }
