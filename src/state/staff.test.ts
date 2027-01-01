@@ -8,9 +8,10 @@ import { repair } from "@/domain/repair";
 import { countSeats, openPlaces, totalGap } from "@/domain/seats";
 import { listStaff, pageOf, staffState, workingStaff, type StaffQuery } from "@/domain/staff";
 import type { Workplace } from "@/domain/types";
+import { addDept, draftOf, removeDept } from "@/domain/settings-draft";
 import { advanceTo } from "@/data/story";
 import {
-  addDepartment, addStaff, applyRoster, cancelLeaving, editStaff, removeDepartment, setApplicantDept, setLeaving,
+  addStaff, applyRoster, cancelLeaving, applySettings, editStaff, setApplicantDept, setLeaving,
 } from "./actions";
 
 const person = (w: Workplace, name: string) => w.staff.find((p) => p.name === name)!;
@@ -36,14 +37,14 @@ describe("부서별 빈자리", () => {
     expect(matchApplicant(free.applicants.find((x) => x.id === a.id)!, free).status).toBe("바로 배치 가능");
   });
   it("부서를 지우면 사람과 정원이 함께 옮겨지고 되돌릴 수 있다", () => {
-    const next = removeDepartment("dept-4", "dept-1")(saesol);
+    const next = applySettings(removeDept("dept-4", "dept-1")(draftOf(saesol)))(saesol);
     expect(sizes(next)).toEqual([65, 18, 13]);
-    expect(next.shifts.map((s) => s.weekdayNeed)).toEqual([40, 20, 25, 15]);
+    expect(next.shifts.map((s) => s.weekdayNeed)).toEqual([40, 16, 4, 25, 15]);
     expect(JSON.stringify(next.applicants)).not.toContain("dept-4");
     const w = record(saesol, next, { at: "2027-01-14 09:00", who: "", kind: "배치", text: "" }, false);
     const back = toggleEntry(w, w.log[0].id);
     expect([back.departments, back.staff, back.shifts, total(back)]).toEqual([saesol.departments, saesol.staff, saesol.shifts, 6]);
-    expect(addDepartment(" 원무 ")(saesol).departments.at(-1)).toEqual({ id: "dept-5", name: "원무" });
+    expect(applySettings(addDept(" 원무 ")(draftOf(saesol), saesol))(saesol).departments.at(-1)).toEqual({ id: "dept-5", name: "원무" });
   });
 });
 
@@ -124,9 +125,9 @@ describe("부서가 없던 때에 저장한 자료", () => {
   });
   it("사용자가 바꾼 이름, 정원, 직접 넣은 시간대는 그대로 둔다", () => {
     const old = strip(saesol);
-    const w = repair(upgrade({ ...old, name: "한빛 빌딩", shifts: [{ ...old.shifts[0], weekdayNeed: 43 }, ...old.shifts.slice(1), { id: "shift-1", name: "B", start: "10:00", end: "19:00", weekdayNeed: 2, weekendNeed: 0 }] }));
+    const w = repair(upgrade({ ...old, name: "한빛 빌딩", shifts: [{ ...old.shifts[0], weekdayNeed: 43 }, ...old.shifts.slice(1), { id: "shift-1", name: "B2", start: "10:00", end: "19:00", weekdayNeed: 2, weekendNeed: 0 }] }));
     expect(w.name).toBe("한빛 빌딩");
-    expect(w.shifts.map((s) => s.weekdayNeed)).toEqual([43, 20, 25, 15, 2]);
+    expect(w.shifts.map((s) => s.weekdayNeed)).toEqual([43, 16, 4, 25, 15, 2]);
     expect(upgrade(w)).toBe(w);
   });
   it("교육비를 지급했다는 옛 표시는 신청을 마친 것으로 본다", () => {

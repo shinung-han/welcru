@@ -1,3 +1,4 @@
+import { timesOf } from "./department";
 import { addDays, daysBetween, formatClock, formatDay, isWeekend, weekdayOf } from "./dates";
 import { holidayOf } from "./holidays";
 import { REVIEW_ITEMS, type Applicant, type IsoDate, type Review, type Workplace } from "./types";
@@ -71,7 +72,7 @@ export const missingItems = (r?: Review) => REVIEW_ITEMS.filter((k) => !r || r.s
 /** 지원서와 문자로 받은 답에서 비어 있는 것만 면접에서 묻게 한다. 답이 있으면 다시 묻지 않는다. */
 export function questionsToAsk(a: Applicant, w: Workplace): { q: string; why: string }[] {
   const list: { q: string; why: string }[] = [];
-  const early = w.shifts.find((s) => a.answers?.shifts.includes(s.id));
+  const early = timesOf(w, a.dept).find((s) => a.answers?.shifts.includes(s.id));
   if (a.answers?.experience === "처음") {
     list.push({ q: "하루 동안 하는 일을 설명해 드렸는데, 궁금하거나 걱정되는 일이 있나요?", why: "비슷한 일이 처음이라고 답했습니다" });
   } else {

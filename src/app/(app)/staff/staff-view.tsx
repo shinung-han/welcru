@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, FileSpreadsheet, PenLine, RotateCcw, Sprout, UserPlus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Ellipsis, PenLine, RotateCcw, Sprout, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
+import { MoreMenu } from "@/components/more-menu";
 import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
 import { formatDay } from "@/domain/dates";
@@ -50,7 +51,7 @@ export function StaffView() {
     <>
       <PageTitle
         title={`지금 ${working}명이 일하고 있습니다`}
-        actions={<><Button tone="secondary" icon={FileSpreadsheet} disabled={!list.length} onClick={download}>엑셀</Button><ButtonLink icon={UserPlus} href="/staff/new">직원 추가</ButtonLink></>}
+        actions={<><ButtonLink icon={UserPlus} href="/staff/new">직원 추가</ButtonLink>{list.length > 0 && <MoreMenu label="더 보기" icon={Ellipsis} items={[{ icon: Download, text: "엑셀로 내려받기", run: download }]} />}</>}
       >
         {leaving ? `재직 ${working - leaving}명과 퇴사 예정 ${leaving}명입니다. ` : ""}{working < w.staff.length && `퇴사한 ${w.staff.length - working}명의 기록도 함께 둡니다.`}
       </PageTitle>

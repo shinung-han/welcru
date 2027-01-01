@@ -76,7 +76,7 @@ describe("근무표 읽기", () => {
 
 describe("공고 초안", () => {
   it("고른 시간대와 급여를 적고, 급여가 없으면 표시한다", () => {
-    const N = saesol.shifts[3];
+    const N = saesol.shifts.find((s) => s.id === "N")!;
     const text = writePosting({ place: "새솔타워", seats: [{ shift: N, count: 2 }], weekend: "격주", pay: "" });
     expect(text).toContain("23시~다음 날 08시, 2명");
     expect(text).toContain("급여를 입력해 주세요");

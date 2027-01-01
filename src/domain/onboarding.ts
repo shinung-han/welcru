@@ -38,6 +38,9 @@ export function trainingDays(h: Hire): IsoDate[] {
   for (let d = t?.from; t && d && d <= t.to && days.length < 60; d = addDays(d, 1)) if (!isWeekend(d) || d === t.from || d === t.to) days.push(d);
   return days;
 }
+/** 발령일이 교육이 끝난 다음 평일 그대로인지. 사람이 따로 고른 날과 구별해 알려 줄 때 쓴다. */
+export const isAutoStart = (h: Pick<Hire, "trainOn" | "trainEnd" | "startsOn">) =>
+  Boolean(h.trainOn && h.startsOn && h.startsOn === nthWorkday(addDays(trainingOf(h)!.to, 1), 1));
 /** 교육이 끝난 다음 평일. 따로 정하지 않았을 때의 발령일이다. 이미 지난 날이면 사람이 정하게 비워 둔다. */
 export function defaultStart(trainOn: IsoDate, today: IsoDate, trainEnd?: IsoDate): IsoDate | null {
   const day = nthWorkday(addDays(trainingOf({ trainOn, trainEnd, startsOn: null })!.to, 1), 1);

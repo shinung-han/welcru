@@ -1,5 +1,6 @@
 "use client";
 
+import { isAutoStart } from "@/domain/onboarding";
 import { ArrowRight, CalendarCheck, Check, ClipboardCheck, Hourglass, LayoutGrid, MessageCircle, PenLine, RotateCcw, Save, Sprout, UserRound, Users, UserX, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -11,12 +12,12 @@ import { RollText } from "@/components/roll";
 import { SendBox } from "@/components/send-box";
 import { inputLook } from "@/components/text-field";
 import { addDays, formatDay, formatHours } from "@/domain/dates";
-import { deptName, placeName, wantText } from "@/domain/department";
+import { deptName, hoursOf, placeName, timesOf, wantText } from "@/domain/department";
 import { withRo } from "@/domain/josa";
 import { activeSwapOf, matchApplicant, pendingSwaps, swapDraft, swapsForHire, type Swap } from "@/domain/matching";
 import { explainNoSeat } from "@/domain/next-step";
 import { countSeats, openPlaces, planOf, seatAt, totalGap, type Plan } from "@/domain/seats";
-import { shiftName, shiftsWithHours } from "@/domain/shift-name";
+import { shiftName } from "@/domain/shift-name";
 import { moveDateProblem } from "@/domain/transfer";
 import type { Applicant, Hire, Place, SwapCase, Workplace } from "@/domain/types";
 import { answerMove, approveSwap, askToMove, cancelSwap, draftMessage, markSent, setHirePlace, setOverOk, setSwapDate, setWaiting } from "@/state/actions";
@@ -52,7 +53,7 @@ export function MatchView({ id }: { id: string }) {
     return (
       <>
         <PageTitle back={back} title={m.status === "바로 배치 가능" ? `${a.name} 님은 자리를 조정하지 않아도 됩니다` : m.status === "결과 정해짐" ? `${a.name} 님은 이미 결과를 정했습니다` : `${a.name} 님과 맞출 자리가 지금은 없습니다`}>
-          {m.status === "바로 배치 가능" && `${deptName(w.departments, a.dept)} ${shiftsWithHours(w.shifts, m.shifts)}에 빈자리가 있습니다.`}
+          {m.status === "바로 배치 가능" && `${deptName(w.departments, a.dept)} ${hoursOf(w, a.dept, m.shifts)}에 빈자리가 있습니다.`}
           {m.status === "맞는 자리 없음" && `$지원 내용은 {wantText(w, a)}입니다. ${explainNoSeat(m, w)}`}
           {m.status === "답을 기다리는 중" && "먼저 근무 조건을 확인해야 합니다."}
         </PageTitle>
@@ -96,7 +97,7 @@ function Choose({ who, swaps, at, w }: { who: Who; swaps: Swap[]; at: Place; w: 
   const others = pendingSwaps(w).filter((c) => c.applicantId !== id);
   const open = openPlaces(w, planOf(others, w.hires)).filter((p) => !a?.dept || p.dept.id === a.dept);
   const after = (s: Swap) => seatAt(w, { dept: s.toDept ?? s.staff.dept, shift: s.to }, planOf([...others, { ...swapDraft(s), applicantId: id }], w.hires))!;
-  const hours = (x: string) => formatHours(w.shifts.find((s) => s.id === x)!);
+  const hours = (s: Swap) => formatHours(timesOf(w, s.toDept ?? s.staff.dept).find((x) => x.id === s.to)!);
   const seat = seatAt(w, at)!;
   const over = hire ? seat.over : seat.filled + 1 - seat.need;
   const places = open.map((s) => placeName(w, s.dept.id, s.shift.id));
@@ -110,7 +111,7 @@ function Choose({ who, swaps, at, w }: { who: Who; swaps: Swap[]; at: Place; w: 
       body: (
         <SendBox
           key={s.staff.id} name={s.staff.name}
-          text={`${s.staff.name} 님, 전에 ${goal(s)} 근무(${hours(s.to)})를 희망한다고 말씀해 주셨는데 지금도 같은 생각이신가요? 아직 확정된 것은 아니며, 답을 주시면 옮기는 날을 함께 상의드리겠습니다. 답장이나 전화로 편하게 알려 주세요.`}
+          text={`${s.staff.name} 님, 전에 ${goal(s)} 근무(${hours(s)})를 희망한다고 말씀해 주셨는데 지금도 같은 생각이신가요? 아직 확정된 것은 아니며, 답을 주시면 옮기는 날을 함께 상의드리겠습니다. 답장이나 전화로 편하게 알려 주세요.`}
           onSent={() => updateWorkplace(askToMove({ applicantId: id, ...swapDraft(s) }), { kind: "배치", text: `${s.staff.name} 님에게 ${goal(s)}로 옮길지 물어봄` })}
         />
       ),
@@ -176,12 +177,12 @@ function Choose({ who, swaps, at, w }: { who: Who; swaps: Swap[]; at: Place; w: 
       <PageTitle
         back={backOf(who)}
         title={hire ? `${name} 님이 ${hire.staffId ? "들어와" : "들어오면"} ${place}가 정원보다 ${over}명 ${hire.staffId ? "많습니다" : "많아집니다"}`
-          : `${a?.dept ? `${deptName(w.departments, a.dept)}에 지원한 ` : ""}${name} 님은 ${shiftsWithHours(w.shifts, a!.answers!.shifts)} 근무만 가능한데, 지금 ${place}에는 빈자리가 없습니다`}
+          : `${a?.dept ? `${deptName(w.departments, a.dept)}에 지원한 ` : ""}${name} 님은 ${hoursOf(w, a!.dept, a!.answers!.shifts)} 근무만 가능한데, 지금 ${place}에는 빈자리가 없습니다`}
       >
         <p className="pt-2">
           {a?.request && `소장에게 합격 의견을 올린 지원자입니다. 이대로 승인되면 ${place}는 정원보다 ${over}명 많아집니다. `}
           {hire && !hire.staffId && `${hire.startsOn ? `${formatDay(hire.startsOn)} 발령부터` : "발령부터"} ${place} 인원으로 셉니다. 교육 기간에는 자리를 채우지 않습니다. `}
-          {first ? `${place}에서 일하는 ${first.staff.name} 님이 ${goal(first)}(${hours(first.to)})로 옮기고 싶다고 했고, 그 자리는 ${target.gap}명이 부족합니다.` : "옮기고 싶다고 말한 근무자는 지금 없습니다."}
+          {first ? `${place}에서 일하는 ${first.staff.name} 님이 ${goal(first)}(${hours(first)})로 옮기고 싶다고 했고, 그 자리는 ${target.gap}명이 부족합니다.` : "옮기고 싶다고 말한 근무자는 지금 없습니다."}
           <span className="block text-label">{first?.toDept ? "본인이 다른 부서를 희망한다고 말해 부서를 넘어 찾았습니다." : "부서를 넘는 이동은 본인이 희망한 경우에만 찾습니다."}</span>
         </p>
       </PageTitle>
@@ -278,7 +279,7 @@ function MoveDay({ c, h, staff, from, start, problemOf }: { c: SwapCase; h: Hire
   const booked = c.status === "승인";
   const text = on ? `${formatDay(on)}부터` : "발령일에 맞춰";
   const note = !h.startsOn ? (on ? "" : `${h.name} 님의 발령일이 정해지면 그날 옮깁니다.`)
-    : !on || on === h.startsOn ? `${h.name} 님의 발령일(${formatDay(h.startsOn)})과 같은 날입니다.`
+    : !on || on === h.startsOn ? `${h.name} 님의 발령일(${formatDay(h.startsOn)})과 같은 날입니다.${isAutoStart(h) ? " 발령일은 교육이 끝난 다음 평일로 자동으로 정했습니다." : ""}`
       : on > h.startsOn ? `${formatDay(h.startsOn)}부터 ${formatDay(addDays(on, -1))}까지는 두 사람이 ${from}에서 함께 일합니다.`
         : `${formatDay(on)}부터 ${formatDay(addDays(h.startsOn, -1))}까지는 ${from}에 한 명이 적습니다.`;
   return (

@@ -1,9 +1,9 @@
 import { isWeekend } from "./dates";
-import { needOf } from "./department";
+import { needOf, offers, shiftsOf } from "./department";
 import { placeAhead, placeOn } from "./transfer";
 import type { Department, DeptId, Hire, IsoDate, Shift, ShiftId, Staff, SwapCase, Workplace } from "./types";
 
-/** filled와 need, gap은 부서를 고르면 그 부서만, 아니면 모든 부서를 더한 수다. */
+/** 부서를 고르면 그 부서가 쓰는 시간대만 그 부서의 시각과 수로 나오고, 아니면 모든 부서를 더한다. */
 /** over는 정원보다 많은 인원이다. 다른 자리의 gap과 서로 지우지 않는다. */
 export type Seat = { shift: Shift; need: number; filled: number; gap: number; over: number };
 
@@ -30,7 +30,7 @@ export function countSeats(w: People, plan: Plan = {}, dept?: DeptId): Seat[] {
 }
 
 const seatsIn = ({ departments, shifts }: People, count: Map<string, number>, dept?: DeptId) =>
-  shifts.map((shift) => sumDepts(shift, departments, dept, (d) => ({ need: needOf(shift, d).weekday, have: count.get(`${d} ${shift.id}`) ?? 0 })));
+  shiftsOf({ shifts }, dept).map((shift) => sumDepts(shift, departments, dept, (d) => ({ need: needOf(shift, d).weekday, have: count.get(`${d} ${shift.id}`) ?? 0 })));
 
 /** "부서 시간대"마다 채워질 인원 */
 function headcount({ departments, staff, hires, swaps }: People, plan: Plan): Map<string, number> {
@@ -52,7 +52,7 @@ function headcount({ departments, staff, hires, swaps }: People, plan: Plan): Ma
 function sumDepts(shift: Shift, departments: Department[], dept: DeptId | undefined, of: (d: DeptId) => { need: number; have: number }): Seat {
   const seat: Seat = { shift, need: 0, filled: 0, gap: 0, over: 0 };
   for (const d of departments) {
-    if (dept !== undefined && d.id !== dept) continue;
+    if (dept !== undefined ? d.id !== dept : !offers(shift, d.id)) continue;
     const { need, have } = of(d.id);
     seat.need += need;
     seat.filled += have;
@@ -71,6 +71,8 @@ export const openPlaces = (w: People, plan: Plan = {}) => {
 export function totalGap(seats: Seat[]): number {
   return seats.reduce((sum, s) => sum + s.gap, 0);
 }
+/** 여러 시간대를 한 줄로 더한 수 */
+export const sumSeats = (seats: Seat[]) => ({ filled: seats.reduce((n, s) => n + s.filled, 0), need: seats.reduce((n, s) => n + s.need, 0), gap: totalGap(seats), over: totalOver(seats) });
 export const totalOver = (seats: Seat[]) => seats.reduce((sum, s) => sum + s.over, 0);
 /** 부서와 시간대가 만나는 한 자리 */
 export const seatAt = (w: People, { dept, shift }: { dept: DeptId; shift: ShiftId }, plan: Plan = {}) => countSeats(w, plan, dept).find((s) => s.shift.id === shift);

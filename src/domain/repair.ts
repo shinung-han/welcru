@@ -1,8 +1,10 @@
-import { fitNeeds } from "./department";
+import { fitNeeds, offers, withNeeds } from "./department";
 import { isDate } from "./dates";
 import { writeMessage } from "./messages";
+import { isWorking } from "./staff";
+import { plannedMove } from "./transfer";
 import { trainingOf } from "./onboarding";
-import type { Hire, IsoDate, OnboardingStep, Workplace } from "./types";
+import type { Hire, IsoDate, OnboardingStep, Shift, Workplace } from "./types";
 
 const orNull = (d: IsoDate | null) => (d === null || isDate(d) ? d : null);
 const orNone = (d?: IsoDate) => (isDate(d) ? d : undefined);
@@ -21,7 +23,7 @@ function repairDepts(w: Workplace): Workplace {
   const lost = (d?: string) => d !== undefined && !ids.has(d);
   return {
     ...w,
-    shifts: w.shifts.map((s) => (s.needs && Object.keys(s.needs).length === ids.size && Object.keys(s.needs).every((d) => ids.has(d)) ? s : fitNeeds(s, w.departments))),
+    shifts: w.shifts.map((s) => (s.needs && Object.keys(s.needs).every((d) => ids.has(d)) ? s : fitNeeds(s, w.departments))),
     staff: w.staff.map((p) => {
       if (!lost(p.dept) && !lost(p.wish?.dept) && !p.transfers?.some((t) => !t.done && lost(t.to.dept))) return p;
       return { ...p, dept: lost(p.dept) ? first : p.dept, wish: lost(p.wish?.dept) ? undefined : p.wish, transfers: p.transfers?.filter((t) => t.done || !lost(t.to.dept)) };
@@ -32,6 +34,14 @@ function repairDepts(w: Workplace): Workplace {
     applicants: w.applicants.map((a) => (lost(a.dept) || lost(a.request?.dept)
       ? { ...a, dept: lost(a.dept) ? undefined : a.dept, request: a.request && { ...a.request, dept: lost(a.request.dept) ? undefined : a.request.dept } } : a)),
   };
+}
+
+/** 부서가 쓰지 않는 시간대에서 일하는 사람이 있으면, 배치판에서 빠지지 않도록 그 부서에 시간대를 정원 0명으로 더한다. */
+function repairShifts(w: Workplace): Workplace {
+  const used = new Set([...w.staff.filter((p) => isWorking(p, w.today)), ...w.hires.filter((h) => !h.left), ...w.staff.flatMap((p) => plannedMove(p)?.to ?? [])].map((p) => `${p.dept} ${p.shift}`));
+  const missing = (s: Shift) => w.departments.filter((d) => !offers(s, d.id) && used.has(`${d.id} ${s.id}`));
+  if (!w.shifts.some((s) => missing(s).length)) return w;
+  return { ...w, shifts: w.shifts.map((s) => withNeeds(s, { ...s.needs, ...Object.fromEntries(missing(s).map((d) => [d.id, { weekday: 0, weekend: 0 }])) })) };
 }
 
 function repairHire(raw: Hire, today: IsoDate): Hire {
@@ -48,7 +58,7 @@ function repairHire(raw: Hire, today: IsoDate): Hire {
 
 /** 저장된 자료를 지금 모양에 맞춘다. 달력에 없는 날짜는 그 날짜만 비우고 나머지 기록은 그대로 둔다. */
 export function repair(raw: Workplace): Workplace {
-  const w = repairDepts(raw);
+  const w = repairShifts(repairDepts(raw));
   return {
     ...w,
     staff: w.staff.map((p) => ((p.lastDay && !isDate(p.lastDay)) || (p.joinedOn && !isDate(p.joinedOn)) ? { ...p, lastDay: orNone(p.lastDay), joinedOn: orNone(p.joinedOn) } : p)),

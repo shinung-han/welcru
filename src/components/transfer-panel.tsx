@@ -3,7 +3,7 @@
 import { ArrowRightLeft, EyeOff, Pencil, RotateCcw, Save, TriangleAlert, X } from "lucide-react";
 import { useState } from "react";
 import { formatDay, formatYearDay } from "@/domain/dates";
-import { placeName } from "@/domain/department";
+import { placeName, shiftsOf } from "@/domain/department";
 import { countSeats } from "@/domain/seats";
 import { moveDateProblem, pastMoves, plannedMove, samePlace, wishPlace } from "@/domain/transfer";
 import { TRANSFER_WHYS, type Place, type Staff, type Transfer, type Workplace } from "@/domain/types";
@@ -72,6 +72,8 @@ function TransferForm({ p, start, onClose }: { p: Staff; start?: Transfer; onClo
   const [dept, setDept] = useState(start?.to.dept ?? hoped?.dept ?? p.dept);
   const [shift, setShift] = useState(start?.to.shift ?? hoped?.shift ?? p.shift);
   const [note, setNote] = useState(start?.note ?? "");
+  /** 새 부서에 없는 시간대였으면 그 부서의 첫 시간대로 바꾼다. */
+  const pickDept = (id: string) => { const list = shiftsOf(w, id); setDept(id); if (!list.some((s) => s.id === shift)) setShift(list[0].id); };
   const problem = moveDateProblem(p, on);
   const same = samePlace({ dept, shift }, p);
   const ready = why && on && !same && !problem;
@@ -83,10 +85,10 @@ function TransferForm({ p, start, onClose }: { p: Staff; start?: Transfer; onClo
       <div className="flex flex-col gap-1.5 text-label text-sub">누가 정했나요?<ChoiceGroup label="이동 사유" options={TRANSFER_WHYS} value={why ? [why] : []} onPick={setWhy} /></div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className={label}>옮길 부서
-          <select value={dept} onChange={(e) => setDept(e.target.value)} className={inputLook}><DeptOptions of={w.departments} /></select>
+          <select value={dept} onChange={(e) => pickDept(e.target.value)} className={inputLook}><DeptOptions of={w.departments} /></select>
         </label>
         <label className={label}>옮긴 뒤 시간대
-          <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}><ShiftOptions of={w.shifts} /></select>
+          <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}><ShiftOptions of={shiftsOf(w, dept)} /></select>
         </label>
         <label className={label}>새 자리에서 일하는 첫날<DateInput value={on} onDate={setOn} className={inputLook} /></label>
       </div>

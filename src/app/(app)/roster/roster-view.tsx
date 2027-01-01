@@ -11,7 +11,8 @@ import { Roll } from "@/components/roll";
 import { inputLook } from "@/components/text-field";
 import { addDays, formatDay, formatDayFull, mondayOf, weekdayOf } from "@/domain/dates";
 import { parseRosterRows, unreadCells, type ReadRoster } from "@/domain/import-roster";
-import { deptName } from "@/domain/department";
+import { shiftName } from "@/domain/shift-name";
+import { deptName, shiftsOf } from "@/domain/department";
 import type { Department } from "@/domain/types";
 import { workingStaff } from "@/domain/staff";
 import { placeOn } from "@/domain/transfer";
@@ -67,7 +68,8 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
 
   const inMonth = (d: string) => d.startsWith(w.roster.month);
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
-  const shift = w.shifts.find((s) => s.id === picked.shift) ?? w.shifts[0];
+  const rows = shiftsOf(w, dept);
+  const shift = rows.find((s) => s.id === picked.shift) ?? rows[0];
   const unread = unreadCells(w)[0];
   const monthName = `${Number(w.roster.month.slice(5))}월`;
 
@@ -78,7 +80,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
         title={`${monthName} 근무표에서 ${workingStaff(w).length}명의 근무를 읽었습니다`}
         actions={
           <>
-            <FindStaff className="press inline-flex min-h-12 items-center gap-2 rounded-pill bg-fill px-6 font-semibold hover:bg-line"><Search aria-hidden className="size-[18px]" />근무자 찾기</FindStaff>
+            <FindStaff className="press inline-flex min-h-12 items-center gap-2 rounded-pill px-6 font-semibold hover:bg-fill"><Search aria-hidden className="size-[18px]" />근무자 찾기</FindStaff>
             <FileButton label="엑셀 올리기" accept=".xlsx" onFile={open} />
           </>
         }
@@ -109,7 +111,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
           </div>
           <ChoiceGroup
             label={`${unread.staff.name} 님의 근무`}
-            options={[...w.shifts.map((s) => s.name), OFF]}
+            options={[...shiftsOf(w, unread.staff.dept).map((s) => s.name), OFF]}
             value={[]}
             onPick={(name) => {
               const s = w.shifts.find((x) => x.name === name);
@@ -139,13 +141,13 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
                 </tr>
               </thead>
               <tbody>
-                {w.shifts.map((s) => (
+                {rows.map((s) => (
                   <tr key={s.id} className="border-b border-line">
                     <th scope="row" className="truncate text-left text-figure font-bold">{s.name}</th>
                     {days.map((d) => {
                       if (!inMonth(d)) return <td key={d} className="text-sub">–</td>;
                       const { have, gap } = countDay(w, s, d, dept);
-                      const on = picked.date === d && picked.shift === s.id;
+                      const on = picked.date === d && shift.id === s.id;
                       return (
                         <td key={d} className="px-0.5 py-1">
                           <button
@@ -252,7 +254,8 @@ function DayPanel({ date, shiftId, find, dept }: { date: string; shiftId: string
                 className="h-11 w-[118px] rounded-input border border-control bg-white px-3 text-body"
               >
                 {value === "" && "unread" in cell && <option value="">{cell.unread}</option>}
-                {w.shifts.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {shiftsOf(w, placeOn(p, date).dept).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                {value && value !== OFF && !shiftsOf(w, placeOn(p, date).dept).some((s) => s.id === value) && <option value={value}>{shiftName(w.shifts, value)}</option>}
                 <option value={OFF}>{OFF}</option>
               </select>
             </li>

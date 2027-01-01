@@ -12,10 +12,9 @@ import { StaffForm } from "@/components/staff-form";
 import { inputLook } from "@/components/text-field";
 import { TransferPanel } from "@/components/transfer-panel";
 import { daysBetween, formatDay, formatYearDay } from "@/domain/dates";
-import { deptName, placeName } from "@/domain/department";
+import { deptName, hoursOf, placeName } from "@/domain/department";
 import { stepsOf, TALK_STEPS } from "@/domain/onboarding";
 import { openPlaces } from "@/domain/seats";
-import { shiftsWithHours } from "@/domain/shift-name";
 import { staffState, wishText } from "@/domain/staff";
 import type { Staff } from "@/domain/types";
 import { cancelLeaving, editStaff, setLeaving } from "@/state/actions";
@@ -53,7 +52,7 @@ export function StaffPersonView({ id }: { id: string }) {
           ) : (
             <Facts items={[
               { label: "부서", value: deptName(w.departments, p.dept) },
-              { label: "시간대", value: shiftsWithHours(w.shifts, [p.shift]) },
+              { label: "시간대", value: hoursOf(w, p.dept, [p.shift]) },
               { label: "주말 근무", value: p.weekend },
               { label: "연락처", value: p.phone ? <a href={`tel:${p.phone}`} className="underline">{p.phone}</a> : "없음" },
               { label: "입사일", value: p.joinedOn ? formatYearDay(p.joinedOn) : "모름" },

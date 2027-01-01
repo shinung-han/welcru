@@ -56,7 +56,7 @@ describe("가상 사업장", () => {
 
 describe("빈자리", () => {
   it("정원 100명에서 6명이 비고 E는 채워져 있다", () => {
-    expect(gaps(saesol)).toEqual({ D: 3, A: 1, E: 0, N: 2 });
+    expect(gaps(saesol)).toEqual({ D: 3, A: 1, B: 0, E: 0, N: 2 });
     expect(totalGap(countSeats(saesol))).toBe(6);
   });
 
@@ -66,7 +66,7 @@ describe("빈자리", () => {
   });
 
   it("한이든이 D로 옮기고 E에 한 명이 오면 5명이 빈다", () => {
-    expect(gaps(saesol, planOf([swapFor("윤가온", "한이든", "동의")]))).toEqual({ D: 2, A: 1, E: 0, N: 2 });
+    expect(gaps(saesol, planOf([swapFor("윤가온", "한이든", "동의")]))).toEqual({ D: 2, A: 1, B: 0, E: 0, N: 2 });
   });
 
   it("정원보다 많아도 빈자리는 음수가 되지 않는다", () => {
@@ -75,7 +75,7 @@ describe("빈자리", () => {
 });
 
 describe("날짜별 인원", () => {
-  const [D, , E, N] = saesol.shifts;
+  const [D, , , E, N] = saesol.shifts;
   it("입사일과 마지막 근무일을 그날까지 센다", () => {
     expect(["2027-01-15", "2027-01-18", "2027-01-22", "2027-01-25"].map((d) => countDay(saesol, D, d)).map((x) => [x.have, x.gap]))
       .toEqual([[38, 2], [39, 1], [39, 1], [38, 2]]);

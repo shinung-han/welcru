@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { draftOf, removeDept, renameDept, type SettingsDraft } from "@/domain/settings-draft";
 import { saesol } from "@/data/saesol";
 import { advanceTo } from "@/data/story";
 import { matchApplicant, swapDraft } from "@/domain/matching";
@@ -6,7 +7,7 @@ import { record, toggleEntry } from "@/domain/history";
 import { countDay, countSeats, planOf } from "@/domain/seats";
 import { pastMoves, plannedMove } from "@/domain/transfer";
 import type { Workplace } from "@/domain/types";
-import { accept, answerMove, approveSwap, askToMove, cancelTransfer, editStaff, removeDepartment, renameDepartment, setLeaving, setStartDate, setTransfer } from "./actions";
+import { accept, answerMove, approveSwap, askToMove, cancelTransfer, editStaff, applySettings, setLeaving, setStartDate, setTransfer } from "./actions";
 
 const of = (w: Workplace, name: string) => w.staff.find((p) => p.name === name)!;
 const gap = (w: Workplace, dept: string, shift: string) => countSeats(w, {}, dept).find((s) => s.shift.id === shift)!.gap;
@@ -44,11 +45,12 @@ describe("부서 이동", () => {
     expect(of(toggleEntry(saved, saved.log[0].id), p.name)).toEqual(p);
   });
   it("옮기기 전에 그만두면 이동도 거두고, 부서를 지우면 옮긴 부서로 간다", () => {
+    const change = (fn: (d: SettingsDraft) => SettingsDraft) => applySettings(fn(draftOf(w)))(w);
     const left = setLeaving(p.id, "2027-01-18", "")(w);
     expect(plannedMove(of(left, p.name))).toBeUndefined();
-    expect(plannedMove(of(removeDepartment("dept-3", "dept-2")(w), p.name))!.to.dept).toBe("dept-2");
-    expect(plannedMove(of(removeDepartment("dept-3", "dept-1")(w), p.name))!.to).toEqual({ dept: "dept-1", shift: "A" });
-    expect(plannedMove(of(renameDepartment("dept-3", "약무")(w), p.name))!.toName).toBe("약무 A");
+    expect(plannedMove(of(change(removeDept("dept-3", "dept-2")), p.name))!.to.dept).toBe("dept-2");
+    expect(plannedMove(of(change(removeDept("dept-3", "dept-1")), p.name))!.to).toEqual({ dept: "dept-1", shift: "A" });
+    expect(plannedMove(of(change(renameDept("dept-3", "약무")), p.name))!.toName).toBe("약무 A");
   });
 });
 

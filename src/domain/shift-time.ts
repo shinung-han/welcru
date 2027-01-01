@@ -19,9 +19,9 @@ export function finishTime(text: string): string {
 }
 
 /** 시작이 이른 순서. 시작이 같으면 끝이 이른 순서다. 아직 다 적지 않은 시간대는 맨 아래에 둔다. */
-export function sortShifts(shifts: Shift[]): Shift[] {
+export function sortShifts<T extends Pick<Shift, "start" | "end">>(shifts: T[]): T[] {
   const minutes = (t: string) => (isTime(t) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) : Infinity);
-  const end = (s: Shift) => minutes(s.end) + (s.end <= s.start ? 1440 : 0);
+  const end = (s: T) => minutes(s.end) + (s.end <= s.start ? 1440 : 0);
   const order = (a: number, b: number) => (a === b ? 0 : a - b);
   return [...shifts].sort((a, b) => order(minutes(a.start), minutes(b.start)) || order(end(a), end(b)));
 }

@@ -1,13 +1,12 @@
 "use client";
 
-import { deptName } from "@/domain/department";
+import { deptName, hoursOf } from "@/domain/department";
 import { Phone, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ButtonLink } from "@/components/button";
 import { CallForm } from "@/components/call-form";
 import { PageTitle } from "@/components/page-title";
 import { unclearItems } from "@/domain/matching";
-import { shiftsWithHours } from "@/domain/shift-name";
 import { useWorkplace } from "@/state/store";
 
 export function CallView({ id }: { id: string }) {
@@ -28,9 +27,9 @@ export function CallView({ id }: { id: string }) {
   return (
     <>
       <PageTitle back={back} title={`${a.name} 님에게 ${n === 1 ? "한" : "두"} 가지만 물어보면 됩니다`}>
-        {a.answers && `${deptName(w.departments, a.dept)}에 지원했고 ${shiftsWithHours(w.shifts, a.answers.shifts)} 근무가 가능합니다. `}답이 없거나 서로 다른 사람에게만 통화를 권합니다.
+        {a.answers && `${deptName(w.departments, a.dept)}에 지원했고 ${hoursOf(w, a.dept, a.answers.shifts)} 근무가 가능합니다. `}답이 없거나 서로 다른 사람에게만 통화를 권합니다.
       </PageTitle>
-      <a href={`tel:${a.phone}`} className="press flex min-h-14 items-center gap-3 self-start rounded-pill bg-fill py-2 pr-6 pl-2.5 font-semibold hover:bg-line">
+      <a href={`tel:${a.phone}`} className="press flex min-h-14 items-center gap-3 self-start rounded-pill py-2 pr-6 pl-2.5 font-semibold hover:bg-ink/6">
         <span className="flex size-10 items-center justify-center rounded-pill bg-ink text-white"><Phone aria-hidden className="size-[18px]" /></span>{a.phone}
       </a>
       <CallForm a={a} w={w} onSaved={() => router.push("/today")} />

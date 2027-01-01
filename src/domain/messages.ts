@@ -1,19 +1,20 @@
-import { addDays, formatClock, formatDay, formatDayFull, formatHours } from "./dates";
-import { deptName } from "./department";
+import { addDays, formatClock, formatDay, formatDayFull } from "./dates";
+import { deptName, shiftsOf, timesOf } from "./department";
 import { minutesPer } from "./interview";
 import { trainingOf, trainingPayday } from "./onboarding";
+import { hoursText } from "./shift-name";
 import { fill, holesIn, templatesFor, type Values } from "./templates";
 import type { Applicant, Message, ShiftId, Workplace } from "./types";
 
 export const PLACE = "1층 안내 데스크";
-const shiftOf = (a: Applicant, w: Workplace) => w.shifts.find((s) => a.answers?.shifts.includes(s.id));
+const shiftOf = (a: Applicant, w: Workplace) => timesOf(w, a.dept).find((s) => a.answers?.shifts.includes(s.id));
 /** 문자에 적는 짧은 이름. "한빛 빌딩 시설운영" → "한빛 빌딩" */
 export const shortPlace = (name: string) => name.trim().replace(/\s+(시설)?(운영|관리)$/, "");
 const place = (w: Workplace) => shortPlace(w.name);
 
 /** 문자 안에 그대로 적는 질문. 지원자는 답장으로 답한다. */
-const questions = (w: Workplace) => [
-  `1. 일할 수 있는 시간을 모두: ${w.shifts.map((s) => `${s.name}(${formatHours(s)})`).join(", ")}`,
+const questions = (w: Workplace, a: Applicant) => [
+  `1. 일할 수 있는 시간을 모두: ${shiftsOf(w, a.dept).map((s) => `${s.name}(${hoursText(s)})`).join(", ")}`,
   "2. 주말 근무: 매주, 격주, 평일만 중 하나",
   "3. 고른 시간에 맞춰 출근할 수 있는지",
   "4. 시작할 수 있는 날짜",
@@ -25,8 +26,8 @@ const REPLY = "번호와 함께 짧게 답장해 주세요.";
 type Extra = { shift?: ShiftId };
 const PURGE_AFTER = 7;
 const workText = (a: Applicant, w: Workplace, extra: Extra) => {
-  const s = w.shifts.find((x) => x.id === extra.shift) ?? shiftOf(a, w);
-  return s ? `${a.dept ? `${deptName(w.departments, a.dept)} ` : ""}${s.name} 근무(${formatHours(s)})` : "근무";
+  const s = timesOf(w, a.dept).find((x) => x.id === extra.shift) ?? shiftOf(a, w);
+  return s ? `${a.dept ? `${deptName(w.departments, a.dept)} ` : ""}${s.name} 근무(${hoursText(s)})` : "근무";
 };
 const whenText = (a: Applicant) => (a.interview ? `${formatDayFull(a.interview.on)} ${formatClock(a.interview.at)}` : "");
 /** 서류를 지우는 날. 알린 날부터 7일 안이다. */
@@ -38,7 +39,7 @@ export function valuesOf(a: Applicant, w: Workplace, extra: Extra = {}): Values 
   const hire = a.outcome?.result === "합격" ? w.hires.find((h) => h.applicantId === a.id) : undefined;
   const t = hire && trainingOf(hire);
   return [
-    ["이름", a.name], ["사업장", place(w)], ["면접 일시", whenText(a)], ["근무", workText(a, w, extra)], ["질문 목록", questions(w)],
+    ["이름", a.name], ["사업장", place(w)], ["면접 일시", whenText(a)], ["근무", workText(a, w, extra)], ["질문 목록", questions(w, a)],
     ["파기일", a.outcome && a.outcome.result !== "합격" ? dropText(a, w) : ""],
     ["교육 기간", t ? trainingText(t) : ""], ["발령일", hire?.startsOn ? formatDay(hire.startsOn) : ""], ["급여일", t ? formatDay(trainingPayday(hire, w.payday)!) : ""],
   ];
@@ -72,9 +73,9 @@ export function basicMessage(kind: Message["kind"], a: Applicant, w: Workplace, 
       if (a.interview?.movedFrom) return `${a.name} 님, ${place(w)}입니다. 말씀하신 대로 면접 시간을 ${when}로 바꾸었습니다. ${PLACE}에서 뵙겠습니다. 다시 바꿔야 하면 답장 주세요.`;
       return `${a.name} 님, ${when}에 ${place(w)} ${PLACE}에서 뵙겠습니다. 면접은 ${minutesPer(w)}분 정도입니다. 오실 수 있는지 답장으로 알려 주세요.`;
     case "답 부탁":
-      return `${a.name} 님, ${place(w)}입니다. 지원해 주셔서 감사합니다. 맞는 근무 시간을 찾으려고 여쭤봅니다. ${REPLY}\n${questions(w)}`;
+      return `${a.name} 님, ${place(w)}입니다. 지원해 주셔서 감사합니다. 맞는 근무 시간을 찾으려고 여쭤봅니다. ${REPLY}\n${questions(w, a)}`;
     case "조건 다시 묻기":
-      return `${a.name} 님, ${place(w)}입니다. 지난번에 다시 연락드려도 된다고 하셔서 여쭤봅니다. ${work}에 자리가 났습니다. 지금 상황에 맞춰 ${REPLY}\n${questions(w)}`;
+      return `${a.name} 님, ${place(w)}입니다. 지난번에 다시 연락드려도 된다고 하셔서 여쭤봅니다. ${work}에 자리가 났습니다. 지금 상황에 맞춰 ${REPLY}\n${questions(w, a)}`;
     case "통화 부탁":
       return `${a.name} 님, 지원하신 내용 중 한 가지를 여쭤보려고 전화드렸습니다. 편하신 시간을 답해 주시면 다시 전화드리겠습니다.`;
     case "다른 시간대 묻기":

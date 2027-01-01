@@ -9,11 +9,11 @@ import { DateInput } from "@/components/date-input";
 import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
 import { daysBetween, formatDay, formatDayFull } from "@/domain/dates";
-import { dueHires, missingPapers, PAPERS, nextOf, PHASES, payToApply, stageOf, stepsOf, TALK_STEPS, trainingOf, trainingPayday, dueOf, unpaidHires } from "@/domain/onboarding";
+import { dueHires, missingPapers, PAPERS, nextOf, PHASES, payToApply, isAutoStart, stageOf, stepsOf, TALK_STEPS, trainingOf, trainingPayday, dueOf, unpaidHires } from "@/domain/onboarding";
 import { activeSwapOf } from "@/domain/matching";
 import { seatAt } from "@/domain/seats";
-import { deptName, placeName } from "@/domain/department";
-import { shiftName, shiftsWithHours } from "@/domain/shift-name";
+import { deptName, hoursOf, placeName, shiftsOf } from "@/domain/department";
+import { shiftName } from "@/domain/shift-name";
 import { ONBOARDING_STEPS, type Hire, type OnboardingStep, type Workplace } from "@/domain/types";
 import { forEach, giveUpJoining, leaveJob, saveTalk, setPapers, setStartDate, setStep, setTraining, setUnpaid, solveUnpaid } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
@@ -111,6 +111,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
         )}
         {!h.left && h.applicantId && <PlaceNote h={h} w={w} />}
         {!h.left && gap !== null && gap <= 0 && <p className="pt-2 text-label text-signal">교육이 끝나기 전에 발령일이 잡혀 있습니다. 날짜를 확인해 주세요.</p>}
+        {!h.left && !h.staffId && isAutoStart(h) && <p className="pt-2 text-label text-sub">발령일은 교육이 끝난 다음 평일로 자동으로 정한 날짜입니다. 실제와 다르면 바꿔 주세요.</p>}
         {!h.left && gap !== null && gap > 3 && <p className="pt-2 text-label text-sub">교육이 끝나고 {gap}일 뒤에 발령합니다.</p>}
         {PHASES.map((p) => (
           <div key={p.name} className="pt-6">
@@ -154,7 +155,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
       {!h.left && h.staffId && steps.some((s) => TALK_STEPS.includes(s.step) && !s.done) && <Talk key={h.talks.length} h={h} w={w} step={TALK_STEPS.find((s) => !h.done[s])!} />}
       {h.left ? (
         <section className="flex flex-col items-start gap-4 rounded-panel bg-ink p-7 text-white">
-          <div><h2 className="text-title font-bold">{deptName(w.departments, h.dept)} {shiftsWithHours(w.shifts, [h.shift])}에 빈자리가 생겼습니다</h2><p className="text-on-ink-sub">본인이 말한 이유: {h.left.reason}</p></div>
+          <div><h2 className="text-title font-bold">{deptName(w.departments, h.dept)} {hoursOf(w, h.dept, [h.shift])}에 빈자리가 생겼습니다</h2><p className="text-on-ink-sub">본인이 말한 이유: {h.left.reason}</p></div>
           <ButtonLink tone="inverse" icon={ArrowRight} href={`/joining/${h.id}/refill`}>빈자리 채우기</ButtonLink>
         </section>
       ) : ending ? <Ending h={h} w={w} onClose={() => setEnding(false)} /> : (
@@ -241,6 +242,13 @@ function Talk({ h, w, step }: { h: Hire; w: Workplace; step: OnboardingStep }) {
   const [wish, setWish] = useState("");
   const [wishDept, setWishDept] = useState("");
   const [note, setNote] = useState("");
+  /** 고른 부서가 지금 시간대를 쓰지 않으면 그 부서의 시간대 중에서 골라야 한다. */
+  const stay = (dept: string) => shiftsOf(w, dept).some((s) => s.id === h.shift);
+  const pickWishDept = (dept: string) => {
+    const list = shiftsOf(w, dept || h.dept);
+    setWishDept(dept);
+    if (wish ? !list.some((s) => s.id === wish) : dept && !stay(dept)) setWish(dept ? list[0].id : "");
+  };
   const ready = plan && (plan !== "옮기고 싶음" || wish || wishDept);
   return (
     <section className="flex flex-col gap-3 rounded-panel bg-fill p-6">
@@ -249,13 +257,13 @@ function Talk({ h, w, step }: { h: Hire; w: Workplace; step: OnboardingStep }) {
       <ChoiceGroup label="앞으로의 생각" options={PLANS} value={plan ? [plan] : []} onPick={setPlan} onFill />
       {plan === "옮기고 싶음" && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <select aria-label="옮기고 싶은 부서" value={wishDept} onChange={(e) => setWishDept(e.target.value)} className={inputLook}>
+        <select aria-label="옮기고 싶은 부서" value={wishDept} onChange={(e) => pickWishDept(e.target.value)} className={inputLook}>
           <option value="">지금 부서 그대로</option>
           <DeptOptions of={w.departments} without={h.dept} />
         </select>
         <select aria-label="옮기고 싶은 시간대" value={wish} onChange={(e) => setWish(e.target.value)} className={inputLook}>
-          <option value="">{wishDept ? "지금 시간대 그대로" : "어느 시간대인가요?"}</option>
-          <ShiftOptions of={w.shifts} without={h.shift} />
+          {(!wishDept || stay(wishDept)) && <option value="">{wishDept ? "지금 시간대 그대로" : "어느 시간대인가요?"}</option>}
+          <ShiftOptions of={shiftsOf(w, wishDept || h.dept)} without={h.shift} />
         </select>
         </div>
       )}

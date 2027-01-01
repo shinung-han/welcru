@@ -1,12 +1,14 @@
 "use client";
 
-import { FileSpreadsheet, GitCompareArrows, UserPlus } from "lucide-react";
+import { Download, Ellipsis, GitCompareArrows, UserPlus } from "lucide-react";
 import { useCallback, useDeferredValue, useState } from "react";
 import { ActDialog, fits } from "@/components/act-dialog";
 import { Button, ButtonLink } from "@/components/button";
 import { CheckBox } from "@/components/check-box";
+import { MoreMenu } from "@/components/more-menu";
 import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
+import { comparable } from "@/domain/compare";
 import { deptName } from "@/domain/department";
 import { unclearItems } from "@/domain/matching";
 import { nextStep, type Mode } from "@/domain/next-step";
@@ -65,6 +67,8 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
   const able = shown.filter((r) => selectable(r.a)).map((r) => r.a.id);
   // 찾기로 가려진 사람은 고른 사람에서 뺀다.
   const going = picked.filter((x) => able.includes(x));
+  const met = w.applicants.filter(comparable).length;
+  const pair = w.applicants.filter((a) => going.includes(a.id) && comparable(a)).map((a) => a.id);
   const askable = w.postings.filter((p) => !p.result);
 
   const download = () => downloadSheet(`지원자-${w.today}`, ["이름", "연락처", "지원 부서", "상태", "가능한 시간대", "주말", "시작 가능일", "다음 할 일"], shown.map(({ a, status }) => [
@@ -75,7 +79,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
     <>
       <PageTitle
         title={rows.length ? `지원자 ${rows.length}명 중 ${rows.length - waiting}명의 조건을 확인했습니다` : "아직 지원자가 없습니다"}
-        actions={<><ButtonLink tone="secondary" icon={GitCompareArrows} href="/compare">비교</ButtonLink><Button tone="secondary" icon={FileSpreadsheet} onClick={download}>엑셀</Button><ButtonLink icon={UserPlus} href="/people/add">지원자 추가</ButtonLink></>}
+        actions={<>{met > 0 && <ButtonLink tone="secondary" icon={GitCompareArrows} href="/compare">면접자 비교</ButtonLink>}<ButtonLink icon={UserPlus} href="/people/add">지원자 추가</ButtonLink>{rows.length > 0 && <MoreMenu label="더 보기" icon={Ellipsis} items={[{ icon: Download, text: "엑셀로 내려받기", run: download }]} />}</>}
       >
         {rows.length > 0 && `${waiting ? `나머지 ${waiting}명은 아직 조건을 모릅니다. ` : ""}${count("다시 온 지원자")}명은 전에도 지원했습니다.`}
       </PageTitle>
@@ -119,6 +123,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
           {([["질문", "질문 문자"], ["면접", "면접 제안"], ["보류", "보류"], ["불합격", "불합격"], ["삭제", "삭제"]] as const).map(([mode, label]) => (
             <Button key={mode} tone="inverse" disabled={!w.applicants.some((a) => going.includes(a.id) && fits(a, mode, w))} icon={iconOf(label)} className="min-h-11 px-4 text-label" onClick={() => setActing({ ids: going, mode })}>{label}</Button>
           ))}
+          {pair.length > 1 && <ButtonLink tone="inverse" icon={GitCompareArrows} href={`/compare?ids=${pair.join(",")}`} className="min-h-11 px-4 text-label">{pair.length === going.length ? "비교" : `면접자 ${pair.length}명 비교`}</ButtonLink>}
           <button type="button" onClick={() => setPicked([])} className="min-h-11 px-3 text-label text-on-ink-sub underline">선택 취소</button>
         </div>
       )}

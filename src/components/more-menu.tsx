@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 type Item = { icon: LucideIcon; text: string; /** 위 항목과 선으로 나눈다. */ apart?: boolean; run: () => void };
-const WIDTH = 168;
+const WIDTH = 200;
 
 /** 자주 쓰지 않는 일을 담는 작은 메뉴. 브라우저의 popover라 목록에 가려지거나 잘리지 않고, 바깥이나 Esc를 누르면 닫힌다. */
 export function MoreMenu({ label, icon: Icon, items }: { label: string; icon: LucideIcon; items: Item[] }) {
@@ -20,7 +20,7 @@ export function MoreMenu({ label, icon: Icon, items }: { label: string; icon: Lu
   }
   return (
     <>
-      <button type="button" aria-label={label} aria-haspopup="true" aria-expanded={Boolean(at)} onClick={(e) => open(e.currentTarget)} className="press flex size-11 shrink-0 items-center justify-center rounded-pill border border-line bg-white hover:border-ink">
+      <button type="button" aria-label={label} aria-haspopup="true" aria-expanded={Boolean(at)} onClick={(e) => open(e.currentTarget)} className="press flex size-11 shrink-0 items-center justify-center rounded-pill hover:bg-ink/6">
         <Icon aria-hidden className="size-[18px]" />
       </button>
       {at && createPortal(

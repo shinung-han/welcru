@@ -10,11 +10,11 @@ import { PageTitle } from "@/components/page-title";
 import { CountRow } from "@/components/rows";
 import { ChoiceGroup } from "@/components/choice-group";
 import { formatHours } from "@/domain/dates";
-import { deptName, placeName } from "@/domain/department";
+import { deptName, hoursOf, placeName, shiftsOf } from "@/domain/department";
 import { staffState } from "@/domain/staff";
 import { activeSwapOf, matchApplicant, overHires, swapsForHire } from "@/domain/matching";
 import { capacityOf, countSeats, planOf, totalGap, totalOver } from "@/domain/seats";
-import { shiftName, shiftsWithHours } from "@/domain/shift-name";
+import { hoursText, shiftName } from "@/domain/shift-name";
 import { buildTimeline } from "@/domain/timeline";
 import type { SwapCase, Workplace } from "@/domain/types";
 import { PEOPLE_STATUSES, statusOf, tasksOf } from "@/domain/today";
@@ -62,7 +62,7 @@ export function BoardView() {
   const seats = countSeats(w, showAfter ? plan : {}, dept);
   const byDept = w.departments.map((d) => ({ d, seats: countSeats(w, showAfter ? plan : {}, d.id) }));
   const gap = totalGap(seats);
-  const line = buildTimeline(w.shifts);
+  const line = buildTimeline(shiftsOf(w, dept));
   const { total, rest } = capacityOf(w);
   const need = dept ? seats.reduce((n, s) => n + s.need, 0) : total;
   const over = totalOver(seats);
@@ -95,7 +95,7 @@ export function BoardView() {
     title: `옮기면 빈자리가 ${now}명에서 ${totalGap(countSeats(w, plan, dept))}명으로 줄어듭니다`,
     children: (
       <p>
-            {deptName(w.departments, swap.staff.dept)} {shiftsWithHours(w.shifts, [swap.from])}에서 일하는 {swap.staff.name} 님이 {swap.toDept && `${deptName(w.departments, swap.toDept)} `}{shiftsWithHours(w.shifts, [swap.to])}로 옮기고, 비는 자리에 {hired ? "합격한" : "지원자"} {swap.applicant.name} 님이 들어온 모습입니다.{" "}
+            {deptName(w.departments, swap.staff.dept)} {hoursOf(w, swap.staff.dept, [swap.from])}에서 일하는 {swap.staff.name} 님이 {swap.toDept && `${deptName(w.departments, swap.toDept)} `}{hoursOf(w, swap.toDept ?? swap.staff.dept, [swap.to])}로 옮기고, 비는 자리에 {hired ? "합격한" : "지원자"} {swap.applicant.name} 님이 들어온 모습입니다.{" "}
             <strong className="font-semibold text-ink">미리보기일 뿐, 실제 배치는 바뀌지 않았습니다.</strong>
           </p>
     ),
@@ -153,7 +153,7 @@ export function BoardView() {
           {seats.map(({ shift, need: quota, filled: have, gap: empty, over }, i) => {
             const people = tags(shift.id);
             // 전체를 볼 때는 어느 부서의 빈자리인지 글로 적는다. 이름표가 있으면 짧게 줄이되 줄은 남겨 시간이 위아래로 움직이지 않게 한다.
-            const split = dept ? "" : byDept.flatMap((x) => { const g = x.seats[i].gap; const o = x.seats[i].over; return [...(g ? [`${x.d.name} ${g}`] : []), ...(o ? [`${x.d.name} ${o}명 초과`] : [])]; }).join(", ");
+            const split = dept ? "" : byDept.flatMap((x) => { const at = x.seats.find((s) => s.shift.id === shift.id); const g = at?.gap; const o = at?.over; return [...(g ? [`${x.d.name} ${g}`] : []), ...(o ? [`${x.d.name} ${o}명 초과`] : [])]; }).join(", ");
             const twoLines = !dept && (empty + over + before[i].gap + before[i].over > 0);
             // 동그라미 수와 "+몇"을 더하면 늘 오른쪽 빈자리 수와 같다.
             const fits = people.length ? (people.length > 1 || people[0].text.length > 9 ? 1 : 3) : 4;
@@ -170,7 +170,7 @@ export function BoardView() {
                     style={{ animationDelay: `${i * 0.08}s`, "--left": `${line.bars[i].left}%`, "--width": `${line.bars[i].width}%` } as React.CSSProperties}
                   >
                     <span className="flex min-w-0 flex-col overflow-hidden leading-[1.4]">
-                      <span className="text-label font-medium whitespace-nowrap">{formatHours(shift)}</span>
+                      <span className="truncate text-label font-medium" title={hoursText(shift)}>{formatHours(shift)}{shift.hours && <span className="font-normal text-sub"> (일부 다름)</span>}</span>
                       {twoLines && <span className="truncate text-note text-sub" title={split}>{people.length ? (empty ? `빈자리 ${empty}` : over ? `${over}명 초과` : "채워짐") : split}</span>}
                     </span>
                     <span className="flex shrink-0 items-center gap-1.5">
@@ -212,6 +212,9 @@ export function BoardView() {
             );
           })}
         </ul>
+        {!dept && w.shifts.some((s) => s.hours) && (
+          <p className="pt-3 text-label text-sub">부서마다 시각이 다른 곳: {w.shifts.flatMap((s) => Object.entries(s.hours ?? {}).map(([d, h]) => `${placeName(w, d, s.id)} ${formatHours(h)}`)).join(", ")}</p>
+        )}
       </section>
 
       {looking && <SeatDialog shift={looking} dept={dept} onClose={() => setLooking("")} />}

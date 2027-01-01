@@ -11,6 +11,10 @@ export type DeptId = string;
 export type Department = { id: DeptId; name: string };
 export type Need = { weekday: number; weekend: number };
 
+/**
+ * 시간대. 같은 이름("A")은 여러 부서가 함께 쓰고, 어느 부서가 쓰는지는 needs에 그 부서가 있는지로 정한다.
+ * 부서마다 시각이 다르면 hours에 적는다. 화면에서는 shiftsOf로 그 부서의 시간대만 꺼내 쓴다.
+ */
 export type Shift = {
   id: ShiftId;
   name: string;
@@ -20,6 +24,8 @@ export type Shift = {
   weekdayNeed: number;
   weekendNeed: number;
   needs?: Record<DeptId, Need>;
+  /** start, end와 시각이 다른 부서만 적는다. */
+  hours?: Record<DeptId, { start: string; end: string }>;
 };
 
 export type Place = { dept: DeptId; shift: ShiftId };

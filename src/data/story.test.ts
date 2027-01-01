@@ -26,7 +26,7 @@ describe("날짜 넘기기", () => {
     expect(counts(jan29)).toEqual([50, 38, 24, 18, 6]);
     expect(totalGap(countSeats(jan29))).toBe(0);
     expect(reportRows(jan29).map((r) => [r.name, r.now, r.coming])).toEqual([
-      ["D", 38, ["서라온", "류새봄"]], ["A", 19, ["문하람"]], ["E", 25, []], ["N", 13, ["노다온", "차은결"]],
+      ["D", 38, ["서라온", "류새봄"]], ["A", 15, ["문하람"]], ["B", 4, []], ["E", 25, []], ["N", 13, ["노다온", "차은결"]],
     ]);
     expect(jan29.staff.find((p) => p.name === "한이든")?.shift).toBe("D");
   });

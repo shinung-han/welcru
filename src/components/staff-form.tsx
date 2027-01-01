@@ -11,6 +11,7 @@ import { DateInput } from "./date-input";
 import { inputLook } from "./text-field";
 import { FormActions } from "./form-actions";
 import { changed } from "@/domain/changed";
+import { shiftsOf } from "@/domain/department";
 import { DeptOptions, ShiftOptions } from "./options";
 
 export type StaffDraft = Pick<Staff, "name" | "dept" | "shift" | "weekend" | "phone" | "joinedOn" | "wish">;
@@ -27,10 +28,15 @@ export function StaffForm({ start, joinedFixed, gone, onSave, onCancel }: {
 }) {
   const w = useWorkplace();
   const [d, setD] = useState(start);
+  /** 그 부서가 쓰는 시간대면 그대로, 아니면 그 부서의 첫 시간대 */
+  const fit = (dept: string, shift: string) => { const list = shiftsOf(w, dept); return list.some((s) => s.id === shift) ? shift : list[0].id; };
   const edit = (patch: Partial<StaffDraft>) => setD({ ...d, ...patch });
   const wished = { dept: d.wish?.dept ?? "", shift: d.wish && d.wish.shift !== d.shift ? d.wish.shift : "" };
+  const stay = !wished.dept || fit(wished.dept, d.shift) === d.shift;
   // 희망을 고치면 오늘 들은 것으로, 그대로 두면 전에 들은 날로 남긴다.
-  const setWish = (dept: string, shift: string, base = d) => {
+  const setWish = (dept: string, at: string, base = d) => {
+    // 희망한 부서에 지금 시간대가 없으면 "그대로"가 될 수 없어 그 부서의 첫 시간대를 고른다.
+    const shift = dept && dept !== base.dept && !at ? (fit(dept, base.shift) === base.shift ? "" : fit(dept, "")) : at;
     const next = withWish(base, dept, shift, w.today);
     setD(next.wish && next.wish.dept === start.wish?.dept && next.wish.shift === start.wish?.shift ? { ...next, wish: start.wish } : next);
   };
@@ -49,17 +55,17 @@ export function StaffForm({ start, joinedFixed, gone, onSave, onCancel }: {
         <label className={label}>이름<input value={d.name} maxLength={20} onChange={(e) => edit({ name: e.target.value })} className={inputLook} /></label>
         <label className={label}>연락처<input type="tel" value={d.phone ?? ""} placeholder="010-0000-0000" onChange={(e) => edit({ phone: e.target.value })} onBlur={() => d.phone && digits(d.phone).length === 11 && edit({ phone: formatPhone(d.phone) })} className={inputLook} /></label>
         <label className={label}>부서
-          <select disabled={fixed} value={d.dept} onChange={(e) => setWish(wished.dept, wished.shift, { ...d, dept: e.target.value })} className={inputLook}><DeptOptions of={w.departments} /></select>
+          <select disabled={fixed} value={d.dept} onChange={(e) => { const dept = e.target.value; setWish(wished.dept, fit(wished.dept || dept, wished.shift), { ...d, dept, shift: fit(dept, d.shift) }); }} className={inputLook}><DeptOptions of={w.departments} /></select>
         </label>
         <label className={label}>평일 시간대
-          <select disabled={fixed} value={d.shift} onChange={(e) => setWish(wished.dept, wished.shift, { ...d, shift: e.target.value })} className={inputLook}><ShiftOptions of={w.shifts} /></select>
+          <select disabled={fixed} value={d.shift} onChange={(e) => setWish(wished.dept, wished.shift, { ...d, shift: e.target.value })} className={inputLook}><ShiftOptions of={shiftsOf(w, d.dept)} /></select>
         </label>
         <label className={label}>주말 근무
           <select value={d.weekend} onChange={(e) => edit({ weekend: e.target.value as Staff["weekend"] })} className={inputLook}>{["없음", "격주", "고정"].map((x) => <option key={x}>{x}</option>)}</select>
         </label>
         {!gone && !fixed && (
           <label className={label}>옮기고 싶은 부서
-            <select value={wished.dept} onChange={(e) => setWish(e.target.value, wished.shift)} className={inputLook}>
+            <select value={wished.dept} onChange={(e) => setWish(e.target.value, wished.shift && fit(e.target.value || d.dept, wished.shift))} className={inputLook}>
               <option value="">없음</option>
               <DeptOptions of={w.departments} without={d.dept} />
             </select>
@@ -68,8 +74,8 @@ export function StaffForm({ start, joinedFixed, gone, onSave, onCancel }: {
         {!gone && !fixed && (
           <label className={label}>옮기고 싶은 시간대
             <select value={wished.shift} onChange={(e) => setWish(wished.dept, e.target.value)} className={inputLook}>
-              <option value="">{wished.dept ? "지금 시간대 그대로" : "없음"}</option>
-              <ShiftOptions of={w.shifts} without={d.shift} />
+              {stay && <option value="">{wished.dept ? "지금 시간대 그대로" : "없음"}</option>}
+              <ShiftOptions of={shiftsOf(w, wished.dept || d.dept)} without={d.shift} />
             </select>
           </label>
         )}

@@ -11,14 +11,13 @@ import { Button, ButtonLink } from "@/components/button";
 import { interviewState } from "@/components/interview-panels";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
-import { deptName } from "@/domain/department";
+import { deptName, hoursOf } from "@/domain/department";
 import { inputLook } from "@/components/text-field";
 import { formatClock, formatDay, formatDayFull, formatStamp } from "@/domain/dates";
 import { daysSinceInterview } from "@/domain/interview";
 import { matchApplicant, unclearItems, type Match } from "@/domain/matching";
 import { wasAsked } from "@/domain/messages";
 import { explainNoSeat, nextStep, type Mode } from "@/domain/next-step";
-import { shiftsWithHours } from "@/domain/shift-name";
 import { REVIEW_ITEMS, type Applicant, type Workplace } from "@/domain/types";
 import { canRemove, reopen, setApplicantDept, setWaiting } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
@@ -32,7 +31,7 @@ function titleOf(a: Applicant, m: Match, w: Workplace): string {
   if (a.later) return `${a.name} 님의 면접 일정을 다시 잡아야 합니다`;
   if (a.interview) return `${a.name} 님은 ${formatDay(a.interview.on)}에 면접을 봅니다`;
   switch (m.status) {
-    case "바로 배치 가능": return `${a.name} 님은 ${a.dept ? `${deptName(w.departments, a.dept)} ` : ""}${shiftsWithHours(w.shifts, m.shifts)}에 바로 배치할 수 있습니다`;
+    case "바로 배치 가능": return `${a.name} 님은 ${a.dept ? `${deptName(w.departments, a.dept)} ` : ""}${hoursOf(w, a.dept, m.shifts)}에 바로 배치할 수 있습니다`;
     case "자리 조정 필요": return `${a.name} 님은 근무자가 옮기면 배치할 수 있습니다`;
     case "답을 기다리는 중": return wasAsked(w, a.id) ? `${a.name} 님의 답장을 기다리고 있습니다` : `${a.name} 님은 새 지원자입니다`;
     default: return `${a.name} 님에게 지금 맞는 자리가 없습니다`;
@@ -75,7 +74,7 @@ export function PersonView({ id }: { id: string }) {
         </>}
         {met && (a.review || a.request || a.outcome) && !goes(`/review/${a.id}`) && <ButtonLink tone="secondary" icon={ClipboardCheck} href={`/review/${a.id}`}>{a.outcome ? "결정 기록" : "결정"}</ButtonLink>}
         {a.interview && a.interview.attended !== false && !a.outcome && !goes(`/interview/${a.id}`) && <ButtonLink tone="secondary" icon={NotebookPen} href={`/interview/${a.id}`}>{a.review ? "메모 수정" : "면접 메모"}</ButtonLink>}
-        {met && a.review && <ButtonLink tone="secondary" icon={GitCompareArrows} href={`/compare?shift=${a.answers?.shifts[0] ?? ""}`}>비교</ButtonLink>}
+        {met && a.review && <ButtonLink tone="secondary" icon={GitCompareArrows} href={`/compare?ids=${a.id}`}>같은 자리 면접자와 비교</ButtonLink>}
         {open && a.answers && (a.waiting || m.status === "맞는 자리 없음") && (
           <Button tone="secondary" icon={Hourglass} onClick={() => updateWorkplace(setWaiting(a.id, !a.waiting), { kind: "지원자", text: `${a.name} 님을 대기 명단${a.waiting ? "에서 뺌" : "에 둠"}` })}>
             {a.waiting ? "대기 해제" : "대기"}

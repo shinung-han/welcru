@@ -1,6 +1,6 @@
 "use client";
 
-import { deptName } from "@/domain/department";
+import { deptName, shiftsOf } from "@/domain/department";
 import { ClipboardPaste, ListChecks, MessageSquare, Save, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -38,6 +38,7 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
   const [d, setD] = useState<ReplyDraft>(a.answers ? { ...a.answers, keepConsent: a.keepConsent ?? null } : EMPTY_REPLY);
   const [read, setRead] = useState<"" | "AI" | "규칙">("");
   const [busy, setBusy] = useState(false);
+  const shifts = shiftsOf(w, a.dept);
   const set = (patch: Partial<ReplyDraft>) => setD({ ...d, ...patch });
   const asked = w.messages.filter((m) => m.applicantId === a.id && m.sentAt).at(-1);
 
@@ -47,17 +48,17 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
     try {
       const res = await fetch("/api/read-reply", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text: text.trim(), today: w.today, shifts: w.shifts.map(({ id, name, start, end }) => ({ id, name, start, end })) }),
+        body: JSON.stringify({ text: text.trim(), today: w.today, shifts: shifts.map(({ id, name, start, end }) => ({ id, name, start, end })) }),
       });
-      if (res.ok) next = acceptReply(await res.json(), w.shifts, w.today);
+      if (res.ok) next = acceptReply(await res.json(), shifts, w.today);
     } catch { /* 연결되지 않으면 낱말 규칙으로 읽는다. */ }
     setRead(next ? "AI" : "규칙");
-    setD(next ?? readReply(text, w.shifts, w.today));
+    setD(next ?? readReply(text, shifts, w.today));
     setBusy(false);
   }
   const name = (sid: string) => w.shifts.find((s) => s.id === sid)!.name;
   const hard = new Map(d.shifts.map((s) => [`${name(s)}는 어려움`, s]));
-  const byLabel = new Map(w.shifts.map((s) => [shiftsWithHours(w.shifts, [s.id]), s.id]));
+  const byLabel = new Map(shifts.map((s) => [shiftsWithHours(shifts, [s.id]), s.id]));
   const toggle = (list: string[], x: string) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
   const before = a.answers && { ...a.answers, shifts: a.answers.shifts.toSorted(), keepConsent: a.keepConsent ?? null };
   const edited = !before || Boolean(text.trim()) || changed(before, { ...d, shifts: d.shifts.toSorted() });
@@ -65,7 +66,7 @@ function Form({ a, w }: { a: Applicant; w: Workplace }) {
 
   function save() {
     updateWorkplace(saveReply(a.id, {
-      shifts: w.shifts.filter((s) => d.shifts.includes(s.id)).map((s) => s.id), cannotReach: d.cannotReach!, weekend: d.weekend, canStartOn: d.canStartOn, experience: d.experience,
+      shifts: shifts.filter((s) => d.shifts.includes(s.id)).map((s) => s.id), cannotReach: d.cannotReach!, weekend: d.weekend, canStartOn: d.canStartOn, experience: d.experience,
     }, d.keepConsent ?? undefined, text, stampNow()), { kind: "지원자", text: `${a.name} 님의 근무 조건을 적음` });
     router.push(`/people/${a.id}`);
   }

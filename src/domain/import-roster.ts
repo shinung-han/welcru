@@ -1,4 +1,5 @@
 import { workingStaff } from "./staff";
+import { shiftsOf } from "./department";
 import { plannedMove } from "./transfer";
 import { daysInMonth, isWeekend } from "./dates";
 import type { RosterCell, Shift, ShiftId, Staff, Workplace } from "./types";
@@ -57,13 +58,14 @@ export function parseRosterRows(rows: unknown[][], w: Workplace): ReadRoster | {
   const added: string[] = [];
   body.forEach((row, i) => {
     const name = names[i];
-    const month = dayAt.map((c) => readCell(row[c], w.shifts));
     const known = byName.get(name);
+    const dept = w.departments.find((d) => d.name === text(row[deptAt]))?.id ?? known?.dept ?? w.departments[0].id;
+    // 그 부서가 쓰지 않는 시간대는 잘못 적었을 수 있어 읽지 못한 칸으로 두고 물어본다.
+    const month = dayAt.map((c) => readCell(row[c], shiftsOf(w, dept)));
     const shift = mainShift(month, w.roster.month) ?? known?.shift;
     // 한 번도 일하지 않는 새 이름은 근무자로 보지 않는다. (합계, 비고 줄)
     if (!shift) return;
     if (!known) added.push(name);
-    const dept = w.departments.find((d) => d.name === text(row[deptAt]))?.id ?? known?.dept ?? w.departments[0].id;
     const person: Staff = known
       // 옮길 날이 정해진 사람은 그날까지 지금 자리를 지킨다.
       ? plannedMove(known) ? known : { ...known, dept, shift, wish: known.wish?.shift === shift && (known.wish.dept ?? dept) === dept ? undefined : known.wish }

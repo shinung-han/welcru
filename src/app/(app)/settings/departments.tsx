@@ -1,104 +1,89 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowUp, Building2, LayoutGrid, Plus, Trash2, Users, X } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Building2, LayoutGrid, Plus, Trash2, Users, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useState } from "react";
 import { Button } from "@/components/button";
-import { inputLook } from "@/components/text-field";
-import { needOf, usesOf } from "@/domain/department";
-import { withRo } from "@/domain/josa";
-import type { Department } from "@/domain/types";
-import { addDepartment, moveDepartment, removeDepartment, renameDepartment } from "@/state/actions";
-import { updateWorkplace, useWorkplace } from "@/state/store";
 import { Guide } from "@/components/guide";
 import { SectionTitle } from "@/components/section-title";
-import { DeptOptions } from "@/components/options";
+import { inputLook } from "@/components/text-field";
+import { countSeats, sumSeats } from "@/domain/seats";
+import { addDept, moveDept, peopleIn, removeDept, renameDept, type DraftDept, type SettingsDraft } from "@/domain/settings-draft";
+import type { Workplace } from "@/domain/types";
+import { useWorkplace } from "@/state/store";
+import { FillBar, FillFigure, ShiftTiles } from "./fill";
+import type { Edit } from "./shifts-editor";
 
-const note = (text: string) => ({ kind: "배치" as const, text });
-
-/** 부서를 더하고, 이름과 순서를 바꾸고, 지운다. 바꾸는 즉시 저장한다. */
-export function Departments({ locked, onGo }: { locked: boolean; onGo: () => void }) {
+/** 부서를 더하고, 이름과 순서를 바꾸고, 지운다. 저장을 눌러야 반영된다. */
+export function Departments({ draft, next, edit }: { draft: SettingsDraft; next: Workplace; edit: Edit }) {
   const w = useWorkplace();
   const [name, setName] = useState("");
   const [removing, setRemoving] = useState<string | null>(null);
-  const taken = (text: string, id?: string) => w.departments.some((d) => d.id !== id && d.name === text.trim());
-  if (locked) {
-    return (
-      <div className="flex flex-col items-start gap-3 rounded-panel bg-fill p-7">
-        <p>정원을 고치는 중입니다. 저장한 뒤에 부서를 바꿀 수 있습니다.</p>
-        <Button tone="inverse" icon={ArrowLeft} onClick={onGo}>정원으로</Button>
-      </div>
-    );
+  const taken = (text: string, id?: string) => draft.depts.some((d) => d.id !== id && d.name.trim() === text.trim());
+  const names = next.shifts.map((s) => s.name);
+  function add() {
+    if (!name.trim() || taken(name)) return;
+    edit((d) => addDept(name.trim())(d, w));
+    setName("");
   }
   return (
     <>
       <SectionTitle icon={Building2}>부서 이름과 순서</SectionTitle>
-      <ul>
-        {w.departments.map((d, i) => {
-          const uses = usesOf(w, d.id);
+      <ul className="border-t border-line">
+        {draft.depts.map((d, i) => {
+          const seats = countSeats(next, {}, d.id);
+          const bad = !d.name.trim() || taken(d.name, d.id);
+          const needs = peopleIn(w, d.sources).any || d.slots.some((s) => s.weekday || s.weekend);
           return (
-            <motion.li layout="position" key={d.id} className="border-b border-line bg-white py-3">
+            <motion.li layout="position" key={d.id} className="flex flex-col gap-3 border-b border-line bg-white py-5">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <NameInput key={d.name} d={d} taken={(text) => taken(text, d.id)} />
-                <span className="min-w-0 flex-[1_1_170px] text-label text-sub">직원 {uses.staff}명, 평일 정원 {uses.need}명<span className="block text-note">{w.shifts.map((s) => `${s.name} ${needOf(s, d.id).weekday}`).join(", ")}</span></span>
-                <span className="flex items-center gap-1">
-                  <button type="button" aria-label={`${d.name} 위로`} disabled={i === 0} onClick={() => updateWorkplace(moveDepartment(d.id, -1), note(`${d.name} 부서의 순서를 바꿈`))} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill disabled:opacity-30"><ArrowUp aria-hidden className="size-[18px]" /></button>
-                  <button type="button" aria-label={`${d.name} 아래로`} disabled={i === w.departments.length - 1} onClick={() => updateWorkplace(moveDepartment(d.id, 1), note(`${d.name} 부서의 순서를 바꿈`))} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill disabled:opacity-30"><ArrowDown aria-hidden className="size-[18px]" /></button>
-                  {w.departments.length > 1 && <button type="button" aria-label={`${d.name} 지우기`} aria-expanded={removing === d.id} onClick={() => setRemoving(removing === d.id ? null : d.id)} className="min-h-11 px-3 text-label underline">삭제</button>}
+                <input aria-label={`${i + 1}번째 부서 이름`} aria-invalid={bad} value={d.name} maxLength={12} onChange={(e) => edit(renameDept(d.id, e.target.value))} className={`${inputLook} w-40 font-semibold`} />
+                <span className="flex min-w-[150px] flex-1 flex-col gap-1.5"><FillFigure {...sumSeats(seats)} /><FillBar {...sumSeats(seats)} /></span>
+                <span className="flex items-center">
+                  <IconButton label={`${d.name} 위로`} disabled={i === 0} onClick={() => edit(moveDept(d.id, -1))}><ArrowUp aria-hidden className="size-[18px]" /></IconButton>
+                  <IconButton label={`${d.name} 아래로`} disabled={i === draft.depts.length - 1} onClick={() => edit(moveDept(d.id, 1))}><ArrowDown aria-hidden className="size-[18px]" /></IconButton>
+                  {draft.depts.length > 1 && <IconButton label={`${d.name} 삭제`} onClick={() => (needs ? setRemoving(removing === d.id ? null : d.id) : edit(removeDept(d.id, draft.depts.find((x) => x.id !== d.id)!.id)))}><Trash2 aria-hidden className="size-[18px]" /></IconButton>}
                 </span>
               </div>
-              {removing === d.id && <Remove d={d} onClose={() => setRemoving(null)} />}
+              {bad && <span role="alert" className="text-note text-signal">{d.name.trim() ? "같은 이름의 부서가 있습니다." : "이름을 적어 주세요."}</span>}
+              <ShiftTiles seats={seats} names={names} />
+              {removing === d.id && <Remove d={d} others={draft.depts.filter((x) => x.id !== d.id)} onClose={() => setRemoving(null)} onRemove={(to) => { edit(removeDept(d.id, to)); setRemoving(null); }} />}
             </motion.li>
           );
         })}
       </ul>
-      <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (!name.trim() || taken(name)) return; updateWorkplace(addDepartment(name), note(`${name.trim()} 부서를 추가함`)); setName(""); }}>
+      <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
         <input aria-label="새 부서 이름" placeholder="새 부서 이름" value={name} maxLength={12} onChange={(e) => setName(e.target.value)} className={`${inputLook} flex-[0_1_220px]`} />
         <Button type="submit" tone="secondary" icon={Plus} disabled={!name.trim() || taken(name)}>부서 추가</Button>
         {taken(name) && name.trim() && <span role="alert" className="text-label text-signal">같은 이름의 부서가 있습니다.</span>}
       </form>
       <Guide items={[
         { icon: LayoutGrid, text: "직원, 지원자, 공고, 배치판에서 모두 이 이름과 순서를 씁니다." },
-        { icon: Users, text: "새 부서의 정원은 0명입니다. 위쪽 정원 탭에서 정해 주세요." },
+        { icon: Users, text: "새 부서는 첫 부서와 같은 시간대로 시작하고 정원은 0명입니다. 시간대와 정원에서 고쳐 주세요." },
         { icon: ArrowLeftRight, text: "직원의 부서는 직원 메뉴에서 한 사람씩 옮깁니다." },
       ]} />
     </>
   );
 }
 
-function NameInput({ d, taken }: { d: Department; taken: (text: string) => boolean }) {
-  const [text, setText] = useState(d.name);
-  const bad = !text.trim() || taken(text);
-  const save = () => {
-    if (bad) return setText(d.name);
-    if (text.trim() !== d.name) updateWorkplace(renameDepartment(d.id, text), note(`${d.name} 부서의 이름을 ${withRo(text.trim())} 바꿈`));
-  };
-  return (
-    <span className="flex flex-col">
-      <input aria-label={`${d.name} 부서 이름`} aria-invalid={bad} value={text} maxLength={12} onChange={(e) => setText(e.target.value)} onBlur={save} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} className={`${inputLook} w-44 font-semibold`} />
-      {bad && <span role="alert" className="pt-1 text-note text-signal">{text.trim() ? "같은 이름의 부서가 있습니다." : "이름을 적어 주세요."}</span>}
-    </span>
-  );
+function IconButton({ label, ...props }: { label: string } & React.ComponentProps<"button">) {
+  return <button type="button" aria-label={label} title={label} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill disabled:opacity-30" {...props} />;
 }
 
 /** 사람이나 정원이 있는 부서는 옮길 곳을 고른 뒤에만 지운다. */
-function Remove({ d, onClose }: { d: Department; onClose: () => void }) {
+function Remove({ d, others, onRemove, onClose }: { d: DraftDept; others: DraftDept[]; onRemove: (to: string) => void; onClose: () => void }) {
   const w = useWorkplace();
-  const uses = usesOf(w, d.id);
-  const others = w.departments.filter((x) => x.id !== d.id);
-  const [to, setTo] = useState(uses.any ? "" : others[0].id);
-  const target = others.find((x) => x.id === to);
+  const people = peopleIn(w, d.sources);
+  const [to, setTo] = useState("");
   return (
-    <div className="slide-in mt-3 flex flex-col gap-3 rounded-panel bg-fill p-6">
-      <p>{uses.any ? `${d.name}에 직원 ${uses.staff}명, 지원자와 입사, 이동 예정이나 희망 ${uses.others}명, 평일 정원 ${uses.need}명이 있습니다. 지우기 전에 옮길 부서를 골라 주세요. 정원도 함께 옮깁니다.` : `${d.name}에는 사람과 정원이 없어 바로 지울 수 있습니다.`}</p>
+    <div className="slide-in flex flex-col gap-3 rounded-panel bg-fill p-6">
+      <p>{d.name}에 직원 {people.staff}명, 지원자와 입사, 이동 예정이나 희망 {people.others}명, 평일 정원 {d.slots.reduce((n, s) => n + s.weekday, 0)}명이 있습니다. 어느 부서로 옮길까요? 정원도 함께 옮기고, 그 부서에 없는 시간대는 새로 생깁니다.</p>
       <div className="flex flex-wrap gap-2">
-        {uses.any && (
-          <select aria-label="옮길 부서" value={to} onChange={(e) => setTo(e.target.value)} className={inputLook}>
-            <option value="">옮길 부서</option>
-            <DeptOptions of={others} />
-          </select>
-        )}
-        <Button icon={Trash2} disabled={!target} onClick={() => { updateWorkplace(removeDepartment(d.id, to), note(uses.any ? `${d.name} 부서를 지우고 ${withRo(target!.name)} 옮김` : `${d.name} 부서를 지움`)); onClose(); }}>{uses.any ? "옮기고 삭제" : "삭제"}</Button>
+        <select aria-label="옮길 부서" value={to} onChange={(e) => setTo(e.target.value)} className={inputLook}>
+          <option value="">옮길 부서</option>
+          {others.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+        <Button icon={Trash2} disabled={!to} onClick={() => onRemove(to)}>옮기고 삭제</Button>
         <Button tone="inverse" icon={X} onClick={onClose}>취소</Button>
       </div>
     </div>

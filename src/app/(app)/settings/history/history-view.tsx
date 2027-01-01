@@ -33,7 +33,7 @@ export function HistoryView() {
                 <span className="block text-note text-sub">{formatStamp(e.at, w.today)}, {e.who}{e.undone && ", 되돌림"}</span>
               </span>
               {canToggle(w, e) && (
-                <motion.button type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={() => updateWorkplace((x) => toggleEntry(x, e.id))} className="press flex min-h-11 items-center gap-1.5 rounded-pill bg-fill px-4 text-label font-semibold hover:bg-line">
+                <motion.button type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={() => updateWorkplace((x) => toggleEntry(x, e.id))} className="press flex min-h-11 items-center gap-1.5 rounded-pill px-4 text-label font-semibold hover:bg-ink/6">
                   {e.undone ? <RotateCcw aria-hidden className="size-4" /> : <Undo2 aria-hidden className="size-4" />}{e.undone ? "다시 적용" : "되돌리기"}
                 </motion.button>
               )}

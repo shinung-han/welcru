@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowLeftRight, ChevronRight, Megaphone, Users } from "lucide-react";
+import { ArrowLeftRight, ChevronRight, GitCompareArrows, Megaphone, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { Modal } from "@/components/modal";
 import { SectionTitle } from "@/components/section-title";
+import { candidatesFor } from "@/domain/compare";
 import { formatDay } from "@/domain/dates";
 import { placeName, wantText } from "@/domain/department";
 import { fitsFor } from "@/domain/fits";
@@ -25,6 +26,7 @@ export function SeatDialog({ shift, dept, onClose }: { shift: string; dept?: str
   const at = { dept: cur.id, shift };
   const gap = seatAt(w, at)!.gap;
   const { people, staff, held } = fitsFor(w, at);
+  const rivals = candidatesFor(w, at).length;
   const label = (id: string, name: string) => `${name} ${seatAt(w, { dept: id, shift })!.gap}`;
   return (
     <Modal title={`${placeName(w, cur.id, shift)} 빈자리는 ${gap}명입니다`} wide onClose={onClose}>
@@ -36,6 +38,7 @@ export function SeatDialog({ shift, dept, onClose }: { shift: string; dept?: str
           ? <><p className="pb-2 text-label text-sub">채용이 많이 진행된 사람부터 나옵니다. 점수나 추천 순서가 아닙니다.</p><ul>{people.map((a) => <Row key={a.id} a={a} w={w} />)}</ul></>
           : <p className="pb-2 text-sub">지금 이 자리에 바로 맞는 지원자가 없습니다.</p>}
       </section>
+      {rivals > 1 && <div><ButtonLink tone="secondary" icon={GitCompareArrows} href={`/compare?dept=${cur.id}&shift=${shift}`}>면접 본 {rivals}명 비교</ButtonLink></div>}
       {staff.length > 0 && (
         <section>
           <SectionTitle as="h3" icon={ArrowLeftRight} className="pb-1">이 자리로 옮기고 싶어 하는 직원 {staff.length}명</SectionTitle>

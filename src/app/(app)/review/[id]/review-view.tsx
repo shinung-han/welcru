@@ -14,11 +14,11 @@ import { RadioList } from "@/components/radio-list";
 import { inputLook } from "@/components/text-field";
 import { formatDay, formatDayFull, formatStamp } from "@/domain/dates";
 import { defaultStart } from "@/domain/onboarding";
-import { deptName, placeName } from "@/domain/department";
+import { deptName, hoursOf, placeName, shiftsOf } from "@/domain/department";
 import { missingItems } from "@/domain/interview";
 import { activeSwapOf, swapsForHire } from "@/domain/matching";
 import { seatAt } from "@/domain/seats";
-import { shiftName, shiftsWithHours } from "@/domain/shift-name";
+import { shiftName } from "@/domain/shift-name";
 import { findUnfair } from "@/domain/memo";
 import type { Applicant } from "@/domain/types";
 import { accept, askDirector, askRecheck, cancelRequest, decline, hasSeat, seatDept } from "@/state/actions";
@@ -63,7 +63,7 @@ export function ReviewView({ id }: { id: string }) {
             <Facts items={[
               ...(r ? [{ label: "의견", value: `합격, ${placeName(w, r.dept ?? a.dept, r.shift)} 근무${r.trainOn ? `, ${formatDay(r.trainOn)} 교육 시작` : ""}${r.startsOn ? `, ${formatDay(r.startsOn)} 발령` : r.trainOn ? "" : ", 교육 날짜는 상의"}` }, { label: "이유", value: r.reason }, ...(r.overOk ? [{ label: "자리", value: "정원을 넘겨 함께 일하기로 함" }] : [])] : []),
               { label: "지원 부서", value: deptName(w.departments, a.dept) },
-              { label: "근무 조건", value: a.answers ? `${shiftsWithHours(w.shifts, a.answers.shifts)} 가능, 주말 ${a.answers.weekend ?? "확인 필요"}` : "확인 필요" },
+              { label: "근무 조건", value: a.answers ? `${hoursOf(w, a.dept, a.answers.shifts)} 가능, 주말 ${a.answers.weekend ?? "확인 필요"}` : "확인 필요" },
               { label: "지난 지원", value: (() => { const p = w.pastRecords.find((x) => x.id === a.pastId); return p ? `${formatDay(p.appliedOn)}, ${p.result}. ${p.reason}` : "없음"; })() },
               { label: "모르는 것", value: missing.length ? <span className="text-signal">{missing.join(", ")}은 묻지 못했습니다</span> : "없습니다" },
             ]} />
@@ -106,12 +106,15 @@ const usable = (v: string) => Boolean(v.trim()) && findUnfair(v).length === 0;
 /** 부소장의 의견. 합격은 소장에게 올리고, 보류와 불합격은 바로 정한다. */
 function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
   const { workplace: w, role } = useDemo();
-  const options = !a.answers ? w.shifts : w.shifts.filter((s) => a.answers?.shifts.includes(s.id) && !a.answers.cannotReach.includes(s.id));
+  // 부서마다 쓰는 시간대가 달라, 부서를 고르면 그 부서의 시간대 중 답에서 가능하다고 한 것만 남긴다.
+  const [pickedDept, setDept] = useState(a.request?.dept ?? "");
+  const optionsIn = (d?: string) => !a.answers ? shiftsOf(w, d) : shiftsOf(w, d).filter((s) => a.answers?.shifts.includes(s.id) && !a.answers.cannotReach.includes(s.id));
+  const options = optionsIn(pickedDept || a.dept);
   const [result, setResult] = useState<"합격" | "보류" | "불합격" | "">(again ? "합격" : "");
   const [shift, setShift] = useState(a.request?.shift ?? options.find((s) => hasSeat(w, a.id, s.id))?.id ?? options[0]?.id ?? "");
   // 고르지 않았으면 지원 부서, 없으면 그 시간대에 자리가 있는 부서를 먼저 보여 준다.
-  const [pickedDept, setDept] = useState(a.request?.dept ?? "");
-  const dept = pickedDept || a.dept || seatDept(w, a.id, shift) || w.departments[0].id;
+  const dept = pickedDept || a.dept || seatDept(w, a.id, shift) || (w.departments.find((d) => shiftsOf(w, d.id).some((s) => s.id === shift)) ?? w.departments[0]).id;
+  const pickDept = (d: string) => { const list = optionsIn(d); setDept(d); if (!list.some((s) => s.id === shift)) setShift(list[0]?.id ?? ""); };
   const [trainOn, setTrainOn] = useState(a.request?.trainOn ?? "");
   const startsOn = trainOn ? (trainOn === a.request?.trainOn && a.request.startsOn) || defaultStart(trainOn, w.today) : a.request?.startsOn ?? null;
   const [reason, setReason] = useState("");
@@ -143,7 +146,7 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
         <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-4">
             <label className="flex flex-col gap-1.5 text-label text-sub">부서
-              <select value={dept} onChange={(e) => setDept(e.target.value)} className={inputLook}><DeptOptions of={w.departments} /></select>
+              <select value={dept} onChange={(e) => pickDept(e.target.value)} className={inputLook}><DeptOptions of={w.departments} /></select>
             </label>
             <label className="flex flex-col gap-1.5 text-label text-sub">시간대
               <select value={shift} onChange={(e) => setShift(e.target.value)} className={inputLook}><ShiftOptions of={options} /></select>
@@ -152,7 +155,8 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
               <DateInput value={trainOn} onDate={setTrainOn} className={inputLook} />
             </label>
           </div>
-          {trainOn && <p className="text-label text-sub">교육은 평일 5일입니다. {startsOn ? `발령일은 ${formatDayFull(startsOn)}로 잡힙니다.` : "발령일은 나중에 정합니다."} 연휴나 개인 사유가 있으면 &ldquo;입사와 30일&rdquo;에서 고칠 수 있습니다.</p>}
+          {!shift && <p className="text-label text-signal">{deptName(w.departments, dept)}에는 이 지원자가 할 수 있다고 한 시간대가 없습니다.</p>}
+          {trainOn && <p className="text-label text-sub">교육은 평일 5일입니다. {startsOn ? `발령일은 ${startsOn === defaultStart(trainOn, w.today) ? "교육이 끝난 다음 평일인 " : ""}${formatDayFull(startsOn)}로 자동으로 정합니다.` : "발령일은 나중에 정합니다."} 연휴나 개인 사유가 있으면 &ldquo;입사와 30일&rdquo;에서 고칠 수 있습니다.</p>}
           {full && (
             <div className="slide-in rounded-panel border border-signal px-6 pt-5 pb-3">
               <p className="pb-3 font-semibold">{place}에는 빈자리가 없습니다. 합격시키면 정원 {at?.need ?? 0}명보다 {(at?.filled ?? 0) + 1 - (at?.need ?? 0)}명 많아집니다.</p>

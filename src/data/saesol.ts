@@ -17,12 +17,13 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
   { id: "dept-1", name: "이송" }, { id: "dept-2", name: "진단검사" }, { id: "dept-3", name: "약제부" }, { id: "dept-4", name: "중앙콜" },
 ];
 const [MOVE, LAB, PHARM, CALL] = DEFAULT_DEPARTMENTS.map((d) => d.id);
-/** 부서별 [평일, 주말] 정원. 이송, 진단검사, 약제부, 중앙콜 순서이며 모두 지어낸 수다. */
-const needs = (...list: [number, number][]): Record<DeptId, Need> =>
-  Object.fromEntries(DEFAULT_DEPARTMENTS.map((d, i) => [d.id, { weekday: list[i][0], weekend: list[i][1] }]));
+/** 부서별 [평일, 주말] 정원. 이송, 진단검사, 약제부, 중앙콜 순서이며 모두 지어낸 수다. null은 그 부서가 쓰지 않는 시간대다. */
+const needs = (...list: ([number, number] | null)[]): Record<DeptId, Need> =>
+  Object.fromEntries(DEFAULT_DEPARTMENTS.flatMap((d, i) => { const n = list[i]; return n ? [[d.id, { weekday: n[0], weekend: n[1] }]] : []; }));
 const shifts: Shift[] = [
-  { id: "D", name: "D", start: "06:00", end: "15:00", weekdayNeed: 40, weekendNeed: 10, needs: needs([22, 6], [8, 2], [6, 1], [4, 1]) },
-  { id: "A", name: "A", start: "09:00", end: "18:00", weekdayNeed: 20, weekendNeed: 4, needs: needs([10, 3], [4, 1], [4, 0], [2, 0]) },
+  { id: "D", name: "D", start: "06:00", end: "15:00", weekdayNeed: 40, weekendNeed: 10, needs: needs([22, 6], [8, 2], [6, 1], [4, 1]), hours: { [LAB]: { start: "07:00", end: "16:00" } } },
+  { id: "A", name: "A", start: "09:00", end: "18:00", weekdayNeed: 16, weekendNeed: 3, needs: needs([6, 2], [4, 1], [4, 0], [2, 0]), hours: { [PHARM]: { start: "08:00", end: "17:00" } } },
+  { id: "B", name: "B", start: "10:00", end: "19:00", weekdayNeed: 4, weekendNeed: 1, needs: needs([4, 1], null, null, null) },
   { id: "E", name: "E", start: "14:00", end: "23:00", weekdayNeed: 25, weekendNeed: 6, needs: needs([14, 4], [4, 1], [3, 0], [4, 1]) },
   { id: "N", name: "N", start: "23:00", end: "08:00", weekdayNeed: 15, weekendNeed: 4, needs: needs([10, 2], [2, 1], [1, 0], [2, 1]) },
 ];
@@ -328,7 +329,12 @@ const taken = [...knownStaff, ...knownApplicants, ...hires].map((p) => p.name).c
 const staffFill = 96 - knownStaff.length;
 const generated = makeNames(staffFill + otherAnswers.length, taken);
 
-const staff = buildStaff(generated.slice(0, staffFill));
+/** 이송의 A에서 격주로 일하는 사람 중 마지막 네 명은 B에서 일한다. */
+function withB(list: Staff[]): Staff[] {
+  const b = new Set(list.filter((p) => p.dept === MOVE && p.shift === "A" && p.weekend === "격주").slice(-4).map((p) => p.id));
+  return list.map((p) => (b.has(p.id) ? { ...p, shift: "B" } : p));
+}
+const staff = withB(buildStaff(generated.slice(0, staffFill)));
 
 const { applicants, pastRecords } = buildApplicants(generated.slice(staffFill));
 
