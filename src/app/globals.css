@@ -50,8 +50,8 @@
 }
 
 @layer base {
-  /* 휴대폰에서는 글의 줄 길이를 고르게 나누어 마지막 줄에 한 글자나 한 낱말만 남지 않게 한다. */
-  @media (width < 40rem) {
+  /* 휴대폰과 아이패드에서는 글의 줄 길이를 고르게 나누어 마지막 줄에 한 글자나 한 낱말만 남지 않게 한다. */
+  @media (width < 80rem) {
     body {
       text-wrap: balance;
       overflow-wrap: break-word;
@@ -142,9 +142,13 @@ select:disabled {
     opacity: 0;
     transition: opacity 0.15s;
   }
-  &:hover::before,
   &:focus-visible::before {
     opacity: 1;
+  }
+  @media (hover: hover) {
+    &:hover::before {
+      opacity: 1;
+    }
   }
 }
 

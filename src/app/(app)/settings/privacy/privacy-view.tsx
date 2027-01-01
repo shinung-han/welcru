@@ -27,7 +27,7 @@ export function PrivacyView() {
     updateWorkplace(r.type === "past" ? erasePast(r.id) : eraseApplicant(r.id), { kind: "지원자", text: "지원 정보 1건을 지움", final: true });
     setAsking("");
   };
-  const columns = "grid items-center gap-x-3.5 max-sm:grid-cols-[minmax(0,1fr)_auto] sm:min-w-[760px] sm:grid-cols-[90px_minmax(150px,1fr)_minmax(200px,1.4fr)_130px_170px]";
+  const columns = "grid items-center gap-x-3.5 max-sm:grid-cols-[minmax(0,1fr)_auto] sm:max-lg:gap-x-2.5 sm:max-lg:grid-cols-[64px_minmax(0,1fr)_minmax(0,1fr)_76px_172px] sm:max-lg:text-label lg:min-w-[760px] lg:grid-cols-[90px_minmax(150px,1fr)_minmax(200px,1.4fr)_130px_170px]";
   return (
     <>
       <PageTitle title={soon ? `7일 안에 지울 기록이 ${soon}건 있습니다` : "7일 안에 지울 기록이 없습니다"} actions={<ChoiceGroup label="나누어 보기" options={TABS} value={[tab]} onPick={setTab} />}>

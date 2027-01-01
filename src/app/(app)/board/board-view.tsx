@@ -92,7 +92,7 @@ export function BoardView() {
   const nowHead = {
     title: now ? `지금 ${where && `${where} `}빈자리는 ${now}명입니다` : `지금은 ${where && `${where}에 `}빈자리가 없습니다`,
     children: <><p>
-          정원 {need}명 중 {filled}명이 채워집니다. 퇴사 예정 {leaving}명, 입사 예정 {coming}명{going > 0 && `, 이동 예정 ${going}명`}을 반영한 평일 기준입니다.{over > 0 && ` 정원보다 많은 ${over}명은 따로 셌습니다.`}<br />점선 동그라미를 누르면 그 자리에 맞는 지원자가 나옵니다.</p><p>
+          정원 {need}명 중 {filled}명이 채워집니다. <span className="max-xl:whitespace-nowrap">퇴사 예정 {leaving}명</span>, <span className="max-xl:whitespace-nowrap">입사 예정 {coming}명{going > 0 ? "" : "을"}</span>{going > 0 && <>, <span className="max-xl:whitespace-nowrap">이동 예정 {going}명을</span></>} 반영한 평일 기준입니다.{over > 0 && ` 정원보다 많은 ${over}명은 따로 셌습니다.`}<br />점선 동그라미를 누르면 그 자리에 맞는 지원자가 나옵니다.</p><p>
           <Link href="/roster" className="mr-2 inline-block py-1 text-ink underline">근무표 보기</Link>{" "}
           <FindStaff className="mr-2 inline-block py-1 text-ink underline">근무자 찾기</FindStaff>{" "}
           <Link href="/postings" className="inline-block py-1 text-ink underline">공고 보기</Link>

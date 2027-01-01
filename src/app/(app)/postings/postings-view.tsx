@@ -60,7 +60,7 @@ export function PostingsView() {
               <button type="button" aria-pressed={p.id === picked.id} onClick={() => { setPickedId(p.id); showOnPhone("posting"); }} className={`min-h-11 font-semibold max-sm:text-left underline-offset-4 ${p.id === picked.id ? "" : "underline"}`}>
                 {p.name}
               </button>
-              <span className="text-balance max-sm:col-span-2 max-sm:row-start-2 max-sm:text-label">{seatsText(w, p.seats).split(", ").map((x, i, all) => <span key={x} className="max-sm:inline-block max-sm:pr-1">{x}{i < all.length - 1 && ", "}</span>)}</span>
+              <span className="text-balance max-sm:col-span-2 max-sm:row-start-2 max-sm:text-label">{seatsText(w, p.seats).split(", ").map((x, i, all) => <span key={x} className="max-xl:inline-block max-xl:pr-1">{x}{i < all.length - 1 && ", "}</span>)}</span>
               <span className="max-sm:row-start-3 max-sm:text-label max-sm:text-sub">{formatDay(p.postedOn)}<span className="sm:hidden">에 올림</span></span>
               <span className="max-sm:row-start-3 max-sm:text-right max-sm:text-label"><span className="sm:hidden">지원자 </span>{stepsOf(p, w)[0][1]}명</span>
               <span className={`max-sm:col-start-2 max-sm:row-start-1 max-sm:text-label ${p.closedOn ? "text-sub" : ""}`}>{p.closedOn ? "마감" : "모집 중"}</span>

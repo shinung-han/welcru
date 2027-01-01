@@ -15,7 +15,7 @@ type Props = {
   hold?: { title: string; children: ReactNode };
 };
 
-const LOOK = "text-phone font-bold sm:text-page sm:text-pretty";
+const LOOK = "text-phone font-bold sm:text-page xl:text-pretty";
 
 export function PageTitle({ title, phoneTitle, back, children, actions, hold }: Props) {
   return (

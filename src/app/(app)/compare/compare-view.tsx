@@ -70,7 +70,7 @@ export function CompareView({ dept, shift, ids }: { dept?: string; shift?: strin
       )}
       <div role="region" aria-label="면접자 비교표" tabIndex={0} className="relative overflow-x-auto overscroll-x-contain">
         <table className="w-full table-fixed text-left align-top" style={phone ? undefined : { minWidth: 84 + people.length * 150 }}>
-          <colgroup>{!phone && <col className="w-[84px] lg:w-36" />}{people.map((a) => <col key={a.id} />)}</colgroup>
+          <colgroup>{!phone && <col className="w-28 lg:w-36" />}{people.map((a) => <col key={a.id} />)}</colgroup>
           <thead>
             <tr className="align-top">
               {!phone && <td className="sticky left-0 z-10 bg-white" />}

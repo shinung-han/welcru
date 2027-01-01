@@ -66,8 +66,8 @@ export function StaffView() {
       ]} />
       <div className="flex flex-col gap-3.5">
         <ChoiceGroup label="직원 나누어 보기" options={[...tabs.keys()]} value={[`${query.state} ${count(query.state)}`]} onPick={(l) => change({ state: tabs.get(l)! })} />
-        <div className="flex flex-wrap gap-2.5 max-sm:[&>select]:px-3.5 max-sm:[&>select]:pr-9 max-sm:[&>select]:bg-[position:right_12px_center]">
-          <input type="search" aria-label="직원 이름이나 연락처로 찾기" placeholder="이름이나 연락처로 찾기" value={q.text} onChange={(e) => change({ text: e.target.value })} className={`${inputLook} flex-[1_1_240px] max-sm:basis-full`} />
+        <div className="flex flex-wrap gap-2.5 sm:max-lg:[&>select]:flex-1 max-sm:[&>select]:px-3.5 max-sm:[&>select]:pr-9 max-sm:[&>select]:bg-[position:right_12px_center]">
+          <input type="search" aria-label="직원 이름이나 연락처로 찾기" placeholder="이름이나 연락처로 찾기" value={q.text} onChange={(e) => change({ text: e.target.value })} className={`${inputLook} flex-[1_1_240px] max-lg:basis-full`} />
           <select aria-label="부서" value={query.dept} onChange={(e) => change({ dept: e.target.value })} className={`${inputLook} max-sm:w-[calc(50%-5px)]`}>
             <option value="">모든 부서{phone ? "" : ` ${by({ dept: "" })}명`}</option>
             <DeptOptions of={w.departments} count={(dept) => by({ dept })} />
@@ -91,15 +91,15 @@ export function StaffView() {
             const note = state !== "재직" ? `${formatDay(p.lastDay!)}${state === "퇴사" ? ` 퇴사${p.leftReason ? `, ${p.leftReason}` : ""}` : "까지 근무"}` : plannedMove(p) ? `${formatDay(plannedMove(p)!.on)} ${plannedMove(p)!.toName}로 이동` : p.wish ? `${wishText(w, p)} 희망` : "";
             return (
               <li key={p.id}>
-                <Link href={`/staff/${p.id}`} className={`grid min-h-16 grid-cols-[minmax(0,1fr)_20px] items-center gap-x-4 border-b border-line py-2.5 row-hover ${CELLS.lg} ${columns} ${state === "퇴사" ? "text-sub" : ""}`}>
+                <Link href={`/staff/${p.id}`} className={`grid min-h-16 grid-cols-[minmax(0,1fr)_20px] sm:max-lg:grid-cols-[104px_minmax(0,1fr)_minmax(0,1fr)_20px] items-center gap-x-4 border-b border-line py-2.5 row-hover ${CELLS.lg} ${columns} ${state === "퇴사" ? "text-sub" : ""}`}>
                   <strong className="font-semibold">{p.name}</strong>
-                  <span className="col-start-1 text-label lg:col-start-auto lg:text-body">{deptName(w.departments, p.dept)}<span className="lg:hidden"> {shiftName(w.shifts, p.shift)}, {p.phone ?? "연락처 없음"}</span></span>
+                  <span className="col-start-1 text-label sm:max-lg:col-start-2 sm:max-lg:row-start-1 lg:col-start-auto lg:text-body">{deptName(w.departments, p.dept)}<span className="lg:hidden"> {shiftName(w.shifts, p.shift)}, {p.phone ?? "연락처 없음"}</span></span>
                   <span className="hidden lg:block">{shiftName(w.shifts, p.shift)}</span>
                   <span className="hidden text-label lg:block">{p.weekend}</span>
                   <span className="hidden text-label lg:block">{p.phone ?? "없음"}</span>
                   <span className="hidden text-label lg:block">{yearDay(p.joinedOn) || "모름"}</span>
-                  <span className={`col-start-1 text-label lg:col-start-auto ${state === "퇴사 예정" ? "text-signal" : "text-sub"} ${note ? "" : "hidden lg:block"}`}>{note}</span>
-                  <ChevronRight aria-hidden className="col-start-2 row-span-3 row-start-1 size-4 text-control lg:col-start-auto lg:row-span-1 lg:row-start-auto" />
+                  <span className={`col-start-1 text-label sm:max-lg:col-start-3 sm:max-lg:row-start-1 lg:col-start-auto ${state === "퇴사 예정" ? "text-signal" : "text-sub"} ${note ? "" : "hidden lg:block"}`}>{note}</span>
+                  <ChevronRight aria-hidden className="col-start-2 row-span-3 row-start-1 size-4 text-control sm:max-lg:col-start-4 sm:max-lg:row-span-1 lg:col-start-auto lg:row-span-1 lg:row-start-auto" />
                 </Link>
               </li>
             );

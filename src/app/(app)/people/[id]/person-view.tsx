@@ -82,7 +82,7 @@ export function PersonView({ id }: { id: string }) {
         {unclear.length > 0 && `통화로 ${unclear.join("과 ")}을 확인해 주세요.`}
         {a.outcome && !a.outcome.notifiedOn && met && "본인에게 아직 결과를 알리지 않았습니다."}
       </PageTitle>
-      <div className={`-mt-3 flex gap-2 ${phone ? "*:not-last:flex-1 [&>*:only-child]:flex-1 *:px-3" : "flex-wrap"}`}>
+      <div className={`-mt-3 flex gap-2 ${phone ? "*:not-last:flex-1 [&>*:only-child]:flex-1 *:px-3" : "flex-wrap sm:max-lg:gap-1.5 sm:max-lg:*:px-3.5 sm:max-lg:*:text-label sm:max-lg:*:whitespace-nowrap"}`}>
         {main && <ActButton action={main} onMode={setMode} tone="primary" />}
         {open && !met && <>
           {!a.interview && !a.later && !same("면접") && <Button tone="secondary" icon={CalendarClock} onClick={() => setMode("면접")}>면접 제안</Button>}

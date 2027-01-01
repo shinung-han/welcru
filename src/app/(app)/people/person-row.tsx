@@ -40,7 +40,7 @@ export const PersonRow = memo(function PersonRow({ a, status, w, on, can, remova
   };
   const cell = "hidden text-label xl:block";
   return (
-    <li className={`grid grid-cols-[28px_minmax(0,1fr)] items-center max-sm:grid-cols-[28px_minmax(0,1fr)_auto] max-sm:gap-y-0.5 max-sm:py-2 gap-x-3 gap-y-1 border-b border-line py-3 row-hover ${CELLS.xl} lg:grid-cols-[28px_minmax(0,1fr)_auto] xl:gap-x-3.5 xl:py-2 ${PERSON_COLUMNS} ${on ? "before:opacity-100" : ""}`}>
+    <li className={`grid grid-cols-[28px_minmax(0,1fr)] items-center max-sm:grid-cols-[28px_minmax(0,1fr)_auto] max-sm:gap-y-0.5 max-sm:py-2 gap-x-3 gap-y-1 border-b border-line py-3 row-hover ${CELLS.xl} sm:grid-cols-[28px_minmax(0,1fr)_auto] xl:gap-x-3.5 xl:py-2 ${PERSON_COLUMNS} ${on ? "before:opacity-100" : ""}`}>
       {can ? <input type="checkbox" aria-label={`${a.name} 님 선택`} checked={on} onChange={() => onPick(a.id)} /> : <span />}
       <Link href={`/people/${a.id}`} className="flex min-h-11 items-center gap-2 font-semibold hover:underline xl:justify-center">{a.name}<span className="text-label font-normal text-sub xl:hidden whitespace-nowrap">{status}</span></Link>
       <span className={cell}>{status}{a.pastId && <span className="block text-note text-sub">전에도 지원함</span>}</span>
@@ -50,7 +50,7 @@ export const PersonRow = memo(function PersonRow({ a, status, w, on, can, remova
         : <span className={`${cell} col-span-3 truncate text-sub`} title={a.note}>{a.erased ? "" : a.note || "아직 답이 없습니다"}</span>}
       {!a.erased && <span className="col-start-2 text-label text-sub max-sm:col-[2/4] xl:hidden">{[dept, ...(facts ? [facts.shifts, `주말 ${facts.weekend}`, facts.start === "확인 필요" ? "시작일 확인 필요" : facts.start === "바로" ? "바로 시작" : `${facts.start}부터`] : [a.note || "적은 내용 없음"])].map((x, i, all) => <span key={i} className={facts ? "inline-block pr-1" : ""}>{x}{i < all.length - 1 && ", "}</span>)}</span>}
       <span className={`col-start-2 text-label max-sm:self-center xl:col-start-auto ${next.signal ? "text-signal" : ""}`}>{tie(next.text)}</span>
-      <span className="col-start-2 flex flex-wrap items-center gap-1.5 pt-1 max-sm:contents lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:flex-nowrap lg:justify-end lg:pt-0 xl:col-start-auto xl:row-span-1 xl:row-start-auto">
+      <span className="col-start-2 flex flex-wrap items-center gap-1.5 pt-1 max-sm:contents sm:col-start-3 sm:row-span-3 sm:row-start-1 sm:flex-nowrap sm:justify-end sm:pt-0 xl:col-start-auto xl:row-span-1 xl:row-start-auto">
         {next.action && <ActButton action={next.action} tone={on ? "onFill" : "secondary"} onMode={act} className={`${small} max-sm:col-start-3 max-sm:row-start-3`} />}
         {undecided && !a.interview && !a.later && !proposing && <Button tone={on ? "onFill" : "secondary"} icon={CalendarClock} className={`${small} max-sm:hidden`} onClick={() => act("면접")}>면접 제안</Button>}
         {(undecided || removable) && (

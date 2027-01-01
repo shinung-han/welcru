@@ -113,7 +113,7 @@ export function ReportView() {
       <section className="flex flex-col gap-3">
         <SectionTitle icon={FilePenLine}>한 일과 다음에 할 일</SectionTitle>
         {text === null
-          ? <p className="rounded-item bg-fill px-6 py-5 whitespace-pre-line print:border print:border-line print:bg-white">{shown}</p>
+          ? <p className="rounded-item bg-fill px-6 py-5 whitespace-pre-line print:border print:border-line print:bg-white">{tie(shown)}</p>
           : <textarea aria-label="보고 문장" value={text} rows={10} maxLength={3000} onChange={(e) => setText(e.target.value)} className="rounded-input border border-control p-5" />}
         {!past && !boss && (
           <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">

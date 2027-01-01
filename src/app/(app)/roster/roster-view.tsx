@@ -7,7 +7,7 @@ import { Button, buttonLook } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { FindStaff } from "@/components/find-staff";
 import { FileButton } from "@/components/file-button";
-import { usePhone } from "@/state/use-phone";
+import { showOnPhone, usePhone } from "@/state/use-phone";
 import { PageTitle } from "@/components/page-title";
 import { Roll, RollText } from "@/components/roll";
 import { inputLook } from "@/components/text-field";
@@ -163,7 +163,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
                             type="button"
                             aria-pressed={on}
                             aria-label={`${formatDay(d)} ${s.name} ${have}명, ${gap ? `${gap}명 부족` : "채워짐"}`}
-                            onClick={() => setPicked({ date: d, shift: s.id, find: "" })}
+                            onClick={() => { setPicked({ date: d, shift: s.id, find: "" }); showOnPhone("day"); }}
                             className={`press h-[76px] w-full rounded-item leading-[1.4] ${on ? "bg-ink text-white" : "hover:bg-hover"}`}
                           >
                             <span className="block text-section font-semibold"><Roll value={have} /></span>
@@ -278,7 +278,7 @@ function DayPanel({ date, shiftId, find, dept }: { date: string; shiftId: string
   const cellOf = (id: string) => w.roster.cells[id]?.[day];
 
   return (
-    <section className="flex w-full flex-col gap-3 lg:max-w-[340px] lg:flex-[1_1_280px]">
+    <section id="day" className="flex w-full scroll-mt-4 flex-col gap-3 lg:max-w-[340px] lg:flex-[1_1_280px]">
       <h2 className="text-title font-bold">{formatDayFull(date)}, {dept && `${deptName(w.departments, dept)} `}{shift.name}</h2>
       <p className="text-sub">
         {have}명이 일하고 정원은 {need}명입니다.{gap > 0 && ` ${gap}명이 부족합니다.`}

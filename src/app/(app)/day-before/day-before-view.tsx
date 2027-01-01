@@ -34,7 +34,7 @@ export function DayBeforeView() {
   const TEXT = { 참석: "온다고 답함", 기다림: "아직 답이 없음", "보내기 전": "안내 문자를 아직 안 보냄" };
   /** 휴대폰에서는 왼쪽에 시각, 오른쪽에 나머지를 차례로 쌓는다. */
   const card = "max-sm:grid-cols-[104px_minmax(0,1fr)] max-sm:py-3 max-sm:*:not-first:col-start-2 max-sm:*:first:text-label max-sm:*:first:whitespace-nowrap";
-  const columns = "grid items-center gap-x-3.5 max-sm:gap-x-2 sm:min-w-[720px] sm:grid-cols-[110px_90px_130px_minmax(150px,1fr)_250px]";
+  const columns = "grid items-center gap-x-3.5 max-sm:gap-x-2 sm:max-lg:gap-x-2.5 sm:max-lg:grid-cols-[96px_72px_104px_minmax(0,1fr)_196px] sm:max-lg:text-label lg:min-w-[720px] lg:grid-cols-[110px_90px_130px_minmax(150px,1fr)_250px]";
   return (
     <>
       <PageTitle back={{ href: "/today", label: "오늘 할 일" }} title={list.length ? `${when} 면접 ${list.length}명 중 ${yes}명이 온다고 답했습니다` : `${when}은 면접이 없습니다`}>
