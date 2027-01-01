@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnHead } from "@/components/column-head";
 import { ArrowLeftRight, ArrowRight, CalendarX, Check, CircleAlert, DoorOpen, MessagesSquare, Save, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -51,7 +52,7 @@ export function JoiningView({ start }: { start?: string }) {
       <PayNotice w={w} />
       <div className="grid grid-cols-1 items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="relative overflow-x-auto overscroll-x-contain">
-          <div className={`${columns} border-b border-line px-3 pb-2.5 text-note text-sub`}><span>이름</span><span>자리</span><span>지금</span><span>발령일</span><span>끝낸 일</span><span>다음 할 일</span></div>
+          <div className={`${columns} border-b border-line px-3 pb-2.5 text-note text-sub`}><ColumnHead>이름</ColumnHead><ColumnHead>자리</ColumnHead><ColumnHead>지금</ColumnHead><ColumnHead>발령일</ColumnHead><ColumnHead>끝낸 일</ColumnHead><ColumnHead>다음 할 일</ColumnHead></div>
           <ul>
             {list.map((h) => {
               const steps = stepsOf(h, w.today);

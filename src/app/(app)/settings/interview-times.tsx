@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnHead } from "@/components/column-head";
 import { CalendarCheck, CalendarX, Plus, Timer, Wallet, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/button";
@@ -41,7 +42,7 @@ export function InterviewTimes() {
       <p className="text-sub">켜 둔 시간이 면접을 잡을 때 빈 시간으로 나옵니다.</p>
       <div className="relative overflow-x-auto overscroll-x-contain">
         <table className="w-full min-w-[520px] table-fixed text-center">
-          <thead><tr className="border-b border-line text-note text-sub"><th scope="col" className="w-20 pb-2.5 text-left font-normal">시각</th>{DAYS.map((d) => <th key={d} scope="col" className="pb-2.5 font-normal">{d}</th>)}</tr></thead>
+          <thead><tr className="border-b border-line text-note text-sub"><th scope="col" className="w-20 pb-2.5 font-normal"><ColumnHead>시각</ColumnHead></th>{DAYS.map((d) => <th key={d} scope="col" className="pb-2.5 font-normal">{d}</th>)}</tr></thead>
           <tbody>
             {t.times.map((at) => (
               <tr key={at} className="border-b border-line">

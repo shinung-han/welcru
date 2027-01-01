@@ -1,5 +1,6 @@
 "use client";
 
+import { withRo } from "@/domain/josa";
 import { ArrowRight, Eye, EyeOff, LogIn } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -10,7 +11,7 @@ import { Logo, LogoMark } from "@/components/logo";
 import { Roll } from "@/components/roll";
 import { inputLook } from "@/components/text-field";
 import { checkPassword, LOGIN_IDS } from "@/state/password";
-import { editAccount, signIn, useDemoOrNull, type Demo, type Role } from "@/state/store";
+import { editAccount, signIn, useDemoOrNull, type Demo, type Role, roleName } from "@/state/store";
 
 /** 저장해 둔 아이디. 비밀번호는 여기 두지 않고 브라우저의 비밀번호 저장 기능에 맡긴다. */
 const ID_KEY = "welcru-login-id";
@@ -45,8 +46,8 @@ function Enter({ demo }: { demo: Demo }) {
       <div className="flex flex-col gap-1">
         <Button icon={ArrowRight} className="min-h-14 w-full text-[17px]" onClick={() => router.push("/demo")}>바로 체험하기</Button>
         <p className="text-center text-note text-sub">
-          부소장 역할로 시작합니다.{" "}
-          <button type="button" onClick={() => signIn("소장", false)} className="min-h-11 text-ink underline">소장으로 들어가기</button>
+          {roleName(demo, "부소장")} 역할로 시작합니다.{" "}
+          <button type="button" onClick={() => signIn("소장", false)} className="min-h-11 text-ink underline">{withRo(roleName(demo, "소장"))} 들어가기</button>
         </p>
       </div>
       <p className="flex items-center gap-4 text-note text-sub before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">계정이 있다면</p>

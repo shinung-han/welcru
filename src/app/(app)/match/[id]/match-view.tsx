@@ -180,7 +180,7 @@ function Choose({ who, swaps, at, w }: { who: Who; swaps: Swap[]; at: Place; w: 
           : `${a?.dept ? `${deptName(w.departments, a.dept)}에 지원한 ` : ""}${name} 님은 ${hoursOf(w, a!.dept, a!.answers!.shifts)} 근무만 가능한데, 지금 ${place}에는 빈자리가 없습니다`}
       >
         <p className="pt-2">
-          {a?.request && `소장에게 합격 의견을 올린 지원자입니다. 이대로 승인되면 ${place}는 정원보다 ${over}명 많아집니다. `}
+          {a?.request && `합격 승인을 기다리는 지원자입니다. 이대로 승인되면 ${place}는 정원보다 ${over}명 많아집니다. `}
           {hire && !hire.staffId && `${hire.startsOn ? `${formatDay(hire.startsOn)} 발령부터` : "발령부터"} ${place} 인원으로 셉니다. 교육 기간에는 자리를 채우지 않습니다. `}
           {first ? `${place}에서 일하는 ${first.staff.name} 님이 ${goal(first)}(${hours(first)})로 옮기고 싶다고 했고, 그 자리는 ${target.gap}명이 부족합니다.` : "옮기고 싶다고 말한 근무자는 지금 없습니다."}
           <span className="block text-label">{first?.toDept ? "본인이 다른 부서를 희망한다고 말해 부서를 넘어 찾았습니다." : "부서를 넘는 이동은 본인이 희망한 경우에만 찾습니다."}</span>

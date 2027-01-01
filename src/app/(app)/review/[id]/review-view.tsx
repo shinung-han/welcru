@@ -1,6 +1,6 @@
 "use client";
 
-import { withRo } from "@/domain/josa";
+import { withGa, withRo } from "@/domain/josa";
 import { ArrowLeftRight, Check, ClipboardCheck, FileText, History, MessageSquare, RotateCcw, Send, Sprout } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
@@ -22,14 +22,17 @@ import { shiftName } from "@/domain/shift-name";
 import { findUnfair } from "@/domain/memo";
 import type { Applicant } from "@/domain/types";
 import { accept, askDirector, askRecheck, cancelRequest, decline, hasSeat, seatDept } from "@/state/actions";
-import { signIn, stampNow, updateWorkplace, useDemo } from "@/state/store";
+import { nameOf, roleName, signIn, stampNow, updateWorkplace, useDemo } from "@/state/store";
 import { Trail } from "../../people/[id]/person-view";
 import { SectionTitle } from "@/components/section-title";
 import { FormActions } from "@/components/form-actions";
 import { DeptOptions, ShiftOptions } from "@/components/options";
 
+const ROLES = ["부소장", "소장"] as const;
+
 export function ReviewView({ id }: { id: string }) {
-  const { workplace: w, role, accounts } = useDemo();
+  const demo = useDemo();
+  const { workplace: w, role } = demo;
   const a = w.applicants.find((x) => x.id === id);
   if (!a || a.erased) return <PageTitle back={{ href: "/people", label: "지원자" }} title="지원자를 찾을 수 없습니다" />;
   const back = { href: `/people/${a.id}`, label: `${a.name} 님` };
@@ -40,7 +43,7 @@ export function ReviewView({ id }: { id: string }) {
     ? `${a.name} 님의 ${a.outcome.result}${a.outcome.result === "합격" ? "이" : "가"} 정해졌습니다`.replace("불합격가", "불합격이")
     : !r ? `${a.name} 님을 어떻게 할까요?`
       : r.status === "다시 확인" ? "다시 확인이 필요합니다"
-        : boss ? `${a.name} 님의 합격을 확인해 주세요` : `${accounts.소장.name} 소장의 확인을 기다리고 있습니다`;
+        : boss ? `${a.name} 님의 합격을 확인해 주세요` : `${nameOf(demo, "소장")}의 확인을 기다리고 있습니다`;
   const shift = r?.shift;
   const missing = missingItems(a.review);
   return (
@@ -50,11 +53,11 @@ export function ReviewView({ id }: { id: string }) {
         actions={r?.status === "확인 요청" && (
           <div className="flex flex-col items-start gap-1.5 sm:items-end">
             <span className="text-note text-sub">역할을 바꿔 이어서 해 보기</span>
-            <ChoiceGroup label="역할" options={["부소장", "소장"] as const} value={[role]} onPick={signIn} />
+            <ChoiceGroup label="역할" options={ROLES.map((r) => roleName(demo, r))} value={[roleName(demo, role)]} onPick={(v) => signIn(ROLES.find((r) => roleName(demo, r) === v)!)} />
           </div>
         )}
       >
-        {a.outcome ? "누가 언제 왜 정했는지 아래에 남아 있습니다." : r && asked ? `${asked.who}이 ${formatStamp(asked.at, w.today)}에 요청했습니다.` : "이유를 적어야 정할 수 있습니다. 다음에 다시 지원했을 때 이 기록을 봅니다."}
+        {a.outcome ? "누가 언제 왜 정했는지 아래에 남아 있습니다." : r && asked ? `${withGa(asked.who)} ${formatStamp(asked.at, w.today)}에 요청했습니다.` : "이유를 적어야 정할 수 있습니다. 다음에 다시 지원했을 때 이 기록을 봅니다."}
       </PageTitle>
       <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-8">
@@ -72,7 +75,7 @@ export function ReviewView({ id }: { id: string }) {
           {a.outcome ? <Decided a={a} />
             : !r ? <Opinion key={a.id} a={a} />
               : r.status === "확인 요청" ? (boss ? <Director a={a} /> : <Waiting a={a} />)
-                : boss ? <p className="text-sub">부소장이 확인하고 다시 요청하면 오늘 할 일에 알려 드립니다.</p>
+                : boss ? <p className="text-sub">{withGa(roleName(demo, "부소장"))} 확인하고 다시 요청하면 오늘 할 일에 알려 드립니다.</p>
                   : <Opinion key={`again-${a.id}`} a={a} again />}
         </div>
         <section>
@@ -105,7 +108,9 @@ const usable = (v: string) => Boolean(v.trim()) && findUnfair(v).length === 0;
 
 /** 부소장의 의견. 합격은 소장에게 올리고, 보류와 불합격은 바로 정한다. */
 function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
-  const { workplace: w, role } = useDemo();
+  const demo = useDemo();
+  const { workplace: w, role } = demo;
+  const director = roleName(demo, "소장");
   // 부서마다 쓰는 시간대가 달라, 부서를 고르면 그 부서의 시간대 중 답에서 가능하다고 한 것만 남긴다.
   const [pickedDept, setDept] = useState(a.request?.dept ?? "");
   const optionsIn = (d?: string) => !a.answers ? shiftsOf(w, d) : shiftsOf(w, d).filter((s) => a.answers?.shifts.includes(s.id) && !a.answers.cannotReach.includes(s.id));
@@ -134,7 +139,7 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
     if (result === "합격") {
       const r = { shift, dept, trainOn: trainOn || undefined, startsOn, overOk: full && noSeat === 1 ? true : undefined, reason: text };
       if (boss) updateWorkplace(accept(a.id, r, stamp), { kind: "결정", text: `${a.name} 님의 합격을 정함` });
-      else updateWorkplace(askDirector(a.id, r, stamp), { kind: "결정", text: `${a.name} 님의 합격을 소장에게 확인 요청` });
+      else updateWorkplace(askDirector(a.id, r, stamp), { kind: "결정", text: `${a.name} 님의 합격을 ${director}에게 확인 요청` });
     } else if (result) updateWorkplace(decline(a.id, result, text, stamp), { kind: "결정", text: `${a.name} 님을 ${withRo(result)} 정함` });
   }
   return (
@@ -176,7 +181,7 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
       <FormActions>
         {again && <Button tone="secondary" icon={RotateCcw} onClick={() => updateWorkplace(cancelRequest(a.id, stampNow()), { kind: "결정", text: `${a.name} 님의 확인 요청을 거둠` })}>요청 취소</Button>}
         <Button icon={result === "합격" && !boss ? Send : Check} disabled={!result || !usable(reason) || (full && noSeat < 0) || (result === "합격" && !shift)} onClick={submit}>
-          {!result ? "결정" : result === "합격" && !boss ? again ? "다시 요청" : "소장 확인 요청" : `${result} 결정`}
+          {!result ? "결정" : result === "합격" && !boss ? again ? "다시 요청" : `${director} 확인 요청` : `${result} 결정`}
         </Button>
       </FormActions>
     </section>
@@ -184,16 +189,18 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
 }
 
 function Waiting({ a }: { a: Applicant }) {
+  const director = roleName(useDemo(), "소장");
   return (
     <section className="flex flex-col items-start gap-4">
-      <p className="text-sub">소장의 답이 오면 오늘 할 일에 알려 드립니다. 위에서 소장으로 바꾸면 이어서 결정해 볼 수 있습니다.</p>
+      <p className="text-sub">{director}의 답이 오면 오늘 할 일에 알려 드립니다. 위에서 {withRo(director)} 바꾸면 이어서 결정해 볼 수 있습니다.</p>
       <Button tone="secondary" icon={RotateCcw} onClick={() => updateWorkplace(cancelRequest(a.id, stampNow()), { kind: "결정", text: `${a.name} 님의 확인 요청을 거둠` })}>요청 취소</Button>
     </section>
   );
 }
 
 function Director({ a }: { a: Applicant }) {
-  const { workplace: w } = useDemo();
+  const demo = useDemo();
+  const { workplace: w } = demo;
   const [note, setNote] = useState("");
   const r = a.request!;
   return (
@@ -204,7 +211,7 @@ function Director({ a }: { a: Applicant }) {
         <Button tone="secondary" icon={RotateCcw} disabled={!usable(note)} onClick={() => updateWorkplace(askRecheck(a.id, note.trim(), stampNow()), { kind: "결정", text: `${a.name} 님을 다시 확인해 달라고 함` })}>다시 확인 요청</Button>
         <Button icon={Check} disabled={!usable(note)} onClick={() => updateWorkplace(accept(a.id, { ...r, reason: note.trim() }, stampNow()), { kind: "결정", text: `${a.name} 님의 합격을 승인함` })}>승인</Button>
       </FormActions>
-      <p className="text-note text-sub">남긴 말은 결정 기록에 그대로 저장됩니다. {!hasSeat(w, a.id, r.shift, r.dept ?? a.dept) && (r.overOk ? "승인하면 정원을 넘겨 함께 일합니다." : "빈자리가 없는 시간대라, 승인하면 누가 옮길지 정하는 일이 부소장의 할 일에 올라갑니다.")}</p>
+      <p className="text-note text-sub">남긴 말은 결정 기록에 그대로 저장됩니다. {!hasSeat(w, a.id, r.shift, r.dept ?? a.dept) && (r.overOk ? "승인하면 정원을 넘겨 함께 일합니다." : `빈자리가 없는 시간대라, 승인하면 누가 옮길지 정하는 일이 ${roleName(demo, "부소장")}의 할 일에 올라갑니다.`)}</p>
     </section>
   );
 }

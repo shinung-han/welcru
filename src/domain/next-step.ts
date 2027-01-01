@@ -31,7 +31,7 @@ export const nextStep = onceEach((a: Applicant, w: Workplace): Step => {
     if (isDueAgain(a, w)) return todo("보류, 다시 볼 날이 됨", { label: "다시 보기", href: `/people/${a.id}` });
     return told && !a.outcome.notifiedOn ? todo(`${a.outcome.result}, 결과 안내`, { label: "결과 안내", href: "/results" }) : wait(`${a.outcome.result}${a.outcome.againOn ? `, ${formatDay(a.outcome.againOn)}에 다시 봄` : ""}`);
   }
-  if (a.request) return a.request.status === "확인 요청" ? wait("소장 확인 기다리기", { ...review, label: "의견 보기" }) : todo("소장이 다시 확인 요청", { ...review, label: "확인" });
+  if (a.request) return a.request.status === "확인 요청" ? wait("승인 기다리기", { ...review, label: "의견 보기" }) : todo("다시 확인해 달라고 함", { ...review, label: "확인" });
   if (a.waiting) return wait("자리가 날 때까지 대기");
   if (message) return todo(a.interview?.reply === "보내기 전" ? `${formatDay(a.interview.on)} 면접, 문자 보내기` : `${messageLabel(message.kind)} 문자 보내기`, { label: "문자 보내기", mode: "문자" });
 

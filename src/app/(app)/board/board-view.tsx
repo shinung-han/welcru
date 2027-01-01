@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnHead } from "@/components/column-head";
 import { ArrowRight, Eye, ListTodo, Undo2, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -147,7 +148,7 @@ export function BoardView() {
               </span>
             ))}
           </span>
-          <span className="text-right">채워짐 / 평일 정원</span>
+          <div><ColumnHead>채워짐 / 평일 정원</ColumnHead></div>
         </div>
         <ul>
           {seats.map(({ shift, need: quota, filled: have, gap: empty, over }, i) => {

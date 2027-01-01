@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnHead } from "@/components/column-head";
 import { Download, Ellipsis, GitCompareArrows, UserPlus } from "lucide-react";
 import { useCallback, useDeferredValue, useState } from "react";
 import { ActDialog, fits } from "@/components/act-dialog";
@@ -111,7 +112,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
           <CheckBox checked={able.length > 0 && going.length === able.length} some={going.length > 0} disabled={!able.length} onChange={(on) => setPicked(on ? able : [])}>{able.length ? `전체 선택 (${able.length}명${able.length < shown.length ? `, 정보를 지운 ${shown.length - able.length}명 제외` : ""})` : "선택할 수 있는 사람이 없습니다"}</CheckBox>
         </div>
         <div className={`hidden min-h-11 items-center gap-x-3.5 border-b border-line text-note text-sub xl:grid ${PERSON_COLUMNS}`}>
-          <span /><span>이름</span><span>상태</span><span>부서</span><span>시간대</span><span>주말</span><span>시작일</span><span>다음 할 일</span><span />
+          <span /><ColumnHead>이름</ColumnHead><ColumnHead>상태</ColumnHead><ColumnHead>부서</ColumnHead><ColumnHead>시간대</ColumnHead><ColumnHead>주말</ColumnHead><ColumnHead>시작일</ColumnHead><ColumnHead>다음 할 일</ColumnHead><span />
         </div>
         <ul>
           {drawn.map(({ a, status }) => <PersonRow key={a.id} a={a} status={status} w={w} on={picked.includes(a.id)} can={selectable(a)} removable={canRemove(a, w)} onPick={pick} onAct={act} />)}

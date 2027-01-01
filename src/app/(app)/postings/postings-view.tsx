@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnHead } from "@/components/column-head";
 import { Lock, LockOpen, Megaphone, Plus, Users } from "lucide-react";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
@@ -50,7 +51,7 @@ export function PostingsView() {
       <div className="relative overflow-x-auto overscroll-x-contain">
         <div className="min-w-[660px]">
           <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}>
-            <span>공고</span><span>부서와 시간대</span><span>올린 날</span><span>지원자</span><span>상태</span>
+            <ColumnHead>공고</ColumnHead><ColumnHead>부서와 시간대</ColumnHead><ColumnHead>올린 날</ColumnHead><ColumnHead>지원자</ColumnHead><ColumnHead>상태</ColumnHead>
           </div>
           {rows.map((p) => (
             <div key={p.id} className={`${columns} min-h-16 border-b py-2 border-line`}>

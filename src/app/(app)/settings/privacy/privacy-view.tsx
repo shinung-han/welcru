@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnHead } from "@/components/column-head";
 import { ShieldCheck, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -33,7 +34,7 @@ export function PrivacyView() {
         정한 날이 되면 자동으로 지우고, 지원자가 부탁하면 바로 지웁니다.
       </PageTitle>
       <div className="relative overflow-x-auto overscroll-x-contain">
-        <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}><span>이름</span><span>지우는 것</span><span>이유</span><span>지우는 날</span><span /></div>
+        <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}><ColumnHead>이름</ColumnHead><ColumnHead>지우는 것</ColumnHead><ColumnHead>이유</ColumnHead><ColumnHead>지우는 날</ColumnHead><span /></div>
         <ul>
           <AnimatePresence initial={false}>
             {list.map((r) => (

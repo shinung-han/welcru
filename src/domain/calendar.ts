@@ -18,7 +18,7 @@ export function eventsOf(w: Workplace): CalendarEvent[] {
     const want = a.erased ? "" : `${deptName(w.departments, a.dept)}${a.answers ? ` ${shiftNames(w.shifts, a.answers.shifts)}` : ""}, `;
     if (i.on < w.today || i.attended !== undefined) {
       const need = i.attended && !a.outcome && !a.request;
-      const text = i.attended === false ? "오지 않음" : a.outcome ? `참석, ${a.outcome.result}` : a.request ? "참석, 소장 확인 중" : i.attended ? "참석, 결정 필요" : "참석 여부 기록 필요";
+      const text = i.attended === false ? "오지 않음" : a.outcome ? `참석, ${a.outcome.result}` : a.request ? "참석, 승인 기다림" : i.attended ? "참석, 결정 필요" : "참석 여부 기록 필요";
       return { ...base, text: `${want}${text}`, href: a.erased ? "/people" : `/people/${a.id}`, signal: Boolean(need) || i.attended === undefined };
     }
     const text = { 참석: "온다고 답함", 기다림: i.silentOn ? "답이 없어 다시 확인" : "아직 답이 없음", "보내기 전": "문자를 아직 안 보냄" }[i.reply];

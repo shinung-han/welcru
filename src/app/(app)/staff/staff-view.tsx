@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnHead } from "@/components/column-head";
 import { ChevronLeft, ChevronRight, Download, Ellipsis, PenLine, RotateCcw, Sprout, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -78,7 +79,7 @@ export function StaffView() {
       </div>
       <section aria-label="직원 목록">
         <div className={`hidden gap-x-4 border-b border-line pb-2.5 text-note text-sub lg:grid ${columns}`}>
-          <span>이름</span><span>부서</span><span>시간대</span><span>주말</span><span>연락처</span><span>입사일</span><span>알아 둘 것</span><span />
+          <ColumnHead>이름</ColumnHead><ColumnHead>부서</ColumnHead><ColumnHead>시간대</ColumnHead><ColumnHead>주말</ColumnHead><ColumnHead>연락처</ColumnHead><ColumnHead>입사일</ColumnHead><ColumnHead>알아 둘 것</ColumnHead><span />
         </div>
         <ul>
           {items.map((p) => {

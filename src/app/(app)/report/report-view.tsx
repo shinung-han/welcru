@@ -1,5 +1,7 @@
 "use client";
 
+import { withGa } from "@/domain/josa";
+import { ColumnHead } from "@/components/column-head";
 import { Building2, ChevronRight, Clock, Copy, Download, Ellipsis, FilePenLine, Filter, Gavel, Pencil, Printer, Save, ScanSearch, TrendingUpDown, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -16,13 +18,15 @@ import type { Report, ReportFacts } from "@/domain/types";
 import { saveReport } from "@/state/actions";
 import { downloadSheet } from "@/state/download";
 import { notify } from "@/state/notice";
-import { stampNow, updateWorkplace, useDemo } from "@/state/store";
+import { stampNow, updateWorkplace, roleName, useDemo } from "@/state/store";
 
 const people = (names: string[]) => names.join(", ") || "없음";
 
 /** 부소장이 한 주를 정리해 저장하고 소장이 읽는 보고서. 지난 보고는 저장한 때의 숫자 그대로 보여 준다. */
 export function ReportView() {
-  const { workplace: w, role } = useDemo();
+  const demo = useDemo();
+  const { workplace: w, role } = demo;
+  const [deputy, director] = [roleName(demo, "부소장"), roleName(demo, "소장")];
   const [week, setWeek] = useState("");
   const [text, setText] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -42,7 +46,7 @@ export function ReportView() {
   const requests = past ? [] : tasksOf(w, "소장");
 
   const state = past ? `${formatStamp(past.savedAt, w.today)}에 저장한 보고입니다.${facts ? " 그때 숫자 그대로입니다." : ""}`
-    : !saved ? (boss ? "부소장이 아직 저장하지 않은 초안입니다." : "기록으로 만든 초안입니다. 저장하면 소장 계정에서도 이 내용이 보입니다.")
+    : !saved ? (boss ? `${withGa(deputy)} 아직 저장하지 않은 초안입니다.` : `기록으로 만든 초안입니다. 저장하면 ${director} 계정에서도 이 내용이 보입니다.`)
       : `${formatStamp(saved.savedAt, w.today)}에 저장했습니다.${!boss && dirty ? " 그 뒤에 바뀐 내용이 있어 다시 저장할 수 있습니다." : ""}`;
 
   function save() {
@@ -86,7 +90,7 @@ export function ReportView() {
 
       {!past && (
         <section className="flex flex-col gap-3 rounded-panel bg-ink p-7 text-white print:border print:border-line print:bg-white print:text-ink">
-          <SectionTitle icon={Gavel}>{requests.length ? `소장이 정할 일 ${requests.length}건` : "지금 소장의 승인을 기다리는 일은 없습니다"}</SectionTitle>
+          <SectionTitle icon={Gavel}>{requests.length ? `${withGa(director)} 정할 일 ${requests.length}건` : `지금 ${director}의 승인을 기다리는 일은 없습니다`}</SectionTitle>
           {requests.length ? (
             <ul>
               {requests.map((t) => (
@@ -96,10 +100,10 @@ export function ReportView() {
                 </li>
               ))}
             </ul>
-          ) : <p className="text-label text-on-ink-sub print:text-sub">부소장이 합격 의견을 올리면 여기에 모입니다.</p>}
+          ) : <p className="text-label text-on-ink-sub print:text-sub">{withGa(deputy)} 합격 의견을 올리면 여기에 모입니다.</p>}
         </section>
       )}
-      {past && facts && facts.requests > 0 && <p className="text-sub">저장할 때 소장의 승인을 기다리던 일은 {facts.requests}건이었습니다.</p>}
+      {past && facts && facts.requests > 0 && <p className="text-sub">저장할 때 {director}의 승인을 기다리던 일은 {facts.requests}건이었습니다.</p>}
 
       <section className="flex flex-col gap-3">
         <SectionTitle icon={FilePenLine}>한 일과 다음에 할 일</SectionTitle>
@@ -183,7 +187,7 @@ function Table({ icon, title, head, rows }: { icon: typeof Clock; title: string;
       <SectionTitle icon={icon} className="pb-3">{title}</SectionTitle>
       <div role="region" aria-label={`${title} 표`} tabIndex={0} className="relative overflow-x-auto overscroll-x-contain">
         <table className="w-full min-w-[520px]">
-          <thead><tr className="border-b border-line text-left text-note text-sub">{head.map((h) => <th key={h} scope="col" className="pb-2.5 font-normal">{h}</th>)}</tr></thead>
+          <thead><tr className="border-b border-line text-note text-sub">{head.map((h) => <th key={h} scope="col" className="pb-2.5 font-normal"><ColumnHead>{h}</ColumnHead></th>)}</tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="h-12 border-b border-line print:h-9">

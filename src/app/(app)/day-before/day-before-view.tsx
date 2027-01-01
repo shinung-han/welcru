@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnHead } from "@/components/column-head";
 import { wantText } from "@/domain/department";
 import { CalendarDays, CalendarPlus } from "lucide-react";
 import Link from "next/link";
@@ -37,7 +38,7 @@ export function DayBeforeView() {
       </PageTitle>
       {list.length + moved.length + later.length > 0 && (
         <div className="relative overflow-x-auto overscroll-x-contain">
-          <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}><span>시간</span><span>이름</span><span>부서와 시간대</span><span>답</span><span className="text-right">할 일</span></div>
+          <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}><ColumnHead>시간</ColumnHead><ColumnHead>이름</ColumnHead><ColumnHead>부서와 시간대</ColumnHead><ColumnHead>답</ColumnHead><ColumnHead>할 일</ColumnHead></div>
           <ul>
             {[...list, ...moved].map(({ a, i }) => {
               const gone = i.on !== day;

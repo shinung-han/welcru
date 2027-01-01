@@ -16,7 +16,7 @@ const STEPS: { href: string; icon: LucideIcon; title: string; text: string }[] =
   { href: "/people?status=새+지원자", icon: Users, title: "지원자 고르기", text: "여러 명을 골라 질문, 면접 제안, 보류, 불합격을 한꺼번에 처리합니다" },
   { href: "/reply/applicant-40", icon: ClipboardPaste, title: "받은 답장 적기", text: "답장을 붙여 넣으면 근무 조건을 항목별로 나눠 줍니다" },
   { href: "/calendar", icon: NotebookPen, title: "면접 메모를 항목별로 나누기", text: "내일 만날 하늘찬 님을 눌러 메모와 점수를 적습니다" },
-  { href: "/compare?shift=D", icon: GitCompareArrows, title: "지원자를 비교하고 소장과 결정하기", text: "의견과 이유를 남기고 역할을 바꿔 승인합니다" },
+  { href: "/compare?shift=D", icon: GitCompareArrows, title: "지원자를 비교하고 함께 결정하기", text: "의견과 이유를 남기고 역할을 바꿔 승인합니다" },
   { href: "/staff", icon: IdCard, title: "직원과 부서 관리하기", text: "부서와 시간대로 찾고, 정보를 고치고, 퇴사 예정을 적습니다" },
   { href: "/phone/today", icon: Smartphone, title: "휴대폰으로 처리하기", text: "이동 중인 관리자가 보는 화면입니다" },
 ];

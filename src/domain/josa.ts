@@ -4,3 +4,7 @@ export const withRo = (word: string) => {
   const last = (word.charCodeAt(word.length - 1) - 0xac00) % 28;
   return `${word}${last === 0 || last === 8 ? "로" : "으로"}`;
 };
+
+const hasFinal = (word: string) => (word.charCodeAt(word.length - 1) - 0xac00) % 28 > 0;
+/** "이"나 "가"를 붙인다. 소장이, 대표가 */
+export const withGa = (word: string) => `${word}${hasFinal(word) ? "이" : "가"}`;

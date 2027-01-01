@@ -104,7 +104,7 @@ function Person({ a, onAct }: { a: Applicant; onAct: (mode: Mode) => void }) {
     <div className="flex flex-col gap-3">
       <div>
         <Link href={`/people/${a.id}`} className="text-title font-bold hover:underline">{a.name}</Link>
-        <span className="block text-label text-sub">{[a.dept ? "" : "부서 미정", a.interview && `${formatDay(a.interview.on)} 면접`, a.outcome?.result ?? (a.request ? "소장 확인 중" : "")].filter(Boolean).join(", ")}</span>
+        <span className="block text-label text-sub">{[a.dept ? "" : "부서 미정", a.interview && `${formatDay(a.interview.on)} 면접`, a.outcome?.result ?? (a.request ? "승인 기다림" : "")].filter(Boolean).join(", ")}</span>
       </div>
       <div className="flex items-center gap-1.5">
         <ButtonLink href={`/review/${a.id}`} className="min-h-11 max-w-60 flex-1 px-4 text-label">{a.request ? "의견 보기" : "결정"}</ButtonLink>

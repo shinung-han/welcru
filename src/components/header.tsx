@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { formatDayFull } from "@/domain/dates";
+import { formatDateShort } from "@/domain/dates";
 import { tasksOf } from "@/domain/today";
 import { nameOf, signOut, useDemo } from "@/state/store";
 import { FindPeople } from "./find-people";
@@ -72,7 +72,7 @@ export function Header() {
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           <p className="hidden max-w-[190px] text-right text-note leading-[1.4] min-[1360px]:block">
-            <span className="block truncate font-semibold">{w.name}</span><span className="block text-sub">{formatDayFull(w.today)}</span>
+            <span className="block truncate font-semibold">{w.name}</span><span className="block text-sub">{formatDateShort(w.today)}</span>
           </p>
           <FindPeople className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill"><Search aria-hidden className="size-5" /><span className="sr-only">직원과 지원자 찾기</span></FindPeople>
           <AccountMenu />
@@ -100,7 +100,7 @@ function AccountMenu() {
     <div ref={box} className="relative">
       <button type="button" aria-expanded={open} aria-label={`${nameOf(demo)} 계정 메뉴`} onClick={() => setOpen(!open)} className="press flex min-h-11 items-center gap-2 rounded-pill pr-2 pl-1 hover:bg-fill">
         <Avatar name={demo.accounts[demo.role].name} />
-        <span className="hidden text-note font-medium whitespace-nowrap sm:inline lg:hidden xl:inline">{nameOf(demo)}</span>
+        <span className="hidden max-w-36 truncate text-note font-medium sm:inline lg:hidden xl:inline">{nameOf(demo)}</span>
         <ChevronDown aria-hidden className={`size-4 text-sub transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       <AnimatePresence>

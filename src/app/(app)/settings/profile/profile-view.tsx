@@ -12,7 +12,7 @@ import { TextField } from "@/components/text-field";
 import { formatPhone } from "@/domain/import-applicants";
 import { checkPassword, hashPassword, LOGIN_IDS, MIN_PASSWORD } from "@/state/password";
 import { notify } from "@/state/notice";
-import { editAccount, setCalm, signOut, useDemo } from "@/state/store";
+import { editAccount, roleName, setCalm, signOut, useDemo } from "@/state/store";
 import { SectionTitle } from "@/components/section-title";
 import { FormActions } from "@/components/form-actions";
 
@@ -31,7 +31,7 @@ export function ProfileView() {
         <Avatar name={account.name} className="size-16 text-[20px]" />
         <div className="min-w-0 flex-1">
           <strong className="block truncate text-title font-bold">{account.name}</strong>
-          <span className="text-sub">{demo.workplace.name} {demo.role}, 아이디 {id}</span>
+          <span className="text-sub">{demo.workplace.name} {roleName(demo, demo.role)}, 아이디 {id}</span>
         </div>
       </section>
       <NameForm key={demo.role} />
@@ -70,23 +70,29 @@ function NameForm() {
   const demo = useDemo();
   const account = demo.accounts[demo.role];
   const [name, setName] = useState(account.name);
+  const [title, setTitle] = useState(roleName(demo, demo.role));
   const [phone, setPhone] = useState(account.phone);
-  const same = name.trim() === account.name && phone === account.phone;
+  const same = name.trim() === account.name && title.trim() === roleName(demo, demo.role) && phone === account.phone;
+  const other = demo.role === "소장" ? "부소장" : "소장";
+  // 둘이 같은 직급이면 누가 승인하는지 글만 보고 알 수 없다.
+  const taken = title.trim() === roleName(demo, other);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    editAccount(demo.role, { name: name.trim(), phone: formatPhone(phone) });
+    editAccount(demo.role, { name: name.trim(), title: title.trim(), phone: formatPhone(phone) });
     setPhone(formatPhone(phone));
-    notify("이름과 연락처를 저장했습니다");
+    notify("내 정보를 저장했습니다");
   };
   return (
-    <Block icon={IdCard} title="이름과 연락처">
+    <Block icon={IdCard} title="이름, 직급, 연락처">
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <TextField label="이름" value={name} maxLength={10} required onChange={(e) => setName(e.target.value)} />
+          <TextField label="직급" value={title} maxLength={8} required onChange={(e) => setTitle(e.target.value)} />
           <TextField label="연락처" value={phone} inputMode="tel" maxLength={13} onChange={(e) => setPhone(e.target.value)} />
         </div>
-        <p className="text-note text-sub">이름은 앞으로 남는 결정 기록과 변경 기록에 쓰입니다. 실제 연락처는 넣지 마세요.</p>
-        <FormActions><Button type="submit" icon={Save} disabled={same || !name.trim()}>저장</Button></FormActions>
+        <p className="text-note text-sub">이름과 직급은 앞으로 남는 기록에 쓰이고, 이미 남은 기록은 그대로입니다. 직급을 바꿔도 할 수 있는 일은 같습니다. 실제 연락처는 넣지 마세요.</p>
+        {taken && <p role="alert" className="text-label text-signal">{demo.accounts[other].name} 님과 같은 직급입니다. 서로 다르게 적어 주세요.</p>}
+        <FormActions><Button type="submit" icon={Save} disabled={same || taken || !name.trim() || !title.trim()}>저장</Button></FormActions>
       </form>
     </Block>
   );

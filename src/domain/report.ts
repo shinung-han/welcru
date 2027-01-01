@@ -25,7 +25,7 @@ export function funnelOf(w: Workplace): Funnel {
     { label: "조건 확인", count: confirmed, from: `문자로 답했거나 통화로 확인한 사람입니다. ${all.length - confirmed}명은 답이 없습니다.` },
     { label: "면접 약속", count: promised.length, from: "면접 날짜와 시간이 정해진 사람입니다. 지원을 취소한 사람은 뺐습니다." },
     { label: "면접 참석", count: came, from: past.length ? `면접일이 지난 ${past.length}명 중 ${past.length - came}명이 오지 않아 참석률은 ${Math.round((came / past.length) * 100)}%입니다.` : "아직 끝난 면접이 없습니다." },
-    { label: "합격", count: hired.length, from: gaveUp ? `이 중 ${gaveUp}명은 입사하지 않기로 했습니다.` : "소장이 합격을 승인한 사람입니다." },
+    { label: "합격", count: hired.length, from: gaveUp ? `이 중 ${gaveUp}명은 입사하지 않기로 했습니다.` : "합격 승인까지 마친 사람입니다." },
   ];
 }
 

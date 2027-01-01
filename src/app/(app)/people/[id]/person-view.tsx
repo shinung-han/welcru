@@ -26,7 +26,7 @@ import { DeptOptions } from "@/components/options";
 
 function titleOf(a: Applicant, m: Match, w: Workplace): string {
   if (a.outcome) return a.outcome.result === "합격" ? `${a.name} 님은 합격했습니다` : `${a.name} 님은 ${withRo(a.outcome.result)} 정리했습니다`;
-  if (a.request) return a.request.status === "확인 요청" ? `${a.name} 님은 소장의 확인을 기다리고 있습니다` : `${a.name} 님은 다시 확인이 필요합니다`;
+  if (a.request) return a.request.status === "확인 요청" ? `${a.name} 님은 합격 승인을 기다리고 있습니다` : `${a.name} 님은 다시 확인이 필요합니다`;
   if (a.interview?.attended) return `${a.name} 님은 결정을 기다리고 있습니다`;
   if (a.later) return `${a.name} 님의 면접 일정을 다시 잡아야 합니다`;
   if (a.interview) return `${a.name} 님은 ${formatDay(a.interview.on)}에 면접을 봅니다`;

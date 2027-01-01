@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnHead } from "@/components/column-head";
 import { wantText } from "@/domain/department";
 import { FileX, ShieldCheck, Sprout } from "lucide-react";
 import { useState } from "react";
@@ -54,7 +55,7 @@ export function ResultsView() {
       <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-2">
         <section className="flex flex-col gap-5">
           <div className="relative overflow-x-auto overscroll-x-contain">
-            <div className={`${columns} border-b border-line px-3 pb-2.5 text-note text-sub`}><span>이름</span><span>다음에 연락해도 되는지</span><span>서류 파기 예정일</span></div>
+            <div className={`${columns} border-b border-line px-3 pb-2.5 text-note text-sub`}><ColumnHead>이름</ColumnHead><ColumnHead>다음에 연락해도 되는지</ColumnHead><ColumnHead>서류 파기 예정일</ColumnHead></div>
             <ul key={result} className="rise">
               {list.map((a) => (
                 <li key={a.id} className={`${columns} relative min-h-[58px] rounded-item px-3 isolate ${a.id === look.id ? "" : "hover:bg-hover"}`}>

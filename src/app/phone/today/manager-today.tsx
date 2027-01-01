@@ -28,7 +28,7 @@ export function ManagerToday() {
             <li key={t.id}>
               <Link href={href} className="press flex min-h-[68px] items-center gap-3 border-b border-line py-2">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-pill bg-fill"><Icon aria-hidden className="size-[18px]" /></span>
-                <span className="min-w-0 flex-1"><strong className="block font-semibold">{t.name}</strong><span className="block truncate text-note text-sub">{t.text}</span></span>
+                <span className="min-w-0 flex-1"><strong className="block font-semibold">{t.name}{t.dept && <span className="ml-1.5 text-note font-normal text-sub">{t.dept}</span>}</strong><span className="block truncate text-note text-sub">{t.text}</span></span>
                 <ChevronRight aria-hidden className="size-4 text-control" />
               </Link>
             </li>

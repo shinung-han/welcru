@@ -9,9 +9,12 @@ import { sortShifts } from "@/domain/shift-time";
 import type { LogKind, Workplace } from "@/domain/types";
 import type { Stamp } from "./actions";
 
+/** 할 수 있는 일을 가르는 이름. 화면에 부르는 이름은 roleName이다. */
 export type Role = "부소장" | "소장";
 export type Account = {
   name: string;
+  /** 화면과 기록에 쓰는 직급. 없으면 역할 이름을 그대로 쓴다. 할 수 있는 일은 바뀌지 않는다. */
+  title?: string;
   phone: string;
   /** 로그인한 뒤 처음 여는 화면 */
   home: "/board" | "/today";
@@ -100,7 +103,9 @@ export function useDemo(): Demo {
   return demo;
 }
 export const useWorkplace = () => useDemo().workplace;
-export const nameOf = (d: Demo, role: Role = d.role) => `${d.accounts[role].name} ${role}`;
+/** 그 사업장에서 부르는 직급. 실장, 팀장처럼 내 정보에서 바꾼다. */
+export const roleName = (d: Pick<Demo, "accounts">, role: Role) => d.accounts[role].title || role;
+export const nameOf = (d: Demo, role: Role = d.role) => `${d.accounts[role].name} ${roleName(d, role)}`;
 
 /** 변경 기록에 남길 때. final이면 되돌릴 수 없는 일이다. */
 export type Note = { kind: LogKind; text: string; final?: boolean; who?: string };

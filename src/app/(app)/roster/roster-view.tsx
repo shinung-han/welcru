@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnHead } from "@/components/column-head";
 import { Ban, CalendarDays, Check, ChevronLeft, ChevronRight, Search, UserX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
@@ -136,7 +137,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
               <caption className="sr-only">{formatDay(week)}부터 일주일의 시간대별 인원</caption>
               <thead>
                 <tr className="border-b border-line text-note text-sub">
-                  <th scope="col" className="w-16 pb-2.5 text-left font-normal"><span className="sr-only">시간대</span></th>
+                  <th scope="col" className="w-16 pb-2.5 font-normal"><ColumnHead>시간대</ColumnHead></th>
                   {days.map((d) => <th key={d} scope="col" className="pb-2.5 font-normal">{Number(d.slice(8))} {weekdayOf(d)}</th>)}
                 </tr>
               </thead>
