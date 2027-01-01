@@ -1,7 +1,6 @@
 "use client";
 
-import { ColumnHead } from "@/components/column-head";
-import { CalendarCheck, CalendarX, Plus, Timer, Wallet, X } from "lucide-react";
+import { CalendarX, Plus, Timer, Wallet, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
@@ -11,12 +10,12 @@ import { formatDayFull } from "@/domain/dates";
 import { bookedOn, minutesPer } from "@/domain/interview";
 import { setDayOff, setInterviewTimes, setPayday } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
+import { TimeTable } from "./time-table";
 import { SectionTitle } from "@/components/section-title";
 
 const LENGTHS = ["20분", "30분", "40분", "60분"];
-const DAYS = ["월", "화", "수", "목", "금"];
 
-/** 면접할 수 있는 시간표. 누르면 바로 저장하고, 아래 알림에서 되돌릴 수 있다. */
+/** 면접 길이, 급여일, 면접할 수 있는 시간. 누르면 바로 저장하고, 아래 알림에서 되돌릴 수 있다. */
 export function InterviewTimes() {
   const w = useWorkplace();
   const t = w.interviewTimes;
@@ -38,30 +37,7 @@ export function InterviewTimes() {
           <p className="text-label text-sub">월말에 신청한 교육비가 다음 달 이날 들어옵니다.</p>
         </div>
       </div>
-      <SectionTitle icon={CalendarCheck}>면접할 수 있는 시간</SectionTitle>
-      <p className="text-sub">켜 둔 시간이 면접을 잡을 때 빈 시간으로 나옵니다.</p>
-      <div className="relative overflow-x-auto overscroll-x-contain">
-        <table className="w-full min-w-[520px] table-fixed text-center">
-          <thead><tr className="border-b border-line text-note text-sub"><th scope="col" className="w-20 pb-2.5 font-normal"><ColumnHead>시각</ColumnHead></th>{DAYS.map((d) => <th key={d} scope="col" className="pb-2.5 font-normal">{d}</th>)}</tr></thead>
-          <tbody>
-            {t.times.map((at) => (
-              <tr key={at} className="border-b border-line">
-                <th scope="row" className="font-semibold">{at}</th>
-                {DAYS.map((d) => {
-                  const key = `${d} ${at}`;
-                  const on = !t.closed.includes(key);
-                  return (
-                    <td key={d} className="p-1">
-                      <button type="button" aria-pressed={on} aria-label={`${d}요일 ${at}`} onClick={() => updateWorkplace(setInterviewTimes({ ...t, closed: on ? [...t.closed, key] : t.closed.filter((x) => x !== key) }), { kind: "지원자", text: `${d}요일 ${at} 면접 시간을 ${on ? "닫음" : "엶"}` })}
-                        className={`press min-h-12 w-full rounded-item text-label font-semibold ${on ? "bg-ink text-white" : "text-sub hover:bg-fill hover:text-ink"}`}>{on ? "가능" : "쉼"}</button>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <TimeTable />
       <DaysOff />
     </>
   );
@@ -76,7 +52,7 @@ function DaysOff() {
   return (
     <section className="flex flex-col gap-3 pt-6">
       <SectionTitle icon={CalendarX}>면접을 볼 수 없는 날</SectionTitle>
-      <p className="text-sub">정한 날은 빈 시간에서 빠집니다. 공휴일은 달력에 표시만 합니다.</p>
+      <p className="text-sub">휴가처럼 먼 날짜를 이유와 함께 적어 둡니다. 위 표의 그 주에서도 쉬는 날로 나옵니다.</p>
       <div className="flex flex-wrap items-center gap-2">
         <DateInput aria-label="면접을 볼 수 없는 날짜" min={w.today} value={on} onDate={setOn} className={inputLook} />
         <input aria-label="이유" placeholder="이유 (적지 않아도 됩니다)" maxLength={30} value={why} onChange={(e) => setWhy(e.target.value)} className={`${inputLook} min-w-0 flex-[1_1_200px]`} />

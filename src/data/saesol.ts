@@ -375,7 +375,7 @@ const base: Workplace = {
   pastRecords: [...pastRecords, ...examplePast],
   roster: buildRoster(staff, "2027-01"),
   swaps: [],
-  interviewTimes: { times: ["10:00", "10:30", "11:00", "13:00", "14:00", "14:30"], closed: [], minutes: 30 },
+  interviewTimes: { times: ["10:00", "10:30", "11:00", "13:00", "14:00", "14:30"], closed: ["토", "일"].flatMap((d) => ["10:00", "10:30", "11:00", "13:00", "14:00", "14:30"].map((at) => `${d} ${at}`)), changes: {}, minutes: 30 },
   messages: [],
   reports: [],
   worklogs: [],

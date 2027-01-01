@@ -47,3 +47,4 @@ AI가 지원자 답장을 얼마나 바르게 읽는지 재려면 `npm run ai-te
 
 - [DESIGN.md](DESIGN.md): 디자인 규칙
 - [docs/foundation.md](docs/foundation.md): 가상 데이터와 계산 규칙
+- [docs/portfolio/ai-reply-test.md](docs/portfolio/ai-reply-test.md): AI 정확도 시험을 소개할 때 쓸 재료

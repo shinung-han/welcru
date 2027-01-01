@@ -46,7 +46,7 @@ export function SettingsView({ start }: { start: Tab }) {
   const now = countSeats(w);
   const need = sumSeats(now).need;
   const short = totalGap(now);
-  const slots = w.interviewTimes.times.length * 5 - w.interviewTimes.closed.length;
+  const slots = w.interviewTimes.times.length * 7 - w.interviewTimes.closed.length;
   const [title, guide] = {
     "시간대와 정원": [short ? `평일 정원 ${need}명 중 ${short}명이 부족합니다` : `평일 정원 ${need}명이 모두 채워집니다`, "부서마다 시간대의 이름과 시각, 필요한 인원을 따로 정합니다. 부서를 고르면 고칠 수 있습니다."],
     부서: [`부서 ${w.departments.length}곳에서 함께 일합니다`, "이름, 아이콘, 순서를 바꾸고 저장을 누르면 모든 화면에 반영됩니다."],

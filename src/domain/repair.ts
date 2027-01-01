@@ -68,7 +68,7 @@ export function repair(raw: Workplace): Workplace {
       const a = !m.sentAt && /아래에서|2분 정도 걸리고/.test(m.text) && w.applicants.find((x) => x.id === m.applicantId);
       return a ? { ...m, text: writeMessage(m.kind, a, w) } : m;
     }),
-    interviewTimes: w.interviewTimes.daysOff ? { ...w.interviewTimes, daysOff: w.interviewTimes.daysOff.filter((d) => isDate(d.on)) } : w.interviewTimes,
+    interviewTimes: w.interviewTimes.daysOff?.some((d) => !isDate(d.on)) ? { ...w.interviewTimes, daysOff: w.interviewTimes.daysOff.filter((d) => isDate(d.on)) } : w.interviewTimes,
     applicants: w.applicants.map((a) => ({
       ...a,
       ...(a.later && !isDate(a.later.from) ? { later: { ...a.later, from: w.today } } : {}),

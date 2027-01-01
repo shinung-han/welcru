@@ -290,8 +290,16 @@ export type Workplace = {
   pastRecords: PastRecord[];
   roster: Roster;
   swaps: SwapCase[];
-  /** 면접할 수 있는 시각과 닫아 둔 칸("월 10:00") */
-  interviewTimes: { times: string[]; closed: string[]; minutes?: number; daysOff?: { on: IsoDate; why: string }[] };
+  /** 면접할 수 있는 시각. 매주 되풀이하는 기본과 날짜별로 다르게 정한 것 */
+  interviewTimes: {
+    times: string[];
+    /** 매주 쉬는 칸. "토 10:00" */
+    closed: string[];
+    /** 그 날짜에만 다르게 정한 칸. "2027-01-23 10:00"이 true면 열고 false면 닫는다. */
+    changes: Record<string, boolean>;
+    minutes?: number;
+    daysOff?: { on: IsoDate; why: string }[];
+  };
   messages: Message[];
   /** 저장해 둔 문자 문구. 없으면 기본 문구만 쓴다. */
   templates?: Template[];

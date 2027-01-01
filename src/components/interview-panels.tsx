@@ -61,7 +61,7 @@ export function PlanMany({ list, w, onDone }: { list: Applicant[]; w: Workplace;
     <>
       <Guide items={[
         { icon: CalendarCheck, text: "시작할 날을 고르면 그날부터 빈 시간에 한 명씩 잡습니다. 한 사람씩 나중에 바꿀 수 있습니다." },
-        { icon: CalendarX, text: "주말, 공휴일, 면접을 볼 수 없는 날은 건너뜁니다." },
+        { icon: CalendarX, text: "설정에서 열어 둔 시간만 쓰고 공휴일은 건너뜁니다. 주말은 열어 둔 날만 잡습니다." },
       ]} />
       <div className="grid grid-cols-1 gap-x-9 gap-y-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <MonthGrid w={w} day={from} onDay={setFrom} />

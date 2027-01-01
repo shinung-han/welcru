@@ -4,7 +4,7 @@ import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import { formatClock, formatDayFull, isWeekend } from "@/domain/dates";
 import { holidayOf } from "@/domain/holidays";
-import { bookedOn, clashesWith, dayOffOf, freeTimes, minutesPer, openSlots, type Slot } from "@/domain/interview";
+import { bookedOn, clashesWith, dayOffOf, freeTimes, isOpen, minutesPer, openSlots, type Slot } from "@/domain/interview";
 import { finishTime, isTime } from "@/domain/shift-time";
 import type { Applicant, IsoDate, Workplace } from "@/domain/types";
 import { setDayOff } from "@/state/actions";
@@ -67,13 +67,14 @@ export function SchedulePicker({ w, a, from, value, onChange }: { w: Workplace; 
                   </button>
                 </li>
               ))}
-              {!rows.length && <li className="text-label text-sub">정해 둔 면접 시간이 없는 날입니다. 아래에 시각을 적어 주세요.</li>}
+              {!rows.length && <li className="text-label text-sub">열어 둔 면접 시간이 없는 날입니다. 그래도 잡으려면 아래에 시각을 적어 주세요.</li>}
             </ul>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-label">
               <span id="typed-time">다른 시각으로 정하기</span>
               <TimeInput label="면접 시각 직접 적기" value={typed} onChange={type} />
               <span className="text-note text-sub">15시 20분은 1520</span>
             </div>
+            {value && w.interviewTimes.times.includes(value.at) && !isOpen(w, value) && <p className="text-label text-signal">설정에서 쉬는 것으로 둔 시간입니다. 그래도 이 시간으로 정할 수 있습니다.</p>}
             {clash.length > 0 && <p className="text-label text-signal">{clash.map((x) => x.name).join(", ")} 님의 면접과 겹칩니다. 한 사람에 {minutesPer(w)}분씩 잡습니다. 그래도 이 시간으로 정할 수 있습니다.</p>}
             {closing ? (
               <div className="flex flex-wrap items-center gap-2">

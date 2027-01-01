@@ -1,10 +1,10 @@
 import { defaultStart, PHASES, trainingOf } from "@/domain/onboarding";
 import type { ReadRoster } from "@/domain/import-roster";
-import { emptyReview, type Slot } from "@/domain/interview";
+import { emptyReview, isOpen, openWeekly, type Slot } from "@/domain/interview";
 import { pendingSwaps } from "@/domain/matching";
 import { messageLabel, writeMessage } from "@/domain/messages";
 import { ERASED_NAME, KEEP_MONTHS, PURGE_DAYS, purgeOn } from "@/domain/privacy";
-import { addDays, addMonths, daysBetween, formatClock, formatDay, isWeekend } from "@/domain/dates";
+import { addDays, addMonths, daysBetween, formatClock, formatDay, isWeekend, weekdayOf } from "@/domain/dates";
 import { withRo } from "@/domain/josa";
 import { placeName } from "@/domain/department";
 import type { SettingsDraft } from "@/domain/settings-draft";
@@ -667,6 +667,42 @@ export const setDayOff = (on: IsoDate, why: string | null): Change => (w) => {
   const rest = (w.interviewTimes.daysOff ?? []).filter((d) => d.on !== on);
   return { ...w, interviewTimes: { ...w.interviewTimes, daysOff: why === null ? rest : [...rest, { on, why }].sort((a, b) => a.on.localeCompare(b.on)) } };
 };
+const patchTimes = (patch: Partial<Workplace["interviewTimes"]>): Change => (w) => ({ ...w, interviewTimes: { ...w.interviewTimes, ...patch } });
+/** 매주 되풀이하는 기본을 바꾼다. 날짜별로 따로 정한 것은 그대로다. */
+export const setWeeklyTimes = (day: string, ats: string[], open: boolean): Change => (w) => {
+  const keys = ats.map((at) => `${day} ${at}`);
+  const rest = w.interviewTimes.closed.filter((k) => !keys.includes(k));
+  return patchTimes({ closed: open ? rest : [...rest, ...keys] })(w);
+};
+/** 그 날짜만 바꾼다. 기본과 같아지면 따로 정한 표시를 지운다. 지난 날짜의 것은 더 쓰지 않아 함께 지운다. */
+export const setDateTimes = (on: IsoDate, ats: string[], open: boolean): Change => (w) => {
+  const changes = Object.fromEntries(Object.entries(w.interviewTimes.changes).filter(([k]) => k.slice(0, 10) >= w.today));
+  for (const at of ats) {
+    if (openWeekly(w, weekdayOf(on), at) === open) delete changes[`${on} ${at}`];
+    else changes[`${on} ${at}`] = open;
+  }
+  return patchTimes({ changes })(w);
+};
+/** 쉬는 날을 연다. 기본에서도 모두 쉬는 날(주말)이면 모든 시각을 연다. */
+export const openDate = (on: IsoDate): Change => (w) => {
+  const next = setDayOff(on, null)(w);
+  const { times } = next.interviewTimes;
+  return times.some((at) => isOpen(next, { on, at })) ? next : setDateTimes(on, times, true)(next);
+};
+/** 그 날짜들을 매주 기본으로 되돌린다. */
+export const resetDates = (days: IsoDate[]): Change => (w) => patchTimes({
+  changes: Object.fromEntries(Object.entries(w.interviewTimes.changes).filter(([k]) => !days.includes(k.slice(0, 10)))),
+  daysOff: w.interviewTimes.daysOff?.filter((d) => !days.includes(d.on)),
+})(w);
+/** 새 시각은 모두 쉬는 것으로 더한다. 필요한 요일이나 날짜만 연다. */
+export const addInterviewTime = (at: string): Change => (w) => {
+  const { times, closed } = w.interviewTimes;
+  return times.includes(at) ? w : patchTimes({ times: [...times, at].sort(), closed: [...closed, ...["월", "화", "수", "목", "금", "토", "일"].map((d) => `${d} ${at}`)] })(w);
+};
+export const removeInterviewTime = (at: string): Change => (w) => patchTimes({
+  times: w.interviewTimes.times.filter((t) => t !== at), closed: w.interviewTimes.closed.filter((k) => !k.endsWith(` ${at}`)),
+  changes: Object.fromEntries(Object.entries(w.interviewTimes.changes).filter(([k]) => !k.endsWith(` ${at}`))),
+})(w);
 export const setInterviewTimes = (interviewTimes: Workplace["interviewTimes"]): Change => (w) => ({ ...w, interviewTimes });
 export const saveReport = (r: Workplace["reports"][number]): Change => (w) => ({ ...w, reports: [r, ...w.reports.filter((x) => x.id !== r.id)] });
 export const saveWorkLog = (d: Workplace["worklogs"][number]): Change => (w) => ({ ...w, worklogs: [d, ...w.worklogs.filter((x) => x.id !== d.id)] });

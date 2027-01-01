@@ -22,16 +22,24 @@ export const bookedOn = (w: Workplace, on: IsoDate) => interviewsOf(w).filter(({
 /** 시간이 겹치는 사람. 본인은 뺀다. */
 export const clashesWith = (w: Workplace, slot: Slot, applicantId?: string) =>
   bookedOn(w, slot.on).filter(({ a, i }) => a.id !== applicantId && Math.abs(minutes(i.at) - minutes(slot.at)) < minutesPer(w)).map(({ a }) => a);
-/** 그날 비어 있는 시간. 주말과 공휴일도 보여 주고, 볼 수 없는 날은 비운다. */
+/** 매주 되풀이하는 기본에서 열려 있는지 */
+export const openWeekly = (w: Workplace, day: string, at: string) => w.interviewTimes.times.includes(at) && !w.interviewTimes.closed.includes(`${day} ${at}`);
+/** 그 날짜의 그 시각에 면접을 볼 수 있는지. 볼 수 없는 날, 그 날짜에만 정한 것, 매주 기본의 순서로 따른다. */
+export const isOpen = (w: Workplace, { on, at }: Slot) =>
+  !dayOffOf(w, on) && (w.interviewTimes.changes[`${on} ${at}`] ?? openWeekly(w, weekdayOf(on), at));
+/** 닫은 시간에 이미 잡혀 있는 앞으로의 면접. 표에 없는 시각은 직접 적어 잡은 것이라 묻지 않는다. */
+export const bookedClosed = (w: Workplace) =>
+  interviewsOf(w).filter(({ i }) => i.on >= w.today && i.attended === undefined && (dayOffOf(w, i.on) || (w.interviewTimes.times.includes(i.at) && !isOpen(w, i))));
+/** 그날 비어 있는 시간 */
 export const freeTimes = (w: Workplace, on: IsoDate, applicantId?: string) =>
-  dayOffOf(w, on) ? [] : w.interviewTimes.times.filter((at) => !w.interviewTimes.closed.includes(`${weekdayOf(on)} ${at}`) && !clashesWith(w, { on, at }, applicantId).length);
+  w.interviewTimes.times.filter((at) => isOpen(w, { on, at }) && !clashesWith(w, { on, at }, applicantId).length);
 
-/** 여러 명을 한꺼번에 잡을 때 차례로 쓰는 시간. 주말, 공휴일, 볼 수 없는 날은 건너뛰고 4주까지 찾는다. */
+/** 여러 명을 한꺼번에 잡을 때 차례로 쓰는 시간. 공휴일은 건너뛰고, 주말은 열어 둔 시간만 쓰며 4주까지 찾는다. */
 export function openSlots(w: Workplace, limit = Infinity, from = addDays(w.today, 1)): Slot[] {
   const slots: Slot[] = [];
   for (let d = 0; d < 28; d += 1) {
     const on = addDays(from, d);
-    if (isWeekend(on) || holidayOf(on)) continue;
+    if (holidayOf(on)) continue;
     for (const at of freeTimes(w, on)) {
       slots.push({ on, at });
       if (slots.length >= limit) return slots;
