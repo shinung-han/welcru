@@ -46,7 +46,7 @@ export function JoiningView({ start }: { start?: string }) {
   const columns = "grid min-w-[616px] grid-cols-[64px_84px_88px_84px_minmax(90px,0.8fr)_minmax(120px,1fr)] items-center gap-2.5";
   return (
     <>
-      <PageTitle title={`${working}명이 발령받아 일하고 있고, ${preparing}명이 교육과 발령을 준비합니다`}>
+      <PageTitle title={`${working}명이 발령받았고 ${preparing}명이 교육과 발령을 준비합니다`}>
         {due.length ? `오늘은 ${due.slice(0, 2).map(({ h, step }) => `${h.name} 님의 ${step.step === "서류" ? missingPapers(h).join(", ") : step.step.endsWith("째") ? `${step.step} 이야기` : step.step}`).join(", ")}${due.length > 2 ? ` 외 ${due.length - 2}건` : ""}을 챙기면 됩니다.` : unpaidHires(w).length ? `${unpaidHires(w).map((h) => h.name).join(", ")} 님이 교육비를 못 받았다고 해 본사에 확인해야 합니다.` : "오늘 챙길 일은 없습니다."}
       </PageTitle>
       <PayNotice w={w} />
@@ -225,7 +225,7 @@ function Pay({ h, w }: { h: Hire; w: Workplace }) {
   if (w.today < day) return <p className={`${box} text-sub`}>{formatDay(day)} 급여일에 들어갑니다. 그날 안 들어오면 말해 달라고 알려 주세요.</p>;
   return (
     <div className={box}>
-      <p className="text-sub">{formatDay(day)} 급여일이 지났고, 못 받았다는 말은 없었습니다.</p>
+      <p className="text-sub">{formatDay(day)} 급여일이 지났습니다. 못 받았다는 말은 없었습니다.</p>
       {note === null ? <Button tone="secondary" icon={CircleAlert} className={small} onClick={() => setNote("")}>못 받음</Button> : (
         <div className="flex w-full flex-wrap gap-2">
           <input aria-label="들은 말" placeholder="들은 말 (비워도 됩니다)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} className={`${inputLook} flex-[1_1_200px]`} />

@@ -64,7 +64,7 @@ export function ActDialog({ ids, mode: first, onClose, onDone }: { ids: string[]
   if (ready) {
     return (
       <Modal title={ready} onClose={finish}>
-        <p className="text-sub">한 명씩 열어 내 휴대폰으로 보내고, 보냈다고 표시합니다. 나중에 보내도 오늘 할 일에 남아 있습니다.</p>
+        <p className="text-sub">한 명씩 열어 내 휴대폰으로 보낸 뒤 보냈다고 표시합니다. 나중에 보내도 오늘 할 일에 남아 있습니다.</p>
         <FormActions><Button tone="secondary" icon={Clock} onClick={finish}>나중에</Button><ButtonLink icon={MessageSquare} href="/messages">문자 보내기</ButtonLink></FormActions>
       </Modal>
     );
@@ -98,7 +98,7 @@ export function ActDialog({ ids, mode: first, onClose, onDone }: { ids: string[]
         <>
           <Guide items={[
             { icon: ListChecks, text: "일할 수 있는 시간, 주말, 시작일 같은 근무 조건을 묻는 문자입니다." },
-            { icon: UserRound, text: "이름만 바꾼 문자를 한 사람에 하나씩 준비하고, 보내는 것은 한 명씩 확인하며 합니다." },
+            { icon: UserRound, text: "한 사람에 하나씩 이름을 넣은 문자를 준비합니다. 보낼 때는 한 명씩 확인합니다." },
           ]} />
           <label className="flex flex-col gap-1.5 text-label text-sub">문구
             <select value={textId} onChange={(e) => setTextId(e.target.value)} className={inputLook}>
@@ -188,7 +188,7 @@ function Decline({ list, result, today, onDone }: { list: Applicant[]; result: "
     <>
       <Guide items={hold
         ? [{ icon: Clock, text: "지금은 자리가 없지만 나중에 다시 볼 사람입니다." }, { icon: ListTodo, text: "정한 날이 되면 오늘 할 일에 나옵니다." }, { icon: Undo2, text: "잘못 눌러도 변경 기록에서 되돌릴 수 있습니다." }]
-        : [{ icon: CalendarX, text: "이번 채용에서 더 진행하지 않고, 잡힌 면접 시간은 비웁니다." }, { icon: BellOff, text: "적은 이유는 지원자에게 보내지 않습니다." }, { icon: Undo2, text: "잘못 눌러도 변경 기록에서 되돌릴 수 있습니다." }]} />
+        : [{ icon: CalendarX, text: "이번 채용에서 더 진행하지 않습니다. 잡힌 면접 시간은 비웁니다." }, { icon: BellOff, text: "적은 이유는 지원자에게 보내지 않습니다." }, { icon: Undo2, text: "잘못 눌러도 변경 기록에서 되돌릴 수 있습니다." }]} />
       <div className="flex flex-col gap-3">
         <h3 className="font-semibold">{hold ? "보류하는 이유" : "불합격 이유"}</h3>
         <ChoiceGroup label="자주 쓰는 이유" options={REASONS[result]} value={[reason]} onPick={setReason} />

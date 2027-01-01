@@ -40,14 +40,14 @@ function Enter({ demo }: { demo: Demo }) {
     <div className="rise flex flex-col gap-7">
       <div>
         <Logo className="mb-9 lg:hidden" />
-        <h1 className="text-[30px] leading-[1.35] font-bold tracking-[-0.035em] text-pretty">지원자 확인부터 입사 후 30일까지, 직접 해 보세요</h1>
-        <p className="pt-2 text-sub">가입 없이 가상 사업장으로 시작합니다. 사람과 숫자는 모두 지어낸 것입니다.</p>
+        <h1 className="text-[30px] leading-[1.35] font-bold tracking-[-0.035em] text-pretty">현장 인력의 채용과 배치를 한곳에서 관리합니다</h1>
+        <p className="pt-2 text-sub">가입 없이 둘러볼 수 있는 체험판입니다. 사업장과 사람, 숫자는 모두 가상입니다.</p>
       </div>
       <div className="flex flex-col gap-1">
         <Button icon={ArrowRight} className="min-h-14 w-full text-[17px]" onClick={() => router.push("/demo")}>바로 체험하기</Button>
         <p className="text-center text-note text-sub">
-          {roleName(demo, "부소장")} 역할로 시작합니다.{" "}
-          <button type="button" onClick={() => signIn("소장", false)} className="min-h-11 text-ink underline">{withRo(roleName(demo, "소장"))} 들어가기</button>
+          채용을 맡은 {roleName(demo, "부소장")} 화면이 열립니다.{" "}
+          <button type="button" onClick={() => signIn("소장", false)} className="min-h-11 text-ink underline">승인하는 {withRo(roleName(demo, "소장"))} 보기</button>
         </p>
       </div>
       <p className="flex items-center gap-4 text-note text-sub before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">계정이 있다면</p>
@@ -110,7 +110,7 @@ function LoginForm({ demo }: { demo: Demo }) {
             </motion.div>
           )}
         </AnimatePresence>
-        <Button type="submit" tone="secondary" icon={LogIn} className="w-full">로그인</Button>
+        <Button type="submit" tone="secondary" icon={LogIn} className="w-full border border-control">로그인</Button>
       </div>
     </form>
   );
@@ -175,7 +175,7 @@ function Welcome() {
         </div>
         <div className="flex flex-col gap-2">
           <p className="text-page font-bold">빈자리가 생긴 날부터<br />새 동료가 자리 잡는 날까지</p>
-          <p className="text-on-ink-sub">현장 인력의 채용과 배치를 한 흐름으로 잇습니다.</p>
+          <p className="text-on-ink-sub">공고와 면접, 교육과 발령이 한 흐름으로 이어집니다.</p>
         </div>
       </section>
     </div>

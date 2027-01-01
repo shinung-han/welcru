@@ -117,7 +117,7 @@ function Effect({ before, after, places, future }: { before: Workplace; after: W
         const [a, b] = [gap(before, x), gap(after, x)];
         return <p key={`${x.dept} ${x.shift}`}>{placeName(before, x.dept, x.shift)} 빈자리: {a === b ? `${a}명 그대로` : `${a}명에서 ${b}명으로`}</p>;
       })}
-      <p className="text-sub">{future ? "배치판에는 예정으로 바로 반영하고, 근무표에는 그날부터 반영합니다." : "지난 날짜나 오늘이면 바로 옮깁니다."}</p>
+      <p className="text-sub">{future ? "배치판에는 예정으로 바로 나옵니다. 근무표는 그날부터 바뀝니다." : "지난 날짜나 오늘이면 바로 옮깁니다."}</p>
     </div>
   );
 }

@@ -31,7 +31,7 @@ export function PrivacyView() {
   return (
     <>
       <PageTitle title={soon ? `7일 안에 지울 기록이 ${soon}건 있습니다` : "7일 안에 지울 기록이 없습니다"} actions={<ChoiceGroup label="나누어 보기" options={TABS} value={[tab]} onPick={setTab} />}>
-        정한 날이 되면 자동으로 지우고, 지원자가 부탁하면 바로 지웁니다.
+        정한 날이 되면 자동으로 지웁니다. 지원자가 부탁하면 바로 지울 수 있습니다.
       </PageTitle>
       <div className="relative overflow-x-auto overscroll-x-contain">
         <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}><ColumnHead>이름</ColumnHead><ColumnHead>지우는 것</ColumnHead><ColumnHead>이유</ColumnHead><ColumnHead>지우는 날</ColumnHead><span /></div>

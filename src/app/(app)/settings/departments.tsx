@@ -79,7 +79,7 @@ function Remove({ d, others, onRemove, onClose }: { d: DraftDept; others: DraftD
   const [to, setTo] = useState("");
   return (
     <div className="slide-in flex flex-col gap-3 rounded-panel bg-fill p-6">
-      <p>{d.name}에 직원 {people.staff}명, 지원자와 입사, 이동 예정이나 희망 {people.others}명, 평일 정원 {d.slots.reduce((n, s) => n + s.weekday, 0)}명이 있습니다. 어느 부서로 옮길까요? 정원도 함께 옮기고, 그 부서에 없는 시간대는 새로 생깁니다.</p>
+      <p>{d.name}에 직원 {people.staff}명, 지원자와 입사, 이동 예정이나 희망 {people.others}명, 평일 정원 {d.slots.reduce((n, s) => n + s.weekday, 0)}명이 있습니다. 어느 부서로 옮길까요? 정원도 함께 옮깁니다. 그 부서에 없는 시간대는 새로 생깁니다.</p>
       <div className="flex flex-wrap gap-2">
         <select aria-label="옮길 부서" value={to} onChange={(e) => setTo(e.target.value)} className={inputLook}>
           <option value="">옮길 부서</option>

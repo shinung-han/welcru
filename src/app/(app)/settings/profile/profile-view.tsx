@@ -47,7 +47,7 @@ export function ProfileView() {
         </Line>
       </Block>
       <Block icon={LogOut} title="로그아웃">
-        <Line label="이 브라우저에서 로그아웃합니다" help="바꾼 기록은 지워지지 않고, 다시 로그인하면 이어서 볼 수 있습니다.">
+        <Line label="이 브라우저에서 로그아웃합니다" help="바꾼 기록은 지워지지 않습니다. 다시 로그인하면 이어서 볼 수 있습니다.">
           <Button tone="secondary" icon={LogOut} onClick={leave}>로그아웃</Button>
         </Line>
       </Block>
@@ -90,7 +90,7 @@ function NameForm() {
           <TextField label="직급" value={title} maxLength={8} required onChange={(e) => setTitle(e.target.value)} />
           <TextField label="연락처" value={phone} inputMode="tel" maxLength={13} onChange={(e) => setPhone(e.target.value)} />
         </div>
-        <p className="text-note text-sub">이름과 직급은 앞으로 남는 기록에 쓰이고, 이미 남은 기록은 그대로입니다. 직급을 바꿔도 할 수 있는 일은 같습니다. 실제 연락처는 넣지 마세요.</p>
+        <p className="text-note text-sub">이름과 직급은 앞으로 남는 기록에만 쓰입니다. 직급을 바꿔도 할 수 있는 일은 같습니다. 실제 연락처는 넣지 마세요.</p>
         {taken && <p role="alert" className="text-label text-signal">{demo.accounts[other].name} 님과 같은 직급입니다. 서로 다르게 적어 주세요.</p>}
         <FormActions><Button type="submit" icon={Save} disabled={same || taken || !name.trim() || !title.trim()}>저장</Button></FormActions>
       </form>

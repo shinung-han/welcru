@@ -89,7 +89,7 @@ export function AddView() {
   const ready = rows.filter((r) => r.adds);
   const edit = (key: number, patch: Partial<Item>) => setItems(items.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const title = !items.length ? "지원자를 어떻게 가져올까요?"
-    : left ? `${items.length}명을 읽었고, ${left}명만 확인하면 됩니다` : `${items.length}명을 모두 확인했습니다`;
+    : left ? `${items.length}명 중 ${left}명만 확인하면 됩니다` : `${items.length}명을 모두 확인했습니다`;
 
   function save() {
     const people = ready.map(({ item, issue }) => ({
@@ -272,7 +272,7 @@ function Added({ people, onMore }: { people: { id: string; name: string }[]; onM
         <ButtonLink tone="secondary" icon={Users} href="/people?status=새+지원자">지원자 목록</ButtonLink>
         <Button tone="secondary" icon={Plus} onClick={onMore}>더 추가</Button>
       </div>
-      <p className="text-label text-sub">지원서만으로 조건을 알기 어려우면 문자로 여섯 가지를 묻고, 바로 만나고 싶으면 면접 시간을 잡습니다.</p>
+      <p className="text-label text-sub">지원서만으로 조건을 알기 어려우면 문자로 여섯 가지를 묻습니다. 바로 만나고 싶으면 면접 시간을 잡습니다.</p>
       {mode && <ActDialog ids={people.map((p) => p.id)} mode={mode} onClose={() => setMode(undefined)} onDone={() => router.push("/people")} />}
     </>
   );

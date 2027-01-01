@@ -34,7 +34,7 @@ export function DayBeforeView() {
   return (
     <>
       <PageTitle back={{ href: "/today", label: "오늘 할 일" }} title={list.length ? `${when} 면접 ${list.length}명 중 ${yes}명이 온다고 답했습니다` : `${when}은 면접이 없습니다`}>
-        {list.length > 0 && (yes === list.length ? "모두 확인했습니다." : "답이 없는 사람에게만 전화하거나 문자해 보고, 들은 답을 적습니다.")}
+        {list.length > 0 && (yes === list.length ? "모두 확인했습니다." : "답이 없는 사람에게만 전화하거나 문자한 뒤 들은 답을 적습니다.")}
       </PageTitle>
       {list.length + moved.length + later.length > 0 && (
         <div className="relative overflow-x-auto overscroll-x-contain">

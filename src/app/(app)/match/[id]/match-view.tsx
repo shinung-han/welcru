@@ -107,18 +107,18 @@ function Choose({ who, swaps, at, w }: { who: Who; swaps: Swap[]; at: Place; w: 
   const choices: Choice[] = [
     ...swaps.map((s): Choice => ({
       title: `${s.staff.name} 님에게 ${goal(s)}로 옮길지 물어보기`,
-      text: `${Number(s.staff.wish!.saidOn.slice(5, 7))}월에 희망을 말했습니다. 옮기면 ${placeName(w, s.toDept ?? s.staff.dept, s.to)} 빈자리는 ${after(s).gap}명이 되고, ${place}는 정원에 맞습니다.`,
+      text: `${Number(s.staff.wish!.saidOn.slice(5, 7))}월에 희망을 말했습니다. 옮기면 ${placeName(w, s.toDept ?? s.staff.dept, s.to)} 빈자리는 ${after(s).gap}명이 되고 ${place}는 정원에 맞습니다.`,
       body: (
         <SendBox
           key={s.staff.id} name={s.staff.name}
-          text={`${s.staff.name} 님, 전에 ${goal(s)} 근무(${hours(s)})를 희망한다고 말씀해 주셨는데 지금도 같은 생각이신가요? 아직 확정된 것은 아니며, 답을 주시면 옮기는 날을 함께 상의드리겠습니다. 답장이나 전화로 편하게 알려 주세요.`}
+          text={`${s.staff.name} 님, 전에 ${goal(s)} 근무(${hours(s)})를 희망한다고 말씀해 주셨는데 지금도 같은 생각이신가요? 아직 확정된 것은 아닙니다. 답을 주시면 옮기는 날을 함께 상의드리겠습니다. 답장이나 전화로 편하게 알려 주세요.`}
           onSent={() => updateWorkplace(askToMove({ applicantId: id, ...swapDraft(s) }), { kind: "배치", text: `${s.staff.name} 님에게 ${goal(s)}로 옮길지 물어봄` })}
         />
       ),
     })),
     ...(hire || a?.interview?.attended ? [{
       title: `정원을 넘겨 ${place}에서 함께 일하기`,
-      text: `${place}는 정원 ${seat.need}명보다 ${over}명 많아집니다. 다른 시간대의 빈자리는 그대로 남고, 자리가 나면 그때 옮길 수 있습니다.`,
+      text: `${place}는 정원 ${seat.need}명보다 ${over}명 많아집니다. 다른 시간대의 빈자리는 그대로 남습니다. 자리가 나면 그때 옮길 수 있습니다.`,
       body: hire
         ? <Button icon={Users} onClick={() => updateWorkplace(setOverOk(hire.id, true), { kind: "배치", text: `${name} 님이 정원을 넘겨 ${place}에서 일하기로 함` })}>정원 초과로 정하기</Button>
         : <ButtonLink icon={ClipboardCheck} href={`/review/${id}`}>합격 결정</ButtonLink>,
@@ -150,7 +150,7 @@ function Choose({ who, swaps, at, w }: { who: Who; swaps: Swap[]; at: Place; w: 
               {open.map((p) => { const to = placeName(w, p.dept.id, p.shift.id); return <Button key={to} tone="secondary" icon={ArrowRight} onClick={() => updateWorkplace(setHirePlace(hire.id, { dept: p.dept.id, shift: p.shift.id }), { kind: "배치", text: `${name} 님의 자리를 ${withRo(to)} 바꿈` })}>{to}</Button>; })}
             </div>
           )}
-          {hire?.staffId && <p className="text-label text-sub">이미 일하고 있어, 옮기기로 하면 <Link href={`/staff/${hire.staffId}`} className="text-ink underline">직원 정보</Link>에서 이동을 등록합니다.</p>}
+          {hire?.staffId && <p className="text-label text-sub">이미 일하는 직원입니다. 옮기기로 하면 <Link href={`/staff/${hire.staffId}`} className="text-ink underline">직원 정보</Link>에서 이동을 등록합니다.</p>}
         </div>
       ),
     }] : []),
@@ -177,12 +177,12 @@ function Choose({ who, swaps, at, w }: { who: Who; swaps: Swap[]; at: Place; w: 
       <PageTitle
         back={backOf(who)}
         title={hire ? `${name} 님이 ${hire.staffId ? "들어와" : "들어오면"} ${place}가 정원보다 ${over}명 ${hire.staffId ? "많습니다" : "많아집니다"}`
-          : `${a?.dept ? `${deptName(w.departments, a.dept)}에 지원한 ` : ""}${name} 님은 ${hoursOf(w, a!.dept, a!.answers!.shifts)} 근무만 가능한데, 지금 ${place}에는 빈자리가 없습니다`}
+          : `${a?.dept ? `${deptName(w.departments, a.dept)}에 지원한 ` : ""}${name} 님은 ${hoursOf(w, a!.dept, a!.answers!.shifts)} 근무만 가능한데 지금 ${place}에는 빈자리가 없습니다`}
       >
         <p className="pt-2">
           {a?.request && `합격 승인을 기다리는 지원자입니다. 이대로 승인되면 ${place}는 정원보다 ${over}명 많아집니다. `}
           {hire && !hire.staffId && `${hire.startsOn ? `${formatDay(hire.startsOn)} 발령부터` : "발령부터"} ${place} 인원으로 셉니다. 교육 기간에는 자리를 채우지 않습니다. `}
-          {first ? `${place}에서 일하는 ${first.staff.name} 님이 ${goal(first)}(${hours(first)})로 옮기고 싶다고 했고, 그 자리는 ${target.gap}명이 부족합니다.` : "옮기고 싶다고 말한 근무자는 지금 없습니다."}
+          {first ? `${place}에서 일하는 ${first.staff.name} 님이 ${goal(first)}(${hours(first)})로 옮기고 싶다고 했습니다. 그 자리는 ${target.gap}명이 부족합니다.` : "옮기고 싶다고 말한 근무자는 지금 없습니다."}
           <span className="block text-label">{first?.toDept ? "본인이 다른 부서를 희망한다고 말해 부서를 넘어 찾았습니다." : "부서를 넘는 이동은 본인이 희망한 경우에만 찾습니다."}</span>
         </p>
       </PageTitle>
@@ -204,8 +204,8 @@ function Progress({ who, c, w }: { who: Who; c: SwapCase; w: Workplace }) {
   const [title, text] = {
     "묻는 중": [`${staff} 님의 답을 기다리고 있습니다`, `${to}로 옮길지 물어봤습니다. 답을 들으면 아래에서 골라 주세요. 동의해도 ${hire ? "옮기는 날을 정하기" : "관리자가 승인하기"} 전에는 아무것도 바뀌지 않습니다.`],
     동의: [`${staff} 님이 ${to}로 옮기는 데 동의했습니다`, hire
-      ? `옮기는 날을 정하면 이동을 예약합니다. 그 전날까지는 ${from}에서 일하고, 날짜가 되면 저절로 옮겨집니다.`
-      : `승인하면 ${name} 님이 합격할 때 이동이 예약됩니다. 옮기는 날은 ${name} 님의 발령일로 잡히고, 그때 바꿀 수 있습니다.`],
+      ? `옮기는 날을 정하면 이동을 예약합니다. 그 전날까지는 ${from}에서 일하고 그날이 되면 저절로 옮겨집니다.`
+      : `승인하면 ${name} 님이 합격할 때 이동이 예약됩니다. 옮기는 날은 ${name} 님의 발령일로 잡힙니다. 그때 바꿀 수도 있습니다.`],
     "상담 원함": [`${staff} 님이 먼저 이야기하고 싶어 합니다`, "전화나 면담으로 이야기한 뒤 정한 답을 골라 주세요."],
     승인: reserved
       ? [booked ? `${staff} 님은 ${formatDay(booked)}부터 ${to}에서 일합니다` : `${staff} 님의 이동은 발령일에 맞춰 예약했습니다`,
@@ -236,7 +236,7 @@ function Progress({ who, c, w }: { who: Who; c: SwapCase; w: Workplace }) {
         <section className="flex flex-col gap-4 rounded-panel bg-fill px-7 py-6">
           <div>
             <h2 className="text-title font-bold"><RollText>{after < before ? `${hire ? `${staff} 님이 옮기면` : `${name} 님이 입사하면`} 빈자리가 ${before}명에서 ${after}명으로 줄어듭니다` : "빈자리 수는 그대로입니다"}</RollText></h2>
-            {!hire && <p className="text-sub">{c.status === "승인" ? `아직 합격 전이라 배치판의 빈자리는 ${before}명 그대로 보입니다.` : "승인만으로는 빈자리 수가 바뀌지 않고, 합격한 뒤에 바뀝니다."}</p>}
+            {!hire && <p className="text-sub">{c.status === "승인" ? `아직 합격 전이라 배치판의 빈자리는 ${before}명 그대로 보입니다.` : "빈자리 수는 승인이 아니라 합격한 뒤에 바뀝니다."}</p>}
             {hire && <p className="text-sub">{c.status === "승인" ? "배치판에는 이미 예정으로 반영했습니다." : "이동을 예약하면 배치판에 예정으로 반영합니다."}</p>}
           </div>
           <dl className="grid gap-2 sm:grid-cols-2">

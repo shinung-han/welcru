@@ -82,7 +82,7 @@ export function questionsToAsk(a: Applicant, w: Workplace): { q: string; why: st
   const list: { q: string; why: string }[] = [];
   const early = timesOf(w, a.dept).find((s) => a.answers?.shifts.includes(s.id));
   if (a.answers?.experience === "처음") {
-    list.push({ q: "하루 동안 하는 일을 설명해 드렸는데, 궁금하거나 걱정되는 일이 있나요?", why: "비슷한 일이 처음이라고 답했습니다" });
+    list.push({ q: "하루 동안 하는 일을 설명해 드렸는데 궁금하거나 걱정되는 일이 있나요?", why: "비슷한 일이 처음이라고 답했습니다" });
   } else {
     list.push({ q: "예전에 하던 일에서 손님이 화를 낼 때 어떻게 하셨나요?", why: `지원서에 "${a.note || "경력 없음"}"만 적혀 있습니다` });
   }

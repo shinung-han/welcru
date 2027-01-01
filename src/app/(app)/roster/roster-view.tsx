@@ -86,7 +86,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
           </>
         }
       >
-        날짜마다 몇 명이 부족한지 보고, 칸을 눌러 고칠 수 있습니다.{" "}
+        날짜마다 몇 명이 부족한지 봅니다. 칸을 누르면 고칠 수 있습니다.{" "}
         <button type="button" onClick={openExample} className="min-h-11 text-ink underline">예시 근무표 넣기</button>
       </PageTitle>
 
@@ -204,7 +204,7 @@ function ReadSummary({ read, departments, onApply, onCancel }: { read: ReadRoste
     {read.missing.length > 0 && (
       <section className="rounded-panel border border-line px-7 py-6">
         <SectionTitle icon={UserX}>근무표에 없는 {read.missing.length}명</SectionTitle>
-        <p className="text-label text-sub">이름이 잘못 적혔다면 취소하고 파일을 고쳐 다시 올려 주세요. 퇴사로 고르면 마지막 근무일을 어제로 적으며, 직원 메뉴에서 고칠 수 있습니다.</p>
+        <p className="text-label text-sub">이름이 잘못 적혔다면 취소하고 파일을 고쳐 다시 올려 주세요. 퇴사로 고르면 마지막 근무일은 어제로 적힙니다. 직원 메뉴에서 고칠 수 있습니다.</p>
         <ul className="mt-3 max-h-[360px] overflow-y-auto overscroll-y-contain">
           {read.missing.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-2.5">

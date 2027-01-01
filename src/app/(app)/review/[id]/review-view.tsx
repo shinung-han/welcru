@@ -211,7 +211,7 @@ function Director({ a }: { a: Applicant }) {
         <Button tone="secondary" icon={RotateCcw} disabled={!usable(note)} onClick={() => updateWorkplace(askRecheck(a.id, note.trim(), stampNow()), { kind: "결정", text: `${a.name} 님을 다시 확인해 달라고 함` })}>다시 확인 요청</Button>
         <Button icon={Check} disabled={!usable(note)} onClick={() => updateWorkplace(accept(a.id, { ...r, reason: note.trim() }, stampNow()), { kind: "결정", text: `${a.name} 님의 합격을 승인함` })}>승인</Button>
       </FormActions>
-      <p className="text-note text-sub">남긴 말은 결정 기록에 그대로 저장됩니다. {!hasSeat(w, a.id, r.shift, r.dept ?? a.dept) && (r.overOk ? "승인하면 정원을 넘겨 함께 일합니다." : `빈자리가 없는 시간대라, 승인하면 누가 옮길지 정하는 일이 ${roleName(demo, "부소장")}의 할 일에 올라갑니다.`)}</p>
+      <p className="text-note text-sub">남긴 말은 결정 기록에 그대로 저장됩니다. {!hasSeat(w, a.id, r.shift, r.dept ?? a.dept) && (r.overOk ? "승인하면 정원을 넘겨 함께 일합니다." : `빈자리가 없는 시간대입니다. 승인하면 누가 옮길지 정하는 일이 ${roleName(demo, "부소장")}의 할 일에 올라갑니다.`)}</p>
     </section>
   );
 }

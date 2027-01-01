@@ -24,7 +24,7 @@ export function writePosting({ place, seats, weekend, pay }: DraftInput): string
   return [
     `${place} ${depts.length ? `${depts.join(", ")} ` : ""}직원을 모집합니다`,
     "",
-    "맡은 부서에서 이동과 전달, 안내를 돕는 일입니다. 처음이어도 위치와 업무 교육을 5일 받고 시작하며, 교육비를 드립니다.",
+    "맡은 부서에서 이동과 전달, 안내를 돕는 일입니다. 처음이어도 위치와 업무 교육을 5일 받고 시작합니다. 교육비도 드립니다.",
     "",
     depts.length ? "부서와 근무 시간" : "근무 시간",
     ...hours,

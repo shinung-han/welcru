@@ -59,7 +59,7 @@ export function StaffView() {
         {leaving ? `재직 ${working - leaving}명과 퇴사 예정 ${leaving}명입니다. ` : ""}{working < w.staff.length && `퇴사한 ${w.staff.length - working}명의 기록도 함께 둡니다.`}
       </PageTitle>
       <Guide fold="직원 메뉴에서 할 수 있는 일" items={[
-        { icon: PenLine, text: "이름을 누르면 정보를 고치고, 부서나 시간대 이동과 퇴사를 등록합니다." },
+        { icon: PenLine, text: "이름을 누르면 정보를 고치거나 이동과 퇴사를 등록할 수 있습니다." },
         { icon: Sprout, text: "합격해서 발령된 지원자는 저절로 여기에 들어옵니다." },
       ]} />
       <div className="flex flex-col gap-3.5">
@@ -106,7 +106,7 @@ export function StaffView() {
         {!list.length && (
           <NoResult
             title={query.text.trim() ? `"${query.text.trim()}"에 맞는 직원이 없습니다` : "조건에 맞는 직원이 없습니다"}
-            text={filtered || query.state !== "모두" ? "이름을 다시 확인하거나, 상태와 부서, 시간대 조건을 지워 보세요." : "직원 추가를 눌러 첫 직원을 넣어 주세요."}
+            text={filtered || query.state !== "모두" ? "이름을 다시 확인하거나 상태와 부서, 시간대 조건을 지워 보세요." : "직원 추가를 눌러 첫 직원을 넣어 주세요."}
             onReset={filtered || query.state !== "모두" ? () => change({ state: "모두", text: "", dept: "", shift: "" }) : undefined}
           />
         )}

@@ -50,7 +50,7 @@ export function SettingsView({ start }: { start: Tab }) {
   const [title, guide] = {
     "시간대와 정원": [short ? `평일 정원 ${need}명 중 ${short}명이 부족합니다` : `평일 정원 ${need}명이 모두 채워집니다`, "부서마다 시간대의 이름과 시각, 필요한 인원을 따로 정합니다. 부서를 고르면 고칠 수 있습니다."],
     부서: [`부서 ${w.departments.length}곳에서 함께 일합니다`, "이름, 아이콘, 순서를 바꾸고 저장을 누르면 모든 화면에 반영됩니다."],
-    "면접과 급여일": [`한 주에 ${slots}명까지 면접할 수 있습니다`, "바꾸면 바로 저장되고, 아래 알림에서 되돌릴 수 있습니다."],
+    "면접과 급여일": [`한 주에 ${slots}명까지 면접할 수 있습니다`, "바꾸면 바로 저장됩니다. 잘못 눌렀다면 아래 알림에서 되돌릴 수 있습니다."],
   }[tab];
   function save() {
     updateWorkplace(applySettings(draft), { kind: "배치", text: draft.name.trim() !== w.name ? `사업장 이름과 설정을 저장함: ${draft.name.trim()}` : "부서, 시간대, 정원 설정을 저장함" });
@@ -71,7 +71,7 @@ export function SettingsView({ start }: { start: Tab }) {
                   <section className="flex flex-col gap-4">
                     <SectionTitle icon={Clock}>{dept.name}의 시간대와 정원</SectionTitle>
                     <ShiftsEditor key={dept.id} dept={dept} draft={draft} seats={countSeats(next, {}, dept.id)} edit={edit} />
-                    <p className="text-label text-sub">시각은 숫자만 적으면 됩니다. 0930은 09:30이 됩니다. 다른 부서의 시간대는 바뀌지 않고, 저장하면 시작이 이른 순서로 놓입니다.</p>
+                    <p className="text-label text-sub">시각은 숫자만 적으면 됩니다. 0930은 09:30이 됩니다. 다른 부서의 시간대는 바뀌지 않습니다. 저장하면 시작이 이른 순서로 놓입니다.</p>
                   </section>
                 ) : <Overview draft={draft} next={next} edit={edit} onDept={setDept} />}
               </>
@@ -119,7 +119,7 @@ function Overview({ draft, next, edit, onDept }: { draft: SettingsDraft; next: W
             );
           })}
         </ul>
-        <p className="text-label text-sub">평일 기준이며, 퇴사와 입사, 이동 예정까지 반영해 채워지는 인원과 정원입니다.</p>
+        <p className="text-label text-sub">평일에 채워지는 인원과 정원입니다. 예정된 퇴사와 입사, 이동까지 반영했습니다.</p>
       </section>
       <section className="flex flex-col gap-4 pt-5">
         <SectionTitle icon={Building2}>사업장</SectionTitle>

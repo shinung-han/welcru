@@ -34,7 +34,7 @@ export function CompareView({ dept, shift, ids }: { dept?: string; shift?: strin
   const places = comparePlaces(w);
   // 마지막 사람의 결과를 정해 자리가 비면 견줄 사람이 있는 다른 자리를 연다.
   const place = places.find((p) => p.dept === at?.dept && p.shift === at.shift) ?? firstPlace(w);
-  if (!place) return <PageTitle back={back} title="아직 비교할 면접자가 없습니다">면접 메모와 점수를 적으면, 같은 자리에서 일할 수 있는 사람끼리 여기에서 비교합니다.</PageTitle>;
+  if (!place) return <PageTitle back={back} title="아직 비교할 면접자가 없습니다">면접 메모와 점수를 적으면 같은 자리에서 일할 수 있는 사람끼리 비교할 수 있습니다.</PageTitle>;
 
   const all = candidatesFor(w, place, sort);
   const kept = chosen && all.filter((a) => chosen.includes(a.id));

@@ -102,7 +102,7 @@ export function RecordReply({ a, w, onDone, onMessage }: { a: Applicant; w: Work
   }
   const answers = [
     ...(i.reply === "참석" ? [] : [{ icon: CalendarCheck, title: "온다고 함", text: `${formatSlot(i)}에 만납니다`, run: () => { save("참석", "이 면접에 온다고 답함"); onDone(); } }]),
-    { icon: CalendarClock, title: "일정 변경 요청", text: "새 날짜로 옮기거나, 다시 연락할 날을 정합니다", run: () => setChanging(true) },
+    { icon: CalendarClock, title: "일정 변경 요청", text: "새 날짜로 옮기거나 다시 연락할 날을 정합니다", run: () => setChanging(true) },
     { icon: CalendarX, title: "지원 취소", text: "면접 시간을 비우고 지원을 마칩니다", run: () => { save("지원 취소", "이 지원을 취소함"); onDone(); } },
     ...(i.reply === "참석" ? [] : [{ icon: BellOff, title: "답 없음", text: "한 번 더 확인하는 문자를 준비합니다", run: () => { save("답 없음", "에게서 면접 답이 없음"); onMessage(); } }]),
   ];
@@ -140,7 +140,7 @@ function Postpone({ a, w, onDone }: { a: Applicant; w: Workplace; onDone: () => 
         <DateInput min={w.today} value={from} onDate={setFrom} className={inputLook} />
       </label>
       <Guide items={[
-        { icon: CalendarX, text: `지금 잡힌 ${formatSlot(a.interview!)}는 비우고, 원래 일정은 기록에 남깁니다.` },
+        { icon: CalendarX, text: `지금 잡힌 ${formatSlot(a.interview!)}는 비웁니다. 원래 일정은 기록에 남습니다.` },
         { icon: CalendarClock, text: "다시 연락할 날이 되면 오늘 할 일에 나옵니다." },
       ]} />
       <FormActions><Button icon={CalendarClock} disabled={!wish.trim() || !from} onClick={() => {

@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# AI 정확도 시험을 돌린 사람의 컴퓨터에만 두는 결과. 남길 결과는 docs에 옮겨 적는다.
+/eval/reply/results/*-ai.*
+/eval/reply/results/*-rules.*

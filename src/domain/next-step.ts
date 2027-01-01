@@ -7,7 +7,7 @@ import type { Applicant, Workplace } from "./types";
 const REASON = {
   시작일: (w: Workplace) => `${formatDay(w.startBy)}까지 시작할 수 없어 이번 자리와 맞지 않습니다.`,
   출근: () => "고른 시간대의 시작 시각까지 오기 어렵다고 답했습니다.",
-  시간대: () => "고른 시간대에 빈자리가 없고, 옮기고 싶어 하는 근무자도 없습니다.",
+  시간대: () => "고른 시간대에 빈자리가 없고 옮기고 싶어 하는 근무자도 없습니다.",
 };
 export const explainNoSeat = (m: Extract<Match, { status: "맞는 자리 없음" }>, w: Workplace) => REASON[m.reason](w);
 

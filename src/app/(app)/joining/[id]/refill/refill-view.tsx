@@ -31,7 +31,7 @@ export function RefillView({ id }: { id: string }) {
       <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section>
           <SectionTitle icon={History}>먼저 연락해 볼 사람</SectionTitle>
-          <p className="pb-2 text-label text-sub">자리가 없어 보류했고, 다시 연락해도 된다고 답한 지원자입니다. 상황이 바뀌었을 수 있어 조건부터 다시 묻습니다.</p>
+          <p className="pb-2 text-label text-sub">자리가 없어 보류했지만 다시 연락해도 된다고 답한 지원자입니다. 상황이 바뀌었을 수 있으니 조건부터 다시 묻습니다.</p>
           <ul className="rise">
             {past.map((p) => {
               const can = p.shifts?.includes(h.shift);

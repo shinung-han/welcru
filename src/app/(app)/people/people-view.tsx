@@ -110,7 +110,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
           )}
         </div>
       {rows.length > 0 && !shown.length && (
-        <NoResult title={query.trim() ? `"${query.trim()}"에 맞는 지원자가 없습니다` : "조건에 맞는 지원자가 없습니다"} text="이름을 다시 확인하거나, 상태와 부서, 시간대 조건을 지워 보세요." onReset={() => { setQuery(""); setFilter("전체"); setDept(""); setShift(""); setPosting(""); }} />
+        <NoResult title={query.trim() ? `"${query.trim()}"에 맞는 지원자가 없습니다` : "조건에 맞는 지원자가 없습니다"} text="이름을 다시 확인하거나 상태와 부서, 시간대 조건을 지워 보세요." onReset={() => { setQuery(""); setFilter("전체"); setDept(""); setShift(""); setPosting(""); }} />
       )}
       <div className={shown.length ? "" : "hidden"}>
         <div className="flex min-h-11 items-center gap-4 border-b border-line pb-1 text-note text-sub">

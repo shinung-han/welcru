@@ -45,7 +45,7 @@ export function CalendarView() {
   const care = picked.filter((e) => e.signal).length;
   return (
     <>
-      <PageTitle title={next.length ? `앞으로 면접이 ${next.length}건 있고, 퇴사 예정은 ${leaving}명입니다` : `남은 면접이 없고, 퇴사 예정은 ${leaving}명입니다`}>
+      <PageTitle title={next.length ? `앞으로 면접이 ${next.length}건 있고 퇴사 예정은 ${leaving}명입니다` : `남은 면접이 없고 퇴사 예정은 ${leaving}명입니다`}>
         날짜를 누르면 그날의 사람과 할 일이 나옵니다.
       </PageTitle>
       <div className="flex flex-wrap items-start gap-x-12 gap-y-9">

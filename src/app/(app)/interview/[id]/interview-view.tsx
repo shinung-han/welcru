@@ -157,7 +157,7 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
             ))}
           </section>
           <SaveBar memo={memo} scores={scores} onSave={save} next={a.review && !changed([a.review.memo, a.review.scores], [memo, scores]) ? `/review/${a.id}` : undefined} />
-          <p className="text-note text-sub">AI는 메모에 있는 문장을 항목으로 옮기기만 합니다. 점수는 면접관이 직접 누르고, 합격을 권하는 데 쓰지 않습니다.</p>
+          <p className="text-note text-sub">AI는 메모에 있는 문장을 항목으로 옮기기만 합니다. 점수는 면접관이 직접 누릅니다. AI는 합격을 권하지 않습니다.</p>
         </div>
       </div>
     </>

@@ -2,38 +2,35 @@
 
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { advanceTo } from "@/data/story";
+import { saesol } from "@/data/saesol";
 import { updateWorkplace, useDemoOrNull } from "@/state/store";
+import { Button } from "./button";
+import { Modal } from "./modal";
 
 const REPORT_DAY = "2027-01-29";
 const SCENES = [
-  { href: "/board", title: "빈자리 6명 확인하기", text: "어느 시간대에 몇 명이 비었는지 한눈에 봅니다" },
-  { href: "/match/applicant-1", title: "근무자를 옮겨 지원자 자리 만들기", text: "옮기고 싶어 하던 근무자에게 묻고, 동의를 받아 승인합니다" },
-  { href: "/interview/applicant-10?example=memo", title: "면접 메모에서 나이 이야기 빼기", text: "\"젊어서 빨리 배울 것 같음\"은 평가 이유로 저장되지 않습니다" },
-  { href: "/report", title: "2주 뒤 주간 보고 보기", text: "1월 29일로 날짜를 넘겨 빈자리가 어떻게 채워졌는지 봅니다" },
+  { href: "/match/applicant-1", title: "빈자리에 맞게 사람 배치하기", text: "지원자가 일할 수 있는 시간에 자리가 없습니다. 옮기고 싶어 하는 근무자를 찾아 자리를 만듭니다." },
+  { href: "/reply/applicant-40", title: "문자 답장을 AI로 정리하기", text: "제각각인 답장을 근무 조건으로 나눕니다. 애매한 답은 비워 두고 사람이 확인합니다." },
+  { href: "/report", title: "2주 뒤 결과 보기", text: "1월 29일로 넘어가 빈자리가 얼마나 채워졌는지 주간 보고로 봅니다." },
 ];
 
-/** 처음 온 사람이 3분 동안 볼 네 장면 */
-export function QuickTour() {
+/** 처음 온 사람에게 보여 줄 세 장면. 마지막 장면은 가상 날짜를 넘긴다. */
+export function TourScenes() {
   const w = useDemoOrNull()?.workplace;
   const router = useRouter();
   if (!w) return null;
-  const moved = w.today !== "2027-01-14";
-  const row = "press group grid min-h-[76px] w-full grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-4 border-b border-white/15 py-3 text-left last:border-0";
+  const row = "press group grid min-h-[84px] w-full grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-4 border-b border-line py-3 text-left row-hover";
   return (
-    <section className="flex flex-col gap-3 rounded-panel bg-ink px-7 pt-7 pb-4 text-white">
-      <div>
-        <h2 className="text-title font-bold">3분만 본다면</h2>
-        <p className="text-on-ink-sub">{moved ? "이미 날짜를 넘겼습니다. 처음부터 보려면 맨 아래에서 처음 상태로 되돌려 주세요." : "이 네 장면을 순서대로 눌러 보세요. 위쪽의 '체험 안내'로 언제든 돌아옵니다."}</p>
-      </div>
-      <ol>
+    <div>
+      <ol className="border-t border-line">
         {SCENES.map((s, i) => {
           const inside = (
             <>
-              <span className="flex size-9 items-center justify-center rounded-pill bg-white/12 font-bold">{i + 1}</span>
-              <span><strong className="font-semibold">{s.title}</strong><span className="block text-label text-on-ink-sub">{s.text}</span></span>
-              <ArrowRight aria-hidden className="size-5 text-on-ink-sub transition-transform group-hover:translate-x-1" />
+              <span className="flex size-9 items-center justify-center rounded-pill bg-ink font-bold text-white">{i + 1}</span>
+              <span><strong className="font-semibold">{s.title}</strong><span className="block text-label text-pretty text-sub">{s.text}</span></span>
+              <ArrowRight aria-hidden className="size-5 text-sub transition-transform group-hover:translate-x-1" />
             </>
           );
           return (
@@ -45,6 +42,22 @@ export function QuickTour() {
           );
         })}
       </ol>
-    </section>
+      {w.today !== saesol.today && <p className="pt-3 text-label text-sub">이미 날짜를 넘겼습니다. 체험 안내 맨 아래의 초기화를 누르면 처음부터 볼 수 있습니다.</p>}
+    </div>
+  );
+}
+
+/** "바로 체험하기"로 들어왔을 때 배치판 위에 한 번 뜨는 창 */
+export function FirstGuide() {
+  const open = useSearchParams().has("guide");
+  const router = useRouter();
+  if (!open) return null;
+  const close = () => router.replace("/board", { scroll: false });
+  return (
+    <Modal title="3분이면 핵심을 볼 수 있습니다" onClose={close}>
+      <p className="-mt-3 text-sub">마음에 드는 장면부터 눌러 보세요. 이 안내는 오른쪽 위 계정 메뉴의 &ldquo;체험 안내&rdquo;에서 다시 볼 수 있습니다.</p>
+      <TourScenes />
+      <Button tone="secondary" className="self-center" onClick={close}>혼자 둘러보기</Button>
+    </Modal>
   );
 }

@@ -97,8 +97,8 @@ export function BoardView() {
     title: `옮기면 빈자리가 ${now}명에서 ${totalGap(countSeats(w, plan, dept))}명으로 줄어듭니다`,
     children: (
       <p>
-            {deptName(w.departments, swap.staff.dept)} {hoursOf(w, swap.staff.dept, [swap.from])}에서 일하는 {swap.staff.name} 님이 {swap.toDept && `${deptName(w.departments, swap.toDept)} `}{hoursOf(w, swap.toDept ?? swap.staff.dept, [swap.to])}로 옮기고, 비는 자리에 {hired ? "합격한" : "지원자"} {swap.applicant.name} 님이 들어온 모습입니다.{" "}
-            <strong className="font-semibold text-ink">미리보기일 뿐, 실제 배치는 바뀌지 않았습니다.</strong>
+            {deptName(w.departments, swap.staff.dept)} {hoursOf(w, swap.staff.dept, [swap.from])}에서 일하는 {swap.staff.name} 님이 {swap.toDept && `${deptName(w.departments, swap.toDept)} `}{hoursOf(w, swap.toDept ?? swap.staff.dept, [swap.to])}로 옮기고 비는 자리에 {hired ? "합격한" : "지원자"} {swap.applicant.name} 님이 들어온 모습입니다.{" "}
+            <strong className="font-semibold text-ink">미리보기입니다. 실제 배치는 바뀌지 않았습니다.</strong>
           </p>
     ),
   };
