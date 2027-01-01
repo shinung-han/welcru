@@ -54,7 +54,7 @@ export function BoardPhone({ title, seats, byDept, all, dept, filled, need, hour
             return <li key={shift.id}>{gap ? <button type="button" aria-haspopup="dialog" onClick={() => onLook(shift.id)} className={`${look} row-hover`}>{inside}</button> : <div className={look}>{inside}</div>}</li>;
           })}
         </ul>
-        {hours && <p className="pt-3 text-note text-sub">{hours}</p>}
+        {hours && <p className="pt-3 text-note text-sub">{hours.split(/(?<=[:,]) /).map((x) => <span key={x} className="inline-block pr-1">{x}</span>)}</p>}
       </section>
       {warning && <div className="text-label">{warning}</div>}
       {swap}

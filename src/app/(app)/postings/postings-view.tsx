@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { Roll } from "@/components/roll";
+import { showOnPhone } from "@/state/use-phone";
 import { PageTitle } from "@/components/page-title";
 import { formatDay } from "@/domain/dates";
 import { matchApplicant } from "@/domain/matching";
@@ -37,7 +38,7 @@ export function PostingsView() {
   const rows = w.postings.filter((p) => tab === "전체" || (tab === "모집 중") === !p.closedOn);
   const picked = w.postings.find((p) => p.id === pickedId) ?? w.postings[0];
   const steps = stepsOf(picked, w);
-  const columns = "grid grid-cols-[minmax(170px,1.2fr)_minmax(200px,1.6fr)_100px_80px_90px] items-center gap-3.5";
+  const columns = "grid items-center gap-x-3.5 max-sm:grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(170px,1.2fr)_minmax(200px,1.6fr)_100px_80px_90px]";
 
   return (
     <>
@@ -50,25 +51,25 @@ export function PostingsView() {
       </PageTitle>
       <ChoiceGroup label="공고 나누어 보기" options={TABS} value={[tab]} onPick={setTab} />
       <div className="relative overflow-x-auto overscroll-x-contain">
-        <div className="min-w-[660px]">
-          <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}>
+        <div className="sm:min-w-[660px]">
+          <div className={`${columns} max-sm:hidden border-b border-line pb-2.5 text-note text-sub`}>
             <ColumnHead>공고</ColumnHead><ColumnHead>부서와 시간대</ColumnHead><ColumnHead>올린 날</ColumnHead><ColumnHead>지원자</ColumnHead><ColumnHead>상태</ColumnHead>
           </div>
           {rows.map((p) => (
-            <div key={p.id} className={`${columns} min-h-16 border-b border-line py-2 ${CELLS.all}`}>
-              <button type="button" aria-pressed={p.id === picked.id} onClick={() => setPickedId(p.id)} className={`min-h-11 font-semibold underline-offset-4 ${p.id === picked.id ? "" : "underline"}`}>
+            <div key={p.id} className={`${columns} min-h-16 border-b border-line py-2 max-sm:pb-3.5 ${CELLS.sm}`}>
+              <button type="button" aria-pressed={p.id === picked.id} onClick={() => { setPickedId(p.id); showOnPhone("posting"); }} className={`min-h-11 font-semibold max-sm:text-left underline-offset-4 ${p.id === picked.id ? "" : "underline"}`}>
                 {p.name}
               </button>
-              <span className="text-balance">{seatsText(w, p.seats)}</span>
-              <span>{formatDay(p.postedOn)}</span>
-              <span>{stepsOf(p, w)[0][1]}명</span>
-              <span className={p.closedOn ? "text-sub" : ""}>{p.closedOn ? "마감" : "모집 중"}</span>
+              <span className="text-balance max-sm:col-span-2 max-sm:row-start-2 max-sm:text-label">{seatsText(w, p.seats).split(", ").map((x, i, all) => <span key={x} className="max-sm:inline-block max-sm:pr-1">{x}{i < all.length - 1 && ", "}</span>)}</span>
+              <span className="max-sm:row-start-3 max-sm:text-label max-sm:text-sub">{formatDay(p.postedOn)}<span className="sm:hidden">에 올림</span></span>
+              <span className="max-sm:row-start-3 max-sm:text-right max-sm:text-label"><span className="sm:hidden">지원자 </span>{stepsOf(p, w)[0][1]}명</span>
+              <span className={`max-sm:col-start-2 max-sm:row-start-1 max-sm:text-label ${p.closedOn ? "text-sub" : ""}`}>{p.closedOn ? "마감" : "모집 중"}</span>
             </div>
           ))}
         </div>
       </div>
       {rows.length === 0 && <p className="text-sub">해당하는 공고가 없습니다.</p>}
-      <section className="flex flex-col gap-3.5 rounded-panel bg-fill p-7">
+      <section id="posting" className="flex scroll-mt-20 flex-col gap-3.5 rounded-panel bg-fill p-7 max-sm:p-5">
         <div className="flex flex-wrap justify-between gap-x-6 gap-y-2">
           <SectionTitle icon={Megaphone}>{picked.name}</SectionTitle>
           <span className="text-sub">

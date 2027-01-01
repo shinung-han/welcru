@@ -123,7 +123,7 @@ function Left({ p, onEdit, refill }: { p: Staff; onEdit: () => void; refill?: st
   const w = useWorkplace();
   const gap = openPlaces(w).find((x) => x.dept.id === p.dept && x.shift.id === p.shift)?.gap ?? 0;
   return (
-    <section className="flex flex-col items-start gap-4 rounded-panel bg-ink p-7 text-white">
+    <section className="flex flex-col items-start gap-4 rounded-panel bg-ink p-7 max-sm:p-5 text-white">
       <div>
         <h2 className="text-title font-bold"><RollText>{gap ? `${placeName(w, p.dept, p.shift)}에 빈자리가 ${gap}명 있습니다` : `${placeName(w, p.dept, p.shift)}의 빈자리는 채워졌습니다`}</RollText></h2>
         <p className="text-on-ink-sub">마지막 근무일은 {formatYearDay(p.lastDay!)}입니다. {p.leftReason ? `본인이 말한 이유: ${p.leftReason}` : "이유는 적혀 있지 않습니다."}</p>

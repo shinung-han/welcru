@@ -1,5 +1,6 @@
 "use client";
 
+import { usePhone } from "@/state/use-phone";
 import { Appear } from "@/components/appear";
 import { NoResult } from "@/components/no-result";
 import { CELLS, ColumnHead } from "@/components/column-head";
@@ -30,6 +31,7 @@ const yearDay = (d?: string) => (d ? `${d.slice(0, 4)}. ${Number(d.slice(5, 7))}
 
 export function StaffView() {
   const w = useWorkplace();
+  const phone = usePhone();
   const [q, setQ] = useState(last.query);
   const [at, setAt] = useState(last.page);
   const go = (page: number) => { remember({ page }); setAt(page); };
@@ -64,14 +66,14 @@ export function StaffView() {
       ]} />
       <div className="flex flex-col gap-3.5">
         <ChoiceGroup label="직원 나누어 보기" options={[...tabs.keys()]} value={[`${query.state} ${count(query.state)}`]} onPick={(l) => change({ state: tabs.get(l)! })} />
-        <div className="flex flex-wrap gap-2.5">
-          <input type="search" aria-label="직원 이름이나 연락처로 찾기" placeholder="이름이나 연락처로 찾기" value={q.text} onChange={(e) => change({ text: e.target.value })} className={`${inputLook} flex-[1_1_240px]`} />
-          <select aria-label="부서" value={query.dept} onChange={(e) => change({ dept: e.target.value })} className={`${inputLook} max-sm:w-full`}>
-            <option value="">모든 부서 {by({ dept: "" })}명</option>
+        <div className="flex flex-wrap gap-2.5 max-sm:[&>select]:px-3.5 max-sm:[&>select]:pr-9 max-sm:[&>select]:bg-[position:right_12px_center]">
+          <input type="search" aria-label="직원 이름이나 연락처로 찾기" placeholder="이름이나 연락처로 찾기" value={q.text} onChange={(e) => change({ text: e.target.value })} className={`${inputLook} flex-[1_1_240px] max-sm:basis-full`} />
+          <select aria-label="부서" value={query.dept} onChange={(e) => change({ dept: e.target.value })} className={`${inputLook} max-sm:w-[calc(50%-5px)]`}>
+            <option value="">모든 부서{phone ? "" : ` ${by({ dept: "" })}명`}</option>
             <DeptOptions of={w.departments} count={(dept) => by({ dept })} />
           </select>
-          <select aria-label="시간대" value={query.shift} onChange={(e) => change({ shift: e.target.value })} className={`${inputLook} max-sm:w-full`}>
-            <option value="">모든 시간대 {by({ shift: "" })}명</option>
+          <select aria-label="시간대" value={query.shift} onChange={(e) => change({ shift: e.target.value })} className={`${inputLook} max-sm:w-[calc(50%-5px)]`}>
+            <option value="">모든 시간대{phone ? "" : ` ${by({ shift: "" })}명`}</option>
             <ShiftOptions of={w.shifts} count={(shift) => by({ shift })} />
           </select>
           <select aria-label="정렬" value={query.sort} onChange={(e) => change({ sort: e.target.value as StaffSort })} className={`${inputLook} max-sm:w-full`}>

@@ -7,6 +7,7 @@ import { Button, buttonLook } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { FindStaff } from "@/components/find-staff";
 import { FileButton } from "@/components/file-button";
+import { usePhone } from "@/state/use-phone";
 import { PageTitle } from "@/components/page-title";
 import { Roll, RollText } from "@/components/roll";
 import { inputLook } from "@/components/text-field";
@@ -29,6 +30,7 @@ const OFF = "쉼";
 
 export function RosterView({ loadExample, date, staffId }: { loadExample: boolean; date?: string; staffId?: string }) {
   const w = useWorkplace();
+  const phone = usePhone();
   // 근무자 찾기에서 넘어오면 그 사람의 그날 근무를 펼친 채로 시작한다.
   const person = w.staff.find((p) => p.id === staffId);
   const first = date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date.startsWith(w.roster.month) ? date : w.today;
@@ -72,6 +74,12 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
   const rows = shiftsOf(w, dept);
   const shift = rows.find((s) => s.id === picked.shift) ?? rows[0];
   const unread = unreadCells(w)[0];
+  /** 주를 옮긴다. 휴대폰은 하루씩 보므로 그 주의 첫날도 함께 고른다. */
+  const goWeek = (n: number) => {
+    const to = addDays(week, n);
+    setWeek(to);
+    if (phone) setPicked({ date: Array.from({ length: 7 }, (_, i) => addDays(to, i)).find(inMonth)!, shift: shift.id, find: "" });
+  };
   const monthName = `${Number(w.roster.month.slice(5))}월`;
 
   return (
@@ -91,7 +99,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
       </PageTitle>
 
       <div role="status">
-        {error && <p className="rounded-panel border border-signal px-6 py-5 text-signal">{error}</p>}
+        {error && <p className="rounded-panel border border-signal px-6 py-5 max-sm:px-5 text-signal">{error}</p>}
         {read && (
           <ReadSummary
             read={read}
@@ -103,7 +111,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
       </div>
 
       {unread && !read && (
-        <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-panel border border-signal px-6 py-5">
+        <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-panel border border-signal px-6 py-5 max-sm:px-5">
           <div className="flex-[1_1_360px]">
             <strong className="font-semibold">읽지 못한 칸이 {unreadCells(w).length}개 있습니다</strong>
             <p className="text-label text-sub">
@@ -124,15 +132,15 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
 
       <div className="flex flex-wrap items-start gap-x-12 gap-y-9">
         <section aria-label="날짜별 인원" className="min-w-0 flex-[1_1_640px]">
-          <div className="mb-4 flex flex-wrap gap-2">
-            <select aria-label="부서" value={dept ?? ""} onChange={(e) => setDept(e.target.value)} className={inputLook}>
+          <div className="mb-4 flex flex-wrap gap-2 max-sm:[&>button]:flex-1">
+            <select aria-label="부서" value={dept ?? ""} onChange={(e) => setDept(e.target.value)} className={`${inputLook} max-sm:w-full`}>
               <option value="">모든 부서</option>
               <DeptOptions of={w.departments} />
             </select>
-            <Button tone="secondary" icon={ChevronLeft} disabled={!inMonth(addDays(week, -1))} onClick={() => setWeek(addDays(week, -7))}>지난주</Button>
-            <Button tone="secondary" icon={ChevronRight} disabled={!inMonth(addDays(week, 7))} onClick={() => setWeek(addDays(week, 7))}>다음 주</Button>
+            <Button tone="secondary" icon={ChevronLeft} disabled={!inMonth(addDays(week, -1))} onClick={() => goWeek(-7)}>지난주</Button>
+            <Button tone="secondary" icon={ChevronRight} disabled={!inMonth(addDays(week, 7))} onClick={() => goWeek(7)}>다음 주</Button>
           </div>
-          <div className="relative overflow-x-auto overscroll-x-contain">
+          {phone ? <DayByShift days={days} inMonth={inMonth} dept={dept} picked={{ date: picked.date, shift: shift.id }} onPick={(date, shift) => setPicked({ date, shift, find: "" })} /> : <div className="relative overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[620px] table-fixed text-center">
               <caption className="sr-only">{formatDay(week)}부터 일주일의 시간대별 인원</caption>
               <thead>
@@ -168,7 +176,7 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
                 ))}
               </tbody>
             </table>
-          </div>
+          </div>}
         </section>
         <DayPanel key={`${picked.date} ${shift.id}`} dept={dept} date={picked.date} shiftId={shift.id} find={picked.find} />
       </div>
@@ -180,6 +188,45 @@ export function RosterView({ loadExample, date, staffId }: { loadExample: boolea
   );
 }
 
+/** 휴대폰에서 보는 근무표. 위에서 날짜를 고르면 그날의 시간대별 인원이 나온다. */
+function DayByShift({ days, inMonth, dept, picked, onPick }: { days: string[]; inMonth: (d: string) => boolean; dept?: string; picked: { date: string; shift: string }; onPick: (date: string, shift: string) => void }) {
+  const w = useWorkplace();
+  const rows = shiftsOf(w, dept);
+  const shownDay = days.includes(picked.date) ? picked.date : days.find(inMonth)!;
+  return (
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label="날짜" className="grid grid-cols-7 gap-1">
+        {days.map((d) => {
+          const on = d === shownDay;
+          const short = inMonth(d) && rows.some((s) => countDay(w, s, d, dept).gap);
+          return (
+            <button key={d} type="button" aria-pressed={on} disabled={!inMonth(d)} aria-label={`${formatDay(d)}${short ? ", 부족한 시간대 있음" : ""}`} onClick={() => onPick(d, picked.shift)} className={`press flex h-16 flex-col items-center justify-center rounded-item disabled:opacity-35 ${on ? "bg-ink text-white" : ""}`}>
+              <span className={`text-note leading-tight ${on ? "" : "text-sub"}`}>{weekdayOf(d)}</span>
+              <span className="leading-tight font-semibold">{Number(d.slice(8))}</span>
+              <span aria-hidden className={`mt-1 size-1.5 rounded-pill ${short ? "bg-signal-dot" : ""}`} />
+            </button>
+          );
+        })}
+      </div>
+      <ul className="border-t border-line">
+        {rows.map((s) => {
+          const { have, need, gap } = countDay(w, s, shownDay, dept);
+          const on = picked.date === shownDay && picked.shift === s.id;
+          return (
+            <li key={s.id} className="border-b border-line">
+              <button type="button" aria-pressed={on} onClick={() => onPick(shownDay, s.id)} className={`flex min-h-14 w-full items-center gap-3 rounded-item px-3 text-left ${on ? "bg-fill" : ""}`}>
+                <strong className="min-w-0 flex-1 truncate text-section font-bold">{s.name}</strong>
+                <span className="text-label whitespace-nowrap text-sub">{have} / {need}명</span>
+                <span className={`min-w-[72px] text-right text-label whitespace-nowrap ${gap ? "font-semibold text-signal" : "text-sub"}`}>{gap ? `${gap}명 부족` : "채워짐"}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 function ReadSummary({ read, departments, onApply, onCancel }: { read: ReadRoster; departments: Department[]; onApply: (leave: string[]) => void; onCancel: () => void }) {
   // 이름 오타나 휴직일 수 있어, 고르지 않으면 재직으로 둔다.
   const [leave, setLeave] = useState<string[]>([]);
@@ -187,7 +234,7 @@ function ReadSummary({ read, departments, onApply, onCancel }: { read: ReadRoste
   const some = (names: string[]) => names.slice(0, 5).join(", ") + (names.length > 5 ? ` 외 ${names.length - 5}명` : "");
   return (
     <div className="flex flex-col gap-4">
-    <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-panel bg-ink p-7 text-white">
+    <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 rounded-panel bg-ink p-7 max-sm:p-5 text-white">
       <div className="flex min-w-0 flex-col gap-1">
         <h2 className="text-title font-bold"><RollText>파일에서 {read.staff.length}명을 읽었습니다</RollText></h2>
         <ul className="text-label text-on-ink-sub">
@@ -202,7 +249,7 @@ function ReadSummary({ read, departments, onApply, onCancel }: { read: ReadRoste
       </div>
     </section>
     {read.missing.length > 0 && (
-      <section className="rounded-panel border border-line px-7 py-6">
+      <section className="rounded-panel border border-line px-7 py-6 max-sm:p-5">
         <SectionTitle icon={UserX}>근무표에 없는 {read.missing.length}명</SectionTitle>
         <p className="text-label text-sub">이름이 잘못 적혔다면 취소하고 파일을 고쳐 다시 올려 주세요. 퇴사로 고르면 마지막 근무일은 어제로 적힙니다. 직원 메뉴에서 고칠 수 있습니다.</p>
         <ul className="mt-3 max-h-[360px] overflow-y-auto overscroll-y-contain">
@@ -252,7 +299,7 @@ function DayPanel({ date, shiftId, find, dept }: { date: string; shiftId: string
                   const to = e.target.value;
                   updateWorkplace(setRosterCell(p.id, day, to === OFF ? { off: true } : { shift: to }), { kind: "배치", text: `${p.name} 님의 ${formatDay(date)} 근무를 ${w.shifts.find((s) => s.id === to)?.name ?? OFF}로 고침` });
                 }}
-                className="h-11 w-[118px] rounded-input border border-control bg-white px-3 text-body"
+                className="h-11 w-[118px] shrink-0 rounded-input border border-control bg-white px-3 text-body"
               >
                 {value === "" && "unread" in cell && <option value="">{cell.unread}</option>}
                 {shiftsOf(w, placeOn(p, date).dept).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

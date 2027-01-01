@@ -65,17 +65,17 @@ export function TimeTable() {
         </div>
       </div>
       <div className="relative overflow-x-auto overscroll-x-contain">
-        <table className="w-full min-w-[660px] table-fixed text-center">
+        <table className="w-full table-fixed sm:min-w-[660px] text-center">
           <thead>
             <tr className="border-b border-line text-note text-sub">
-              <th scope="col" className="w-24 font-normal"><ColumnHead>시각</ColumnHead></th>
+              <th scope="col" className="w-24 font-normal max-sm:w-14"><ColumnHead>시각</ColumnHead></th>
               {columns.map((c) => {
                 const open = times.some(c.open);
                 return (
-                  <th key={c.key} scope="col" className="h-[84px] px-1 align-top font-normal">
-                    <span className={`block text-label font-semibold ${c.past ? "text-control" : "text-ink"}`}>{c.head}</span>
-                    <span className="block h-[18px] truncate text-[11.5px]">{c.note}</span>
-                    <button type="button" disabled={c.past || !times.length} aria-label={`${c.name} 모두 ${open ? "닫기" : "열기"}`} onClick={() => toggleDay(c)} className="press min-h-9 rounded-pill px-2 text-note whitespace-nowrap underline underline-offset-4 enabled:hover:bg-fill disabled:invisible">{open ? "모두 닫기" : "모두 열기"}</button>
+                  <th key={c.key} scope="col" className="h-[84px] px-1 align-top max-sm:px-0 font-normal">
+                    <span className={`block text-label font-semibold max-sm:text-note max-sm:leading-tight ${c.past ? "text-control" : "text-ink"}`}>{c.head}</span>
+                    <span className="block h-[18px] truncate text-[11.5px]">{c.note.replace("면접 ", "") !== c.note ? <><span className="max-sm:hidden">{c.note}</span><span className="sm:hidden">{c.note.replace("면접 ", "")}</span></> : c.note}</span>
+                    <button type="button" disabled={c.past || !times.length} aria-label={`${c.name} 모두 ${open ? "닫기" : "열기"}`} onClick={() => toggleDay(c)} className="press min-h-9 rounded-pill px-2 max-sm:w-full max-sm:px-0 text-note whitespace-nowrap underline underline-offset-4 enabled:hover:bg-fill disabled:invisible"><span className="max-sm:hidden">모두 </span>{open ? "닫기" : "열기"}</button>
                   </th>
                 );
               })}
@@ -85,7 +85,7 @@ export function TimeTable() {
             {times.map((at) => (
               <tr key={at} className="border-b border-line">
                 <th scope="row" className="font-semibold">
-                  <span className="flex items-center justify-center">{at}
+                  <span className="flex items-center justify-center max-sm:flex-col max-sm:text-label">{at}
                     {!dated && <button type="button" aria-label={`${at} 줄 지우기`} onClick={() => save(removeInterviewTime(at), `면접 시각 ${at}을 지움`)} className="press flex size-9 items-center justify-center rounded-pill text-sub hover:bg-fill"><X aria-hidden className="size-4" /></button>}
                   </span>
                 </th>
@@ -93,12 +93,12 @@ export function TimeTable() {
                   const on = c.open(at);
                   const who = c.who(at);
                   return (
-                    <td key={c.key} className="p-1">
+                    <td key={c.key} className="p-1 max-sm:px-0.5">
                       <button type="button" aria-pressed={on} disabled={c.past || c.off} aria-label={[`${c.name} ${at}`, who && `${who} 님 면접`, c.own(at) && "이 날짜만 다름"].filter(Boolean).join(", ")}
                         onClick={() => save(c.set([at], !on), `${c.name} ${at} 면접 시간을 ${on ? "닫음" : "엶"}`)}
-                        className={`press relative flex h-12 w-full flex-col items-center justify-center rounded-item text-label leading-tight font-semibold disabled:opacity-35 ${on ? "bg-ink text-white" : "text-sub enabled:hover:bg-fill enabled:hover:text-ink"}`}>
+                        className={`press relative flex h-12 w-full flex-col items-center justify-center rounded-item text-label leading-tight font-semibold max-sm:text-note disabled:opacity-35 ${on ? "bg-ink text-white" : "text-sub enabled:hover:bg-fill enabled:hover:text-ink"}`}>
                         {on ? "가능" : "쉼"}
-                        {who && <span className={`max-w-full truncate px-1 text-[11.5px] font-medium ${on ? "text-on-ink-sub" : "text-signal"}`}>{who}</span>}
+                        {who && <span className={`max-w-full truncate px-1 text-[11.5px] max-sm:px-0 max-sm:text-[11px] max-sm:tracking-tighter font-medium ${on ? "text-on-ink-sub" : "text-signal"}`}>{who}</span>}
                         {c.own(at) && !c.off && <span aria-hidden className="absolute top-1.5 right-2 size-2 rounded-pill bg-signal" />}
                       </button>
                     </td>

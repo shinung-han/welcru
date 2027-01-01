@@ -54,7 +54,7 @@ export function MatchView({ id }: { id: string }) {
       <>
         <PageTitle back={back} title={m.status === "바로 배치 가능" ? `${a.name} 님은 자리를 조정하지 않아도 됩니다` : m.status === "결과 정해짐" ? `${a.name} 님은 이미 결과를 정했습니다` : `${a.name} 님과 맞출 자리가 지금은 없습니다`}>
           {m.status === "바로 배치 가능" && `${deptName(w.departments, a.dept)} ${hoursOf(w, a.dept, m.shifts)}에 빈자리가 있습니다.`}
-          {m.status === "맞는 자리 없음" && `$지원 내용은 {wantText(w, a)}입니다. ${explainNoSeat(m, w)}`}
+          {m.status === "맞는 자리 없음" && `지원 내용은 ${wantText(w, a)}입니다. ${explainNoSeat(m, w)}`}
           {m.status === "답을 기다리는 중" && "먼저 근무 조건을 확인해야 합니다."}
         </PageTitle>
         <div><ButtonLink icon={UserRound} href={`/people/${a.id}`}>지원자 정보</ButtonLink></div>
@@ -176,6 +176,7 @@ function Choose({ who, swaps, at, w }: { who: Who; swaps: Swap[]; at: Place; w: 
     <>
       <PageTitle
         back={backOf(who)}
+        phoneTitle={hire ? undefined : `${name} 님이 일할 ${place} 빈자리가 없습니다`}
         title={hire ? `${name} 님이 ${hire.staffId ? "들어와" : "들어오면"} ${place}가 정원보다 ${over}명 ${hire.staffId ? "많습니다" : "많아집니다"}`
           : `${a?.dept ? `${deptName(w.departments, a.dept)}에 지원한 ` : ""}${name} 님은 ${hoursOf(w, a!.dept, a!.answers!.shifts)} 근무만 가능한데 지금 ${place}에는 빈자리가 없습니다`}
       >
@@ -225,7 +226,7 @@ function Progress({ who, c, w }: { who: Who; c: SwapCase; w: Workplace }) {
   return (
     <>
       <PageTitle back={backOf(who)} title={title}>{text}</PageTitle>
-      <ol className="grid grid-cols-3 gap-2">
+      <ol className="grid grid-cols-3 gap-2 max-sm:*:px-3">
         {steps.map((s, n) => (
           <li key={s} className={`rounded-item px-4 py-3 text-label font-semibold transition-colors duration-500 ${n < done ? "bg-ink text-white" : "bg-fill text-sub"}`}>
             {s}<span className="block text-note font-normal">{n < done ? "마침" : n === done ? "지금 차례" : "아직"}</span>
@@ -233,7 +234,7 @@ function Progress({ who, c, w }: { who: Who; c: SwapCase; w: Workplace }) {
         ))}
       </ol>
       {settled && (
-        <section className="flex flex-col gap-4 rounded-panel bg-fill px-7 py-6">
+        <section className="flex flex-col gap-4 rounded-panel bg-fill px-7 py-6 max-sm:p-5">
           <div>
             <h2 className="text-title font-bold"><RollText>{after < before ? `${hire ? `${staff} 님이 옮기면` : `${name} 님이 입사하면`} 빈자리가 ${before}명에서 ${after}명으로 줄어듭니다` : "빈자리 수는 그대로입니다"}</RollText></h2>
             {!hire && <p className="text-sub">{c.status === "승인" ? `아직 합격 전이라 배치판의 빈자리는 ${before}명 그대로 보입니다.` : "빈자리 수는 승인이 아니라 합격한 뒤에 바뀝니다."}</p>}

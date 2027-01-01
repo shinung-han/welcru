@@ -51,8 +51,8 @@ export function CalendarView() {
       </PageTitle>
       <div className="flex flex-wrap items-start gap-x-12 gap-y-9">
         <section className="min-w-0 flex-[1_1_640px]">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
-            <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 max-sm:flex-col max-sm:flex-nowrap max-sm:items-stretch">
+            <div className="flex items-center gap-1 max-sm:justify-center">
               <button type="button" aria-label="지난달" onClick={() => move(-1)} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill"><ChevronLeft aria-hidden className="size-5" /></button>
               <MonthPicker month={month} today={w.today} day={day} onMonth={show} onDay={goTo} />
               <button type="button" aria-label="다음 달" onClick={() => move(1)} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill"><ChevronRight aria-hidden className="size-5" /></button>
@@ -92,7 +92,7 @@ export function CalendarView() {
           <ul key={`${day}${filter}`} className="rise">
             {picked.map((e, i) => (
               <li key={`${e.kind}${e.name}${e.text}${i}`}>
-                <Link href={e.href} className="group grid grid-cols-[104px_minmax(0,1fr)_16px] items-center gap-2 border-b border-line py-3 row-hover">
+                <Link href={e.href} className="group grid grid-cols-[104px_minmax(0,1fr)_16px] max-sm:grid-cols-[96px_minmax(0,1fr)_16px] items-center gap-2 border-b border-line py-3 row-hover">
                   <span className="text-label text-sub">{describeTime(e)}</span>
                   <span><strong className="block font-semibold">{e.name}</strong><span className={`text-label ${e.signal ? "text-signal" : "text-sub"}`}>{e.text}</span></span>
                   <ArrowRight aria-hidden className="size-4 text-control transition-transform group-hover:translate-x-0.5" />

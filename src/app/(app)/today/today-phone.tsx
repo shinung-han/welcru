@@ -4,6 +4,7 @@ import { ArrowRight, Clock, MessageSquare, Monitor, NotebookText, Phone, Users, 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { ButtonLink, smallLook } from "@/components/button";
+import { tie } from "@/components/tie";
 import { PageTitle } from "@/components/page-title";
 import { SectionTitle } from "@/components/section-title";
 import { forPhone, type Task } from "@/domain/today";
@@ -42,7 +43,7 @@ function First({ t }: { t: Task }) {
     <section aria-label="먼저 할 일" className="-mt-3 flex flex-col gap-4 rounded-panel bg-fill p-5">
       <div>
         <p className="flex items-center gap-1.5 text-label font-semibold text-sub"><Mark aria-hidden className="size-[17px]" />먼저 {titleOf(t.group)}</p>
-        <p className="pt-1.5"><strong className="text-title font-bold">{t.name}</strong>{t.dept && <span className="pl-2 text-label text-sub">{t.dept}</span>}</p>
+        <p className="pt-1.5"><strong className="pr-2 text-title font-bold">{t.name}</strong>{t.dept && <span className="inline-block text-label text-sub">{t.dept}</span>}</p>
         <p>{t.text}</p>
         {tagOf(t) && <p className="text-label text-signal">{tagOf(t)}</p>}
       </div>
@@ -63,8 +64,8 @@ function Group({ icon, title, list }: { icon: LucideIcon; title: string; list: T
               <motion.li key={t.id} layout="position" exit={{ opacity: 0, x: 40 }}>
                 <Link href={t.href} className="flex min-h-[72px] items-center gap-3 border-b border-line py-3 row-hover">
                   <span className="min-w-0 flex-1 leading-[1.5]">
-                    <strong className="font-semibold">{t.name}</strong>{t.dept && <span className="pl-1.5 text-note text-sub">{t.dept}</span>}
-                    <span className="block text-label text-pretty text-sub">{t.text}</span>
+                    <strong className="pr-1.5 font-semibold">{t.name}</strong>{t.dept && <span className="inline-block text-note text-sub">{t.dept}</span>}
+                    <span className="block text-label text-sub">{tie(t.text)}</span>
                     {tagOf(t) && <span className="block text-note text-signal">{tagOf(t)}</span>}
                   </span>
                   <span className={`${smallLook} shrink-0 bg-white`}><Icon aria-hidden className="size-[17px]" strokeWidth={2.2} />{label}</span>

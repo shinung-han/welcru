@@ -16,11 +16,11 @@ type Tone = keyof typeof tones;
 type Look = { tone?: Tone; icon?: LucideIcon };
 
 export const buttonLook = (tone: Tone, className = "") =>
-  `press inline-flex min-h-12 items-center justify-center gap-2 rounded-pill px-6 text-body font-semibold ${tones[tone]} ${className}`;
+  `press inline-flex min-h-12 items-center justify-center gap-2 rounded-pill px-6 text-body font-semibold max-sm:whitespace-nowrap ${tones[tone]} ${className}`;
 const Icon = ({ icon: I }: { icon?: LucideIcon }) => I ? <I aria-hidden className="-ml-1 size-[18px] shrink-0" strokeWidth={2.2} /> : null;
 
 /** 글줄이나 목록 옆에 두는 작은 실행 버튼 */
-export const smallLook = "press flex min-h-11 items-center justify-center gap-1.5 rounded-pill border border-control px-4 text-label font-semibold hover:bg-ink/6";
+export const smallLook = "press flex min-h-11 items-center justify-center gap-1.5 rounded-pill border border-control px-4 text-label font-semibold max-sm:whitespace-nowrap hover:bg-ink/6";
 
 export function Button({ tone = "primary", icon, className, type = "button", children, ...props }: ComponentProps<"button"> & Look) {
   return <button type={type} className={buttonLook(tone, className)} {...props}><Icon icon={icon} />{children}</button>;

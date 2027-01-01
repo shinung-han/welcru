@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { DateInput } from "@/components/date-input";
 import { RollText } from "@/components/roll";
+import { showOnPhone } from "@/state/use-phone";
 import { PageTitle } from "@/components/page-title";
 import { inputLook } from "@/components/text-field";
 import { daysBetween, formatDay, formatDayFull } from "@/domain/dates";
@@ -44,7 +45,7 @@ export function JoiningView({ start }: { start?: string }) {
   const working = w.hires.filter((h) => h.staffId && !h.left).length;
   const preparing = w.hires.filter((h) => !h.staffId).length;
   if (!cur) return <PageTitle title="아직 입사를 준비하는 사람이 없습니다">합격이 정해지면 여기에 나옵니다.</PageTitle>;
-  const columns = "grid min-w-[616px] grid-cols-[64px_84px_88px_84px_minmax(90px,0.8fr)_minmax(120px,1fr)] items-center gap-2.5";
+  const columns = "grid items-center gap-x-2.5 max-sm:grid-cols-[minmax(0,1fr)_auto] sm:min-w-[616px] sm:grid-cols-[64px_84px_88px_84px_minmax(90px,0.8fr)_minmax(120px,1fr)]";
   return (
     <>
       <PageTitle title={`${working}명이 발령받았고 ${preparing}명이 교육과 발령을 준비합니다`}>
@@ -53,7 +54,7 @@ export function JoiningView({ start }: { start?: string }) {
       <PayNotice w={w} />
       <div className="grid grid-cols-1 items-start gap-x-12 gap-y-10 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="relative overflow-x-auto overscroll-x-contain">
-          <div className={`${columns} border-b border-line px-3 pb-2.5 text-note text-sub`}><ColumnHead>이름</ColumnHead><ColumnHead>자리</ColumnHead><ColumnHead>지금</ColumnHead><ColumnHead>발령일</ColumnHead><ColumnHead>끝낸 일</ColumnHead><ColumnHead>다음 할 일</ColumnHead></div>
+          <div className={`${columns} max-sm:hidden border-b border-line px-3 pb-2.5 text-note text-sub`}><ColumnHead>이름</ColumnHead><ColumnHead>자리</ColumnHead><ColumnHead>지금</ColumnHead><ColumnHead>발령일</ColumnHead><ColumnHead>끝낸 일</ColumnHead><ColumnHead>다음 할 일</ColumnHead></div>
           <ul>
             {list.map((h) => {
               const steps = stepsOf(h, w.today);
@@ -61,17 +62,17 @@ export function JoiningView({ start }: { start?: string }) {
               const next = nextOf(h, w.today);
               return (
                 <li key={h.id}>
-                  <button type="button" aria-pressed={h.id === cur.id} onClick={() => setWho(h.id)} className={`${columns} min-h-[64px] w-full rounded-item border-b border-line px-3 ${CELLS.all} transition-colors relative isolate ${h.id === cur.id ? "" : "hover:bg-hover"} ${h.left ? "text-sub" : ""}`}>
+                  <button type="button" aria-pressed={h.id === cur.id} onClick={() => { setWho(h.id); showOnPhone("hire"); }} className={`${columns} min-h-[64px] w-full rounded-item border-b border-line px-3 max-sm:py-3 max-sm:text-left ${CELLS.sm} transition-colors relative isolate ${h.id === cur.id ? "" : "hover:bg-hover"} ${h.left ? "text-sub" : ""}`}>
                     {h.id === cur.id && <Slide id="joining" className="-z-10 rounded-item bg-fill" />}
                     <strong className="font-semibold">{h.name}</strong>
-                    <span className="text-label"><strong className="block text-body font-semibold">{shiftName(w.shifts, h.shift)}</strong><span className="text-sub">{deptName(w.departments, h.dept)}</span></span>
-                    <span className="text-label">{nowText(h, w.today)}</span>
-                    <span className={h.startsOn ? "" : "text-signal"}>{h.startsOn ? formatDay(h.startsOn) : "정하기"}</span>
-                    <span className="flex items-center gap-2.5" aria-label={`${ONBOARDING_STEPS.length}가지 중 ${done}가지`}>
+                    <span className="text-label max-sm:row-start-2"><strong className="font-semibold max-sm:pr-1 max-sm:font-normal sm:block sm:text-body">{shiftName(w.shifts, h.shift)}</strong><span className="text-sub">{deptName(w.departments, h.dept)}</span></span>
+                    <span className="text-label max-sm:text-right">{nowText(h, w.today)}</span>
+                    <span className={`max-sm:row-start-2 max-sm:text-right max-sm:text-label ${h.startsOn ? "max-sm:text-sub" : "text-signal"}`}>{h.startsOn ? formatDay(h.startsOn) : "정하기"}<span className="sm:hidden">{h.startsOn ? " 발령" : ""}</span></span>
+                    <span className="flex items-center gap-2.5 max-sm:col-start-2 max-sm:row-start-3 max-sm:w-28" aria-label={`${ONBOARDING_STEPS.length}가지 중 ${done}가지`}>
                       <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-pill bg-line"><motion.span className="block h-full origin-left bg-ink" initial={{ scaleX: 0 }} animate={{ scaleX: done / ONBOARDING_STEPS.length }} transition={{ type: "spring", stiffness: 80, damping: 18 }} /></span>
                       <span aria-hidden className="text-note text-sub">{done}/{ONBOARDING_STEPS.length}</span>
                     </span>
-                    <span className={`text-label ${next?.late ? "text-signal" : ""}`}>{h.left ? "그만둠" : !trainingOf(h) ? "교육 날짜 정하기" : !next ? "30일을 채움" : next.step === "서류" && h.papers.length ? `${missingPapers(h).join(", ")} 받기` : label(next.step)}</span>
+                    <span className={`text-label max-sm:row-start-3 ${next?.late ? "text-signal" : ""}`}>{h.left ? "그만둠" : !trainingOf(h) ? "교육 날짜 정하기" : !next ? "30일을 채움" : next.step === "서류" && h.papers.length ? `${missingPapers(h).join(", ")} 받기` : label(next.step)}</span>
                   </button>
                 </li>
               );
@@ -93,7 +94,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
   const gap = t && h.startsOn ? daysBetween(t.to, h.startsOn) : null;
   const note = (text: string) => ({ kind: "입사" as const, text: `${h.name} 님, ${text}` });
   return (
-    <div className="flex flex-col gap-7">
+    <div id="hire" className="flex scroll-mt-20 flex-col gap-7">
       <section>
         <h2 className="text-title font-bold">{h.name} 님의 교육과 30일</h2>
         <p>{placeName(w, h.dept, h.shift)} 근무{h.staffId && <> <Link href={`/staff/${h.staffId}`} className="inline-block py-1 pl-2 text-label underline">직원 정보 보기</Link></>}</p>
@@ -127,17 +128,17 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
                 const isTalk = TALK_STEPS.includes(s.step);
                 return (
                   <li key={s.step} className="border-b border-line py-1.5">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 max-sm:-ml-3 max-sm:gap-1">
                       <button type="button" role="checkbox" aria-checked={Boolean(s.done)} aria-label={label(s.step)} disabled={isTalk || s.step === "서류" || (Boolean(h.left) && s.step !== "교육비 신청")} onClick={() => updateWorkplace(setStep(h.id, s.step, !s.done), note(`${s.step}${s.done ? "을 다시 엶" : "을 마침"}`))} className="press flex size-11 shrink-0 items-center justify-center">
                         <span className={`flex size-5 items-center justify-center rounded-[4px] border-[1.5px] transition-colors ${s.done ? "border-ink bg-ink text-white" : s.late ? "border-signal" : "border-control"}`}>
                           {s.done && <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }}><Check aria-hidden className="size-3.5" strokeWidth={3.6} /></motion.span>}
                         </span>
                       </button>
                       <span className="flex-1">{label(s.step)}</span>
-                      <span className={`text-label ${s.late ? "text-signal" : "text-sub"}`}>{s.done ? formatDay(s.done) : s.due ? (s.due === w.today ? "오늘까지" : s.due < w.today ? `${formatDay(s.due)}까지였음` : `${formatDay(s.due)} 예정`) : ""}</span>
+                      <span className={`shrink-0 text-label ${s.late ? "text-signal" : "text-sub"}`}>{s.done ? formatDay(s.done) : s.due ? (s.due === w.today ? "오늘까지" : s.due < w.today ? `${formatDay(s.due)}까지였음` : `${formatDay(s.due)} 예정`) : ""}</span>
                     </div>
                     {s.step === "서류" && !h.left && (
-                      <div role="group" aria-label="받은 서류" className="flex flex-wrap gap-2 pb-2 pl-14">
+                      <div role="group" aria-label="받은 서류" className="flex flex-wrap gap-2 pb-2 pl-14 max-sm:pl-11">
                         {PAPERS.map((p) => {
                           const on = h.papers.includes(p);
                           return <button key={p} type="button" aria-pressed={on} onClick={() => updateWorkplace(setPapers(h.id, on ? h.papers.filter((x) => x !== p) : [...h.papers, p]), note(`${p}${on ? "을 받지 않음으로 고침" : "을 받음"}`))} className={`press min-h-10 rounded-pill border px-4 text-label font-semibold ${on ? "border-ink bg-ink text-white" : "border-control hover:bg-fill"}`}>{p}</button>;
@@ -145,8 +146,8 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
                       </div>
                     )}
                     {s.step === "교육비 신청" && t && <Pay h={h} w={w} />}
-                    {s.step === "결격사유 확인" && !s.done && !h.left && !h.staffId && <p className="pb-2 pl-14 text-note text-sub">사람이 확인하고 표시합니다. 결격사유가 있으면 맨 아래에서 발령하지 않기로 정할 수 있습니다.</p>}
-                    {talk && <p className="pb-2 pl-14 text-label text-sub">{talk.plan}. {talk.note}</p>}
+                    {s.step === "결격사유 확인" && !s.done && !h.left && !h.staffId && <p className="pb-2 pl-14 max-sm:pl-11 text-note text-sub">사람이 확인하고 표시합니다. 결격사유가 있으면 맨 아래에서 발령하지 않기로 정할 수 있습니다.</p>}
+                    {talk && <p className="pb-2 pl-14 max-sm:pl-11 text-label text-sub">{talk.plan}. {talk.note}</p>}
                   </li>
                 );
               })}
@@ -156,7 +157,7 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
       </section>
       {!h.left && h.staffId && steps.some((s) => TALK_STEPS.includes(s.step) && !s.done) && <Talk key={h.talks.length} h={h} w={w} step={TALK_STEPS.find((s) => !h.done[s])!} />}
       {h.left ? (
-        <section className="flex flex-col items-start gap-4 rounded-panel bg-ink p-7 text-white">
+        <section className="flex flex-col items-start gap-4 rounded-panel bg-ink p-7 max-sm:p-5 text-white">
           <div><h2 className="text-title font-bold">{deptName(w.departments, h.dept)} {hoursOf(w, h.dept, [h.shift])}에 빈자리가 생겼습니다</h2><p className="text-on-ink-sub">본인이 말한 이유: {h.left.reason}</p></div>
           <ButtonLink tone="inverse" icon={ArrowRight} href={`/joining/${h.id}/refill`}>빈자리 채우기</ButtonLink>
         </section>
@@ -194,7 +195,7 @@ function PayNotice({ w }: { w: Workplace }) {
   const due = list.map((h) => dueOf(h, "교육비 신청")!).sort()[0];
   const names = list.map((h) => h.name).join(", ");
   return (
-    <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-panel border border-signal px-6 py-5">
+    <section className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-panel border border-signal px-6 py-5 max-sm:px-5">
       <div className="flex-[1_1_360px]">
         <h2 className="font-semibold"><RollText>{formatDay(due)}까지 본사에 교육비를 신청할 사람이 {list.length}명입니다</RollText></h2>
         <p className="text-label text-sub">{names} 님입니다. 직원 급여를 신청할 때 함께 올리면 {formatDay(trainingPayday(list[0], w.payday)!)} 급여일에 들어갑니다.</p>
@@ -210,7 +211,7 @@ function Pay({ h, w }: { h: Hire; w: Workplace }) {
   const day = trainingPayday(h, w.payday)!;
   const log = (text: string) => ({ kind: "입사" as const, text: `${h.name} 님, ${text}` });
   const small = "min-h-11 px-4 text-label";
-  const box = "flex flex-col items-start gap-2 pb-3 pl-14 text-label";
+  const box = "flex flex-col items-start gap-2 pb-3 pl-14 max-sm:pl-11 text-label";
   if (!h.done["교육비 신청"]) return <p className={`${box} text-note text-sub`}>직원 급여를 신청할 때 함께 올립니다. 금액은 적지 않습니다.</p>;
   if (h.unpaid) {
     return (

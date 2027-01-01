@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Roll } from "./roll";
+import { Tie } from "./tie";
 
 /** 누르면 이동하는 "이름 … 숫자" 한 줄 */
 export function CountRow({ href, label, count, signal }: { href: string; label: string; count: number; signal?: boolean }) {
@@ -20,9 +21,9 @@ export function Facts({ items }: { items: { label: string; value: ReactNode }[] 
   return (
     <dl>
       {items.map((i) => (
-        <div key={i.label} className="grid min-h-10 grid-cols-[112px_minmax(0,1fr)] items-center gap-3 py-1">
-          <dt className="text-sub">{i.label}</dt>
-          <dd>{i.value}</dd>
+        <div key={i.label} className="grid min-h-10 grid-cols-[112px_minmax(0,1fr)] items-center gap-3 py-1 max-sm:grid-cols-[88px_minmax(0,1fr)]">
+          <dt className="text-sub max-sm:text-label">{i.label}</dt>
+          <dd className="min-w-0"><Tie>{i.value}</Tie></dd>
         </div>
       ))}
     </dl>

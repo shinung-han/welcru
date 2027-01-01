@@ -236,7 +236,7 @@ export function BoardView() {
 
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-3">
         {swap ? <SwapCard swap={swap} from={placeName(w, swap.staff.dept, swap.from)} to={goal} /> : (
-          <section className="rounded-panel bg-fill p-7">
+          <section className="rounded-panel bg-fill p-7 max-sm:p-5">
             <h2 className="text-title font-bold">지금 결정할 자리 조정이 없습니다</h2>
           </section>
         )}

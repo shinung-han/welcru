@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { smallLook } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
+import { tie } from "@/components/tie";
 import { PageTitle } from "@/components/page-title";
 import { formatStamp } from "@/domain/dates";
 import { canToggle, toggleEntry } from "@/domain/history";
@@ -27,11 +28,11 @@ export function HistoryView() {
         {list.map((e) => {
           const Icon = ICONS[e.kind];
           return (
-            <li key={e.id} className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-line py-3">
-              <span className="flex size-9 items-center justify-center rounded-pill bg-fill"><Icon aria-hidden className="size-[17px]" /></span>
+            <li key={e.id} className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3.5 max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-3 border-b border-line py-3">
+              <span className="flex size-9 max-sm:hidden items-center justify-center rounded-pill bg-fill"><Icon aria-hidden className="size-[17px]" /></span>
               <span>
-                <span className={`relative inline ${e.undone ? "text-sub line-through" : ""}`}>{e.text}</span>
-                <span className="block text-note text-sub">{formatStamp(e.at, w.today)}, {e.who}{e.undone && ", 되돌림"}</span>
+                <span className={`relative inline ${e.undone ? "text-sub line-through" : ""}`}>{tie(e.text)}</span>
+                <span className="block text-note text-sub"><span className="sm:hidden">{e.kind}, </span>{formatStamp(e.at, w.today)}, {e.who}{e.undone && ", 되돌림"}</span>
               </span>
               {canToggle(w, e) && (
                 <motion.button type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} onClick={() => updateWorkplace((x) => toggleEntry(x, e.id))} className={smallLook}>

@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
+import { tie } from "./tie";
 
 const DIGITS = "0123456789".split("");
 
@@ -38,7 +39,7 @@ export function RollText({ children }: { children: ReactNode }) {
   const parts = Array.isArray(children) ? children : [children];
   if (!parts.every((x) => typeof x === "string" || typeof x === "number")) return children;
   return parts.join("").split(/(\d+(?:명|건|곳|번|가지|개(?!월)|%)\S*)/).map((part, i) => {
-    if (i % 2 === 0) return part;
+    if (i % 2 === 0) return <span key={i}>{tie(part)}</span>;
     const n = part.match(/^\d+/)![0];
     return <span key={i} className="whitespace-nowrap"><Roll value={Number(n)} delay={0.1} />{part.slice(n.length)}</span>;
   });

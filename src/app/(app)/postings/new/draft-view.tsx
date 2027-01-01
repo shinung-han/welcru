@@ -79,7 +79,7 @@ export function DraftView() {
             <ChoiceGroup form label="주말 근무" options={WEEKENDS} value={[weekend]} onPick={(v) => change(() => setWeekend(v))} />
             {custom !== null && (
               <p className="text-label">
-                직접 고친 글에는 왼쪽에서 바꾼 내용이 들어가지 않습니다.{" "}
+                직접 고친 글에는 <span className="sm:hidden">위</span><span className="max-sm:hidden">왼쪽</span>에서 바꾼 내용이 들어가지 않습니다.{" "}
                 <button type="button" className="min-h-11 underline" onClick={() => change(() => setCustom(null))}>고른 대로 다시 만들기</button>
               </p>
             )}
@@ -91,19 +91,19 @@ export function DraftView() {
         </div>
         <section className="flex flex-col gap-4">
           {custom === null ? (
-            <p className="rounded-panel bg-fill p-7 whitespace-pre-line first-line:text-figure first-line:font-bold">{text}</p>
+            <p className="rounded-panel bg-fill p-7 max-sm:p-5 whitespace-pre-line sm:first-line:text-figure sm:first-line:font-bold"><strong className="max-sm:block max-sm:text-figure sm:[font-weight:inherit]">{text.split("\n")[0]}</strong><span className="max-sm:hidden">{"\n"}</span>{text.slice(text.split("\n")[0].length + 1)}</p>
           ) : (
             <textarea
               aria-label="공고 글"
               value={custom}
               rows={18}
               onChange={(e) => change(() => setCustom(e.target.value))}
-              className="w-full rounded-panel border border-control p-7"
+              className="w-full rounded-panel border border-control p-7 max-sm:p-5"
             />
           )}
           <div role="status">
             {bias.length > 0 && (
-              <div className="rounded-panel border border-signal px-6 py-5">
+              <div className="rounded-panel border border-signal px-6 py-5 max-sm:px-5">
                 <strong className="font-semibold">나이, 성별, 외모를 조건으로 적은 문장이 있습니다</strong>
                 <ul className="text-label text-signal">{bias.map((b, i) => <li key={i}>&ldquo;{b}&rdquo;</li>)}</ul>
                 <p className="text-label text-sub">채용에서 차별이 될 수 있어 빼거나 하는 일로 바꿔 적어 주세요.</p>
@@ -122,7 +122,7 @@ export function DraftView() {
           </div>
           {copy === "failed" && <p role="alert" className="text-label text-signal">복사하지 못했습니다. 글을 직접 선택해 복사해 주세요.</p>}
           {copy === "done" && (
-            <div className="flex flex-wrap items-center gap-3 rounded-panel bg-fill px-6 py-5">
+            <div className="flex flex-wrap items-center gap-3 rounded-panel bg-fill px-6 py-5 max-sm:px-5">
               {listed ? (
                 <p>공고 목록에 추가했습니다. <Link href="/postings" className="underline">공고 보기</Link></p>
               ) : (

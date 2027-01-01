@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronLeft, CircleHelp, ClipboardPaste, ListChecks, MessageSquare, PenLine, Save } from "lucide-react";
+import { tie } from "@/components/tie";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Button, smallLook } from "@/components/button";
@@ -61,7 +62,7 @@ export function ReplyPhone({ name, back, text, onText, busy, onSplit, warn, item
           <button type="button" disabled={busy} onClick={paste} className={smallLook}><ClipboardPaste aria-hidden className="size-[18px]" />붙여넣기</button>
           <button type="button" disabled={busy} onClick={() => onText(EXAMPLE_REPLY)} className={smallLook}><MessageSquare aria-hidden className="size-[18px]" />예시 답장</button>
         </div>
-        <p className="text-note text-sub">{warn}</p>
+        <p className="text-note text-sub">{tie(warn)}</p>
         <button type="button" disabled={busy} onClick={() => { setAsked(blankKeys(items)); go(2); }} className="min-h-11 self-start text-label underline">AI 없이 직접 고르기</button>
       </section>
       <Foot><Button icon={ListChecks} disabled={busy || !text.trim()} onClick={async () => { setAsked(null); await onSplit(); go(2); }}>{busy ? "나누는 중" : "항목 나누기"}</Button></Foot>

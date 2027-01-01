@@ -5,10 +5,10 @@ import {
 
 /**
  * 표의 머리글과 내용은 모두 가운데에 맞춘다. 왼쪽으로 되돌리려면 이 두 값만 "justify-start"와 "text-left"로 바꾼다.
- * lg와 xl은 그 너비부터 표가 되고 좁은 화면에서는 왼쪽으로 읽는 목록인 곳에 쓴다.
+ * sm, lg, xl은 그 너비부터 표가 되고 좁은 화면에서는 왼쪽으로 읽는 목록인 곳에 쓴다.
  */
 const ALIGN = "justify-center";
-export const CELLS = { all: "text-center", lg: "lg:text-center", xl: "xl:text-center" };
+export const CELLS = { all: "text-center", sm: "sm:text-center", lg: "lg:text-center", xl: "xl:text-center" };
 
 /** 표 머리글의 아이콘. 같은 말에는 어느 표에서나 같은 아이콘을 쓴다. 여기 없는 말은 글만 보인다. */
 const ICONS: Record<string, LucideIcon> = {
@@ -26,5 +26,5 @@ const ICONS: Record<string, LucideIcon> = {
 /** 표 머리글 한 칸. 모든 표가 이것을 쓴다. */
 export function ColumnHead({ children }: { children: string }) {
   const Icon = ICONS[children];
-  return <span className={`flex items-center gap-1 whitespace-nowrap ${ALIGN}`}>{Icon && <Icon aria-hidden className="size-3.5 shrink-0" />}{children}</span>;
+  return <span className={`flex items-center gap-1 whitespace-nowrap ${ALIGN}`}>{Icon && <Icon aria-hidden className="size-3.5 shrink-0 max-sm:hidden" />}{children}</span>;
 }

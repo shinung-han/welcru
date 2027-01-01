@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
 import { Guide } from "@/components/guide";
 import { MoreMenu } from "@/components/more-menu";
+import { usePhone } from "@/state/use-phone";
 import { PageTitle } from "@/components/page-title";
 import { candidatesFor, COMPARE_SORTS, comparePlaces, firstPlace, type CompareSort } from "@/domain/compare";
 import { formatDay } from "@/domain/dates";
@@ -22,10 +23,13 @@ import { useWorkplace } from "@/state/store";
 
 /** 한 번에 나란히 놓는 사람 수. 더 많으면 글이 좁아져 읽기 어렵다. */
 const MOST = 4;
+const MOST_ON_PHONE = 2;
 
 /** 한 자리를 정해 두고, 그 자리에서 일할 수 있는 면접자를 세로로 나란히 견준다. */
 export function CompareView({ dept, shift, ids }: { dept?: string; shift?: string; ids?: string[] }) {
   const w = useWorkplace();
+  const phone = usePhone();
+  const most = phone ? MOST_ON_PHONE : MOST;
   const [at, setAt] = useState(() => firstPlace(w, { dept, shift, ids }));
   const [sort, setSort] = useState<CompareSort>("면접 본 순서");
   const [chosen, setChosen] = useState<string[] | null>(() => (!ids || !at ? null : ids.length > 1 ? ids : [...ids, ...candidatesFor(w, at).map((a) => a.id).filter((x) => x !== ids[0])].slice(0, MOST)));
@@ -38,7 +42,7 @@ export function CompareView({ dept, shift, ids }: { dept?: string; shift?: strin
 
   const all = candidatesFor(w, place, sort);
   const kept = chosen && all.filter((a) => chosen.includes(a.id));
-  const people = kept?.length ? kept : candidatesFor(w, place).slice(0, MOST).sort((a, b) => all.indexOf(a) - all.indexOf(b));
+  const people = kept?.length ? kept.slice(0, most) : candidatesFor(w, place).slice(0, most).sort((a, b) => all.indexOf(a) - all.indexOf(b));
   const shown = people.map((a) => a.id);
   const name = placeName(w, place.dept, place.shift);
   const go = (p: typeof place) => { setAt(p); setChosen(null); };
@@ -50,27 +54,27 @@ export function CompareView({ dept, shift, ids }: { dept?: string; shift?: strin
       <PageTitle back={back} title={place.gap ? `${name} 빈자리 ${place.gap}명을 두고 ${people.length}명을 비교합니다` : `${name}에서 일할 수 있는 ${people.length}명을 비교합니다`}>
         {place.gap ? "" : "지금은 이 자리에 빈자리가 없습니다. "}같은 자리에서 일할 수 있다고 답했고 면접을 본 사람끼리 봅니다. 결정은 이름 아래에서 합니다.
       </PageTitle>
-      <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[auto_auto_1fr]">
+      <div className="grid gap-x-10 gap-y-4 max-sm:grid-cols-[minmax(0,1fr)] lg:grid-cols-[auto_auto_1fr]">
         <Pick text="부서"><ChoiceGroup label="부서" picture={(n) => deptPicture(depts.find((d) => d.name === n)!)} options={depts.map((d) => d.name)} value={[deptName(w.departments, place.dept)]} onPick={(n) => { const list = places.filter((p) => p.dept === depts.find((d) => d.name === n)!.id); go(list.find((p) => p.shift === place.shift) ?? list[0]); }} /></Pick>
         <Pick text="시간대와 면접자 수"><ChoiceGroup label="시간대" options={here.map(label)} value={[label(place)]} onPick={(l) => go(here.find((p) => label(p) === l)!)} /></Pick>
         <Pick text="순서"><ChoiceGroup label="순서" options={COMPARE_SORTS} value={[sort]} onPick={setSort} /></Pick>
       </div>
       {all.length > 2 && (
-        <Pick text={`비교할 사람 (${MOST}명까지)`}>
+        <Pick text={`비교할 사람 (${most}명까지)`}>
           <ChoiceGroup many label="비교할 사람" options={all.map((a) => a.name)} value={people.map((a) => a.name)} onPick={(n) => {
             const { id } = all.find((a) => a.name === n)!;
-            if (!shown.includes(id)) setChosen([...shown, id].slice(-MOST));
+            if (!shown.includes(id)) setChosen([...shown, id].slice(-most));
             else if (shown.length > 1) setChosen(shown.filter((x) => x !== id));
           }} />
         </Pick>
       )}
       <div role="region" aria-label="면접자 비교표" tabIndex={0} className="relative overflow-x-auto overscroll-x-contain">
-        <table className="w-full table-fixed text-left align-top" style={{ minWidth: 84 + people.length * 150 }}>
-          <colgroup><col className="w-[84px] lg:w-36" />{people.map((a) => <col key={a.id} />)}</colgroup>
+        <table className="w-full table-fixed text-left align-top" style={phone ? undefined : { minWidth: 84 + people.length * 150 }}>
+          <colgroup>{!phone && <col className="w-[84px] lg:w-36" />}{people.map((a) => <col key={a.id} />)}</colgroup>
           <thead>
             <tr className="align-top">
-              <td className="sticky left-0 z-10 bg-white" />
-              {people.map((a) => <th key={a.id} scope="col" className="px-2 pb-5 sm:px-4 font-normal"><Person a={a} onAct={(mode) => setActing({ id: a.id, mode })} /></th>)}
+              {!phone && <td className="sticky left-0 z-10 bg-white" />}
+              {people.map((a) => <th key={a.id} scope="col" className="px-2 pb-5 font-normal max-sm:first:pl-0 max-sm:last:pr-0 sm:px-4"><Person a={a} onAct={(mode) => setActing({ id: a.id, mode })} /></th>)}
             </tr>
           </thead>
           <tbody>
@@ -119,6 +123,15 @@ function Person({ a, onAct }: { a: Applicant; onAct: (mode: Mode) => void }) {
 }
 
 function Row({ name, people, of }: { name: string; people: Applicant[]; of: (a: Applicant) => ReactNode }) {
+  // 휴대폰에서는 항목 이름을 윗줄로 올려 두 사람의 글이 화면을 반씩 쓴다.
+  if (usePhone()) {
+    return (
+      <>
+        <tr className="border-t border-line"><th scope="colgroup" colSpan={people.length} className="pt-3.5 text-note font-normal text-sub">{name}</th></tr>
+        <tr className="align-top">{people.map((a) => <td key={a.id} className="px-2 pt-0.5 pb-3.5 first:pl-0 last:pr-0">{of(a)}</td>)}</tr>
+      </>
+    );
+  }
   return (
     <tr className="border-t border-line align-top">
       <th scope="row" className="sticky left-0 z-10 bg-white py-4 pr-3 text-label font-semibold">{name}</th>

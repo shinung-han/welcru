@@ -7,6 +7,7 @@ import { useState } from "react";
 import { ActDialog } from "@/components/act-dialog";
 import { Button, ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
+import { showOnPhone } from "@/state/use-phone";
 import { PageTitle } from "@/components/page-title";
 import { SendBox } from "@/components/send-box";
 import { formatStamp } from "@/domain/dates";
@@ -45,16 +46,16 @@ export function MessagesView({ start }: { start?: string }) {
         {waiting.length ? "보냈다고 표시하면 다음 사람이 열립니다." : "답장이 오면 보낸 문자에서 바로 적을 수 있습니다."}
       </PageTitle>
       {open && (
-        <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div id="open-message" className="grid scroll-mt-20 grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
           <section className="flex flex-col gap-4 max-lg:order-2">
             <ul className="flex flex-col gap-1">
               {list.map((m) => (
                 <li key={m.id}>
-                  <button type="button" aria-pressed={m.id === open.id} onClick={() => setOpenId(m.id)} className={`relative isolate w-full rounded-item px-4 py-3 text-left transition-colors ${m.id === open.id ? "" : "hover:bg-hover"}`}>
+                  <button type="button" aria-pressed={m.id === open.id} onClick={() => { setOpenId(m.id); showOnPhone("open-message"); }} className={`relative isolate w-full rounded-item px-4 py-3 text-left transition-colors ${m.id === open.id ? "" : "hover:bg-hover"}`}>
                     {m.id === open.id && <Slide id="message" className="-z-10 rounded-item bg-fill" />}
                     <span className="flex justify-between gap-3">
                       <span><strong className="font-semibold">{m.name}</strong><span className="pl-1.5 text-note text-sub">{deptOf(m)}</span></span>
-                      <span className="text-note text-sub">{messageLabel(m.kind)}{m.sentAt && `, ${formatStamp(m.sentAt, w.today)}`}</span>
+                      <span className="text-note whitespace-nowrap text-sub">{messageLabel(m.kind)}{m.sentAt && `, ${formatStamp(m.sentAt, w.today)}`}</span>
                     </span>
                     <span className="block truncate text-label text-sub">{m.text}</span>
                   </button>
@@ -94,7 +95,7 @@ function Sent({ m, w }: { m: Message; w: Workplace }) {
   return (
     <section className="flex flex-col gap-4">
       <p className="flex flex-wrap items-center justify-between gap-x-3"><SectionTitle as="strong" icon={MessageSquare}>{m.name} 님에게 보낸 문자</SectionTitle><span className="text-label text-sub">{formatStamp(m.sentAt!, w.today)}</span></p>
-      <p className="rounded-panel bg-fill px-6 py-5 whitespace-pre-line">{m.text}</p>
+      <p className="rounded-panel bg-fill px-6 py-5 max-sm:px-5 whitespace-pre-line">{m.text}</p>
       <div className="flex flex-wrap items-center gap-3">
         {interview && canReply && <Button icon={PenLine} onClick={() => setReplying(true)}>답 기록</Button>}
         {talk && !interview && m.kind !== "결과 안내" && <ButtonLink icon={PenLine} href={m.kind === "통화 부탁" ? `/call/${a.id}` : `/reply/${a.id}`}>답 기록</ButtonLink>}

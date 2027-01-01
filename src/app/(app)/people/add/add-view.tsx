@@ -117,7 +117,7 @@ export function AddView() {
           <ChoiceGroup label="넣는 방법" options={WAYS} value={[way]} onPick={(v) => { setWay(v); setError(""); }} />
           {way === "캡처 올리기" && (
             <>
-              <div className={`relative overflow-hidden rounded-panel ${busy ? "scan" : ""}`}>
+              <div className={`relative overflow-hidden rounded-panel max-sm:max-h-[260px] ${busy ? "scan" : ""}`}>
                 <Image src="/samples/applicants.png" alt="가상 지원자 여섯 명이 보이는 예시 캡처. 소이든 님의 연락처가 잘려 있습니다." width={760} height={780} loading="eager" className="h-auto w-full bg-fill" />
               </div>
               <div className="flex flex-wrap gap-2">
@@ -145,7 +145,7 @@ export function AddView() {
             </>
           )}
           {way === "엑셀 파일" && (
-            <div className="flex min-h-[260px] flex-col items-center justify-center gap-4 rounded-panel border-[1.5px] border-dashed border-control p-7 text-center">
+            <div className="flex min-h-[260px] flex-col items-center justify-center gap-4 rounded-panel border-[1.5px] border-dashed border-control p-7 max-sm:p-5 text-center">
               <p className="text-sub">칸 순서가 달라도 이름과 연락처를 찾아 맞춥니다.</p>
               <div className="flex flex-wrap justify-center gap-2">
                 <FileButton label="파일 선택" accept=".xlsx" disabled={busy} onFile={readExcel} />
@@ -165,7 +165,7 @@ export function AddView() {
 
         <section className="flex flex-col gap-5">
           <SectionTitle icon={Users}>정리한 명단</SectionTitle>
-          {items.length === 0 ? <p className="text-sub">왼쪽에서 자료를 넣으면 여기에 나옵니다.</p> : (
+          {items.length === 0 ? <p className="text-sub"><span className="sm:hidden">위</span><span className="max-sm:hidden">왼쪽</span>에서 자료를 넣으면 여기에 나옵니다.</p> : (
             <>
               <ul className="rise flex flex-col gap-3">
                 {rows.map((r) => <PersonRow key={r.item.key} {...r} onEdit={(p) => edit(r.item.key, p)} />)}
@@ -216,7 +216,7 @@ function PersonRow({ item, issue, settled, onEdit }: ReturnType<typeof inspect> 
       : cut ? "확인했습니다" : "";
   if (!cut && !issue) {
     return (
-      <li className="grid min-h-[52px] grid-cols-[72px_136px_minmax(0,1fr)] items-center gap-3 border-b border-line">
+      <li className="grid min-h-[52px] grid-cols-[72px_136px_minmax(0,1fr)] items-center gap-3 border-b border-line max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-y-0 max-sm:py-2 max-sm:*:last:col-span-2 max-sm:*:last:text-label">
         <strong className="font-semibold">{item.name}</strong>
         <span>{item.phone}</span>
         <span className="text-sub">{item.note}</span>
@@ -224,7 +224,7 @@ function PersonRow({ item, issue, settled, onEdit }: ReturnType<typeof inspect> 
     );
   }
   return (
-    <li className={`flex flex-col gap-2.5 rounded-panel border px-6 py-5 ${settled ? "border-line" : "border-signal"}`}>
+    <li className={`flex flex-col gap-2.5 rounded-panel border px-6 py-5 max-sm:px-5 ${settled ? "border-line" : "border-signal"}`}>
       <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
         <strong className="font-semibold">{item.name}</strong>
         <span className={`font-medium ${settled ? "text-sub" : "text-signal"}`}>{note}</span>

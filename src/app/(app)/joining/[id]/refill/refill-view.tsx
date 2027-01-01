@@ -52,7 +52,7 @@ export function RefillView({ id }: { id: string }) {
             <span className="text-label text-sub">맞는 사람이 없을 때 새로 모집합니다.</span>
           </div>
         </section>
-        <section className="rounded-panel bg-fill px-7 py-6">
+        <section className="rounded-panel bg-fill px-7 py-6 max-sm:p-5">
           <SectionTitle icon={FileText} className="pb-1">{h.name} 님의 기록</SectionTitle>
           <Facts items={[
             { label: "시작", value: h.startsOn ? formatDay(h.startsOn) : "" },

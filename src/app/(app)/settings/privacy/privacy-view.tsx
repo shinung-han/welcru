@@ -27,30 +27,30 @@ export function PrivacyView() {
     updateWorkplace(r.type === "past" ? erasePast(r.id) : eraseApplicant(r.id), { kind: "지원자", text: "지원 정보 1건을 지움", final: true });
     setAsking("");
   };
-  const columns = "grid min-w-[760px] grid-cols-[90px_minmax(150px,1fr)_minmax(200px,1.4fr)_130px_170px] items-center gap-3.5";
+  const columns = "grid items-center gap-x-3.5 max-sm:grid-cols-[minmax(0,1fr)_auto] sm:min-w-[760px] sm:grid-cols-[90px_minmax(150px,1fr)_minmax(200px,1.4fr)_130px_170px]";
   return (
     <>
       <PageTitle title={soon ? `7일 안에 지울 기록이 ${soon}건 있습니다` : "7일 안에 지울 기록이 없습니다"} actions={<ChoiceGroup label="나누어 보기" options={TABS} value={[tab]} onPick={setTab} />}>
         정한 날이 되면 자동으로 지웁니다. 지원자가 부탁하면 바로 지울 수 있습니다.
       </PageTitle>
       <div className="relative overflow-x-auto overscroll-x-contain">
-        <div className={`${columns} border-b border-line pb-2.5 text-note text-sub`}><ColumnHead>이름</ColumnHead><ColumnHead>지우는 것</ColumnHead><ColumnHead>이유</ColumnHead><ColumnHead>지우는 날</ColumnHead><span /></div>
+        <div className={`${columns} max-sm:hidden border-b border-line pb-2.5 text-note text-sub`}><ColumnHead>이름</ColumnHead><ColumnHead>지우는 것</ColumnHead><ColumnHead>이유</ColumnHead><ColumnHead>지우는 날</ColumnHead><span /></div>
         <ul>
           <AnimatePresence initial={false}>
             {list.map((r) => (
-              <motion.li key={`${r.type}${r.id}`} layout="position" exit={{ opacity: 0, x: -30 }} className={`${columns} min-h-[62px] border-b border-line ${CELLS.all}`}>
-                <strong className="font-semibold">{r.name}</strong><span>{r.what}</span><span className="text-sub">{r.why}</span>
-                <span className={r.soon ? "text-signal" : ""}>{formatDay(r.on)}</span>
+              <motion.li key={`${r.type}${r.id}`} layout="position" exit={{ opacity: 0, x: -30 }} className={`${columns} min-h-[62px] border-b border-line max-sm:py-3 ${CELLS.sm}`}>
+                <strong className="font-semibold">{r.name}</strong><span className="max-sm:col-span-2 max-sm:row-start-2 max-sm:text-label">{r.what}</span><span className="text-sub max-sm:row-start-3 max-sm:text-label">{r.why}</span>
+                <span className={`max-sm:col-start-2 max-sm:row-start-1 max-sm:text-label ${r.soon ? "text-signal" : ""}`}>{formatDay(r.on)}<span className="sm:hidden">에 지움</span></span>
                 {asking === r.id
                   ? <span className="flex justify-end gap-1.5"><button type="button" onClick={() => erase(r)} className="press flex min-h-11 items-center gap-1.5 rounded-pill bg-ink px-4 text-label font-semibold text-white"><Trash2 aria-hidden className="size-4" />삭제</button><button type="button" onClick={() => setAsking("")} className={smallLook}><X aria-hidden className="size-4" />취소</button></span>
-                  : <span className="text-right"><Button tone="secondary" icon={Trash2} className="min-h-11 text-label" onClick={() => setAsking(r.id)}>삭제</Button></span>}
+                  : <span className="text-right"><Button tone="secondary" icon={Trash2} className="min-h-11 text-label max-sm:px-4" onClick={() => setAsking(r.id)}>삭제</Button></span>}
               </motion.li>
             ))}
           </AnimatePresence>
         </ul>
         {!list.length && <p className="py-5 text-sub">해당하는 기록이 없습니다.</p>}
       </div>
-      <section className="rounded-panel bg-fill px-7 py-6">
+      <section className="rounded-panel bg-fill px-7 py-6 max-sm:p-5">
         <SectionTitle icon={ShieldCheck} className="pb-1">무엇을 얼마나 두나요?</SectionTitle>
         <Facts items={[
           { label: "지원서와 서류", value: "결과를 알린 뒤 7일 안에 지웁니다." },

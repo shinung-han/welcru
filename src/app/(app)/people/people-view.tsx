@@ -1,5 +1,6 @@
 "use client";
 
+import { usePhone } from "@/state/use-phone";
 import { Appear } from "@/components/appear";
 import { NoResult } from "@/components/no-result";
 import { ColumnHead } from "@/components/column-head";
@@ -40,6 +41,7 @@ const passes = ({ a, status }: Row, f: Filter) =>
 
 export function PeopleView({ start, startPosting }: { start: Filter; startPosting: string }) {
   const w = useWorkplace();
+  const phone = usePhone();
   const [filter, setFilter] = useState(start);
   const [posting, setPosting] = useState(startPosting);
   const [query, setQuery] = useState("");
@@ -86,20 +88,20 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
       >
         {rows.length > 0 && `${waiting ? `나머지 ${waiting}명은 아직 조건을 모릅니다. ` : ""}${count("다시 온 지원자")}명은 전에도 지원했습니다.`}
       </PageTitle>
-        <div className="flex flex-wrap gap-2.5">
-          <input type="search" aria-label="지원자 이름으로 찾기" placeholder="이름으로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} className={`${inputLook} flex-[1_1_240px]`} />
+        <div className="flex flex-wrap gap-2.5 max-sm:[&>select]:px-3.5 max-sm:[&>select]:pr-9 max-sm:[&>select]:bg-[position:right_12px_center]">
+          <input type="search" aria-label="지원자 이름으로 찾기" placeholder="이름으로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} className={`${inputLook} flex-[1_1_240px] max-sm:basis-full`} />
           <select aria-label="상태" value={filter} onChange={(e) => setFilter(e.target.value as Filter)} className={`${inputLook} max-sm:w-full`}>
             <option value="전체">모든 상태 {by({ filter: "전체" }).length}명</option>
             {filters(PEOPLE_STATUSES)}
             <optgroup label="상태와 관계없이 골라 보기">{filters(EXTRA_FILTERS)}</optgroup>
           </select>
-          <select aria-label="지원 부서" value={dept} onChange={(e) => setDept(e.target.value)} className={`${inputLook} max-sm:w-full`}>
-            <option value="">모든 부서 {by({ dept: "" }).length}명</option>
+          <select aria-label="지원 부서" value={dept} onChange={(e) => setDept(e.target.value)} className={`${inputLook} max-sm:w-[calc(50%-5px)]`}>
+            <option value="">모든 부서{phone ? "" : ` ${by({ dept: "" }).length}명`}</option>
             <DeptOptions of={w.departments} count={(id) => by({ dept: id }).length} />
             <option value={NO_DEPT}>부서 미정 {by({ dept: NO_DEPT }).length}명</option>
           </select>
-          <select aria-label="가능한 시간대" value={shift} onChange={(e) => setShift(e.target.value)} className={`${inputLook} max-sm:w-full`}>
-            <option value="">모든 시간대 {by({ shift: "" }).length}명</option>
+          <select aria-label="가능한 시간대" value={shift} onChange={(e) => setShift(e.target.value)} className={`${inputLook} max-sm:w-[calc(50%-5px)]`}>
+            <option value="">모든 시간대{phone ? "" : ` ${by({ shift: "" }).length}명`}</option>
             <ShiftOptions of={w.shifts} count={(id) => by({ shift: id }).length} />
           </select>
           {askable.length > 1 && (

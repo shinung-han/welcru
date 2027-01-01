@@ -10,6 +10,7 @@ import { useState, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { MoreMenu } from "@/components/more-menu";
 import { Roll } from "@/components/roll";
+import { tie } from "@/components/tie";
 import { PageTitle } from "@/components/page-title";
 import { SectionTitle } from "@/components/section-title";
 import { inputLook } from "@/components/text-field";
@@ -93,7 +94,7 @@ export function ReportView() {
       {facts ? <Summary facts={facts} past={Boolean(past)} /> : <p className="text-sub">글만 저장하던 때의 보고라 그때 숫자는 남아 있지 않습니다.</p>}
 
       {!past && (
-        <section className="flex flex-col gap-3 rounded-panel bg-ink p-7 text-white print:border print:border-line print:bg-white print:text-ink">
+        <section className="flex flex-col gap-3 rounded-panel bg-ink p-7 max-sm:p-5 text-white print:border print:border-line print:bg-white print:text-ink">
           <SectionTitle icon={Gavel}>{requests.length ? `${withGa(director)} 정할 일 ${requests.length}건` : `지금 ${director}의 승인을 기다리는 일은 없습니다`}</SectionTitle>
           {requests.length ? (
             <ul>
@@ -135,7 +136,7 @@ function Summary({ facts, past }: { facts: ReportFacts; past: boolean }) {
       <section>
         <SectionTitle icon={TrendingUpDown} className="pb-2">{facts.last ? `${facts.last.label} ${facts.last.gap}명에서 ${facts.gap}명` : "빈자리가 바뀐 까닭"}</SectionTitle>
         <Lines>
-          {facts.causes.map((c) => { const at = c.indexOf(":"); return <li key={c} className="flex gap-4 border-t border-line py-3"><strong className="w-20 shrink-0 font-semibold">{c.slice(0, at)}</strong><span>{c.slice(at + 2)}</span></li>; })}
+          {facts.causes.map((c) => { const at = c.indexOf(":"); return <li key={c} className="flex gap-4 border-t border-line py-3"><strong className="w-20 shrink-0 font-semibold">{c.slice(0, at)}</strong><span className="min-w-0">{tie(c.slice(at + 2))}</span></li>; })}
           {!facts.causes.length && <li className="border-t border-line py-3 text-sub">{facts.last ? "그 뒤로 퇴사, 입사, 이동, 정원이 새로 정해진 기록이 없습니다." : "견줄 지난 보고가 없습니다. 이번 주를 저장하면 다음 보고부터 바뀐 까닭이 나옵니다."}</li>}
         </Lines>
       </section>
@@ -145,7 +146,7 @@ function Summary({ facts, past }: { facts: ReportFacts; past: boolean }) {
           {facts.points.map((p) => (
             <li key={p.text} className="border-t border-line">
               {past ? <span className="block py-3">{p.text}</span> : (
-                <Link href={p.href} className="group flex items-center gap-3 py-3 hover:bg-hover"><span className="min-w-0 flex-1">{p.text}</span><ChevronRight aria-hidden className="size-4 shrink-0 text-control transition-transform group-hover:translate-x-0.5 print:hidden" /></Link>
+                <Link href={p.href} className="group flex items-center gap-3 py-3 hover:bg-hover"><span className="min-w-0 flex-1">{tie(p.text)}</span><ChevronRight aria-hidden className="size-4 shrink-0 text-control transition-transform group-hover:translate-x-0.5 print:hidden" /></Link>
               )}
             </li>
           ))}
@@ -166,11 +167,11 @@ function Details({ facts }: { facts: ReportFacts }) {
       <section className="break-inside-avoid">
         <SectionTitle icon={Filter} className="pb-3">지원부터 합격까지</SectionTitle>
         {facts.funnel[0]?.count ? (
-          <ul className="grid gap-x-6 gap-y-5 sm:grid-cols-5 print:grid-cols-5">
+          <ul className="grid gap-x-6 gap-y-5 max-sm:gap-y-3 sm:grid-cols-5 print:grid-cols-5">
             {facts.funnel.map((f) => (
-              <li key={f.label} className="flex flex-col gap-1">
+              <li key={f.label} className="flex flex-col gap-1 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:items-baseline max-sm:*:nth-[n+3]:col-span-2">
                 <span className="text-label text-sub">{f.label}</span>
-                <span className="text-title font-bold"><Roll value={f.count} />명</span>
+                <span className="text-title font-bold max-sm:text-section"><Roll value={f.count} />명</span>
                 <span aria-hidden className="h-1.5 w-full overflow-hidden rounded-pill bg-line"><span className="block h-full rounded-pill bg-ink" style={{ width: `${(f.count / max) * 100}%` }} /></span>
                 <span className="pt-1 text-note text-sub">{f.from}</span>
               </li>
@@ -191,7 +192,7 @@ function Table({ icon, title, head, rows }: { icon: typeof Clock; title: string;
     <section className="break-inside-avoid">
       <SectionTitle icon={icon} className="pb-3">{title}</SectionTitle>
       <div role="region" aria-label={`${title} 표`} tabIndex={0} className="relative overflow-x-auto overscroll-x-contain">
-        <table className={`w-full min-w-[520px] ${CELLS.all}`}>
+        <table className={`w-full sm:min-w-[520px] max-sm:text-label ${CELLS.all}`}>
           <thead><tr className="border-b border-line text-note text-sub">{head.map((h) => <th key={h} scope="col" className="pb-2.5 font-normal"><ColumnHead>{h}</ColumnHead></th>)}</tr></thead>
           <tbody>
             {rows.map((r) => (

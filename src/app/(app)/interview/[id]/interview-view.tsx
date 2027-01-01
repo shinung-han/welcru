@@ -120,7 +120,7 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
           </div>
           <AnimatePresence>
             {unfair.length > 0 && (
-              <motion.section initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="flex flex-col items-start gap-3 rounded-panel border border-signal px-6 py-5">
+              <motion.section initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} className="flex flex-col items-start gap-3 rounded-panel border border-signal px-6 py-5 max-sm:px-5">
                 <div>
                   <h3 className="font-semibold">일과 관계없는 내용은 평가 이유로 저장하지 않습니다</h3>
                   <p className="text-label text-sub">{unfair.map((s) => `"${s}"`).join(", ")}을 빼거나, 직접 보고 들은 답으로 바꿔 주세요.</p>
@@ -148,8 +148,8 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
             <p className="pb-2 text-label text-sub">1점은 부족함, 5점은 아주 좋음입니다. 묻지 못한 항목은 비워 두세요.</p>
             {REVIEW_ITEMS.map((k) => (
               <div key={k} className="flex flex-col gap-2.5 border-b border-line py-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-semibold">{k}</h3>
+                <div className="flex flex-wrap items-center justify-between gap-2 max-sm:gap-x-1">
+                  <h3 className="font-semibold max-sm:text-label">{k}</h3>
                   <ScorePicker label={k} value={scores[k].score} onPick={(score) => edit(k, { score })} />
                 </div>
                 <input aria-label={`${k} 점수의 이유`} value={scores[k].why} maxLength={200} placeholder="메모에 없습니다. 들은 말을 적어 주세요" onChange={(e) => edit(k, { why: e.target.value })} className={`${inputLook} w-full text-label ${findUnfair(scores[k].why).length ? "border-signal" : ""}`} />

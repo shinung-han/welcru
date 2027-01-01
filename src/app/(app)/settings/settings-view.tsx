@@ -110,7 +110,7 @@ function Overview({ draft, next, edit, onDept }: { draft: SettingsDraft; next: W
             return (
               <li key={d.id} className="flex flex-col gap-3 border-b border-line py-5">
                 <button type="button" onClick={() => onDept(d.id)} className="group press -mx-3 flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1.5 rounded-item px-3 py-1.5 text-left hover:bg-hover">
-                  <strong className="w-24 text-section font-bold sm:w-32"><DeptLabel d={{ ...d, name: d.name || "이름 없음" }} className="gap-2" /></strong>
+                  <strong className="text-section font-bold max-sm:min-w-24 sm:w-32"><DeptLabel d={{ ...d, name: d.name || "이름 없음" }} className="gap-2" /></strong>
                   <span className="flex min-w-[150px] flex-1 flex-col gap-1.5"><FillFigure {...sumSeats(seats)} /><FillBar {...sumSeats(seats)} /></span>
                   <span className="flex items-center gap-1 text-label font-semibold"><span className="max-sm:hidden">고치기</span><ChevronRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" /></span>
                 </button>
@@ -149,7 +149,7 @@ function SaveCard({ next, rest, edited, problem, onFit, onSave, onCancel }: { ne
     return gap ? [`${d ? "일" : "토"}요일 ${s.name || "이름 없음"} ${gap}명`] : [];
   }));
   return (
-    <aside className="flex w-full flex-col gap-4 rounded-panel bg-ink p-7 text-white lg:sticky lg:top-24 lg:max-w-[340px] lg:flex-[1_1_300px]">
+    <aside className="flex w-full flex-col gap-4 rounded-panel bg-ink p-7 max-sm:p-5 text-white lg:sticky lg:top-24 lg:max-w-[340px] lg:flex-[1_1_300px]">
       <div aria-live="polite" className="flex flex-col gap-2">
         <h2 className="text-title font-bold"><RollText>{edited ? (total ? `저장하면 빈자리는 ${total}명입니다` : "저장하면 빈자리가 없습니다") : total ? `빈자리는 ${total}명입니다` : "빈자리가 없습니다"}</RollText></h2>
         <p className="text-label text-on-ink-sub">

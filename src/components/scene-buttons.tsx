@@ -22,7 +22,7 @@ export function SceneButtons() {
           const now = s.to === w.today;
           const passed = s.to < w.today;
           return (
-            <li key={s.to} aria-current={now ? "date" : undefined} className="relative grid grid-cols-[20px_92px_minmax(0,1fr)] gap-x-3 pb-4 last:pb-0 before:absolute before:top-3 before:bottom-[-12px] before:left-[6.5px] before:w-px before:bg-control last:before:hidden">
+            <li key={s.to} aria-current={now ? "date" : undefined} className="relative grid grid-cols-[20px_92px_minmax(0,1fr)] gap-x-3 pb-4 max-sm:grid-cols-[20px_minmax(0,1fr)] max-sm:*:last:col-start-2 last:pb-0 before:absolute before:top-3 before:bottom-[-12px] before:left-[6.5px] before:w-px before:bg-control last:before:hidden">
               <span aria-hidden className={`relative mt-1.5 size-3.5 rounded-pill border-2 transition-colors ${now ? "border-ink bg-signal-dot" : passed ? "border-ink bg-ink" : "border-control bg-fill"}`} />
               <span className={now ? "font-semibold" : "text-sub"}>{formatDay(s.to)}</span>
               <span><span className="font-semibold">{s.title}</span><span className="block text-note text-sub">{s.text}</span></span>

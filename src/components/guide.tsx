@@ -1,4 +1,5 @@
 import { ChevronDown, Info, type LucideIcon } from "lucide-react";
+import { tie } from "./tie";
 
 type Item = { icon: LucideIcon; text: string };
 
@@ -8,12 +9,12 @@ export function Guide({ items, fold }: { items: Item[]; fold?: string }) {
     <ul className="flex flex-col gap-2.5">
       {items.map(({ icon: Icon, text }) => (
         <li key={text} className="flex items-start gap-3 text-label">
-          <Icon aria-hidden className="mt-[3px] size-[18px] shrink-0 text-sub" /><span className="min-w-0">{text}</span>
+          <Icon aria-hidden className="mt-[3px] size-[18px] shrink-0 text-sub" /><span className="min-w-0">{tie(text)}</span>
         </li>
       ))}
     </ul>
   );
-  if (!fold) return <div className="rounded-item bg-fill px-5 py-4">{list}</div>;
+  if (!fold) return <div className="rounded-item bg-fill px-5 py-4 max-sm:px-4">{list}</div>;
   return (
     <details className="group rounded-item bg-fill">
       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-item px-5 text-label font-semibold hover:bg-line [&::-webkit-details-marker]:hidden">

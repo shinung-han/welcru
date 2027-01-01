@@ -61,7 +61,7 @@ export function ReviewView({ id }: { id: string }) {
       </PageTitle>
       <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-8">
-          <section className="rounded-panel bg-fill px-7 py-6">
+          <section className="rounded-panel bg-fill px-7 py-6 max-sm:p-5">
             <SectionTitle icon={FileText} className="pb-1">정리한 내용</SectionTitle>
             <Facts items={[
               ...(r ? [{ label: "의견", value: `합격, ${placeName(w, r.dept ?? a.dept, r.shift)} 근무${r.trainOn ? `, ${formatDay(r.trainOn)} 교육 시작` : ""}${r.startsOn ? `, ${formatDay(r.startsOn)} 발령` : r.trainOn ? "" : ", 교육 날짜는 상의"}` }, { label: "이유", value: r.reason }, ...(r.overOk ? [{ label: "자리", value: "정원을 넘겨 함께 일하기로 함" }] : [])] : []),
@@ -222,7 +222,7 @@ function Decided({ a }: { a: Applicant }) {
   const hire = w.hires.find((h) => h.applicantId === a.id);
   const over = hire && !hire.left ? seatAt(w, hire)?.over : 0;
   return (
-    <motion.section initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="flex flex-col items-start gap-5 rounded-panel bg-ink p-7 text-white">
+    <motion.section initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} className="flex flex-col items-start gap-5 rounded-panel bg-ink p-7 max-sm:p-5 text-white">
       <div>
         <h2 className="flex items-center gap-2 text-title font-bold"><Check aria-hidden className="size-6" />{o.result}</h2>
         <p className="text-on-ink-sub">{o.reason}</p>
