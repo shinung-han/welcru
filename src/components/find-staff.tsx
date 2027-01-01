@@ -1,10 +1,8 @@
 "use client";
 
-import { Search, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import { formatDay, weekdayOf } from "@/domain/dates";
 import { findStaff, weekOf } from "@/domain/find-staff";
 import { shiftName } from "@/domain/shift-name";
@@ -13,27 +11,11 @@ import { wishText, workingStaff } from "@/domain/staff";
 import { plannedMove } from "@/domain/transfer";
 import type { Staff, Workplace } from "@/domain/types";
 import { useWorkplace } from "@/state/store";
-import { inputLook } from "./text-field";
+import { FinderDialog, FinderInput } from "./finder-dialog";
 
-/** 어느 화면에서든 근무자를 이름으로 찾는 창. 누르는 버튼의 모양은 쓰는 곳에서 정한다. */
+/** 일하는 사람을 이름으로 찾아 이번 주 근무를 펼쳐 본다. 배치판과 근무표에서 쓴다. */
 export function FindStaff({ className, children }: { className: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const close = () => setOpen(false);
-  return (
-    <>
-      <button type="button" aria-haspopup="dialog" className={className} onClick={() => setOpen(true)}>{children}</button>
-      {/* 문장 안에서도 쓸 수 있게 창은 문서 맨 바깥에 그린다. */}
-      {open && createPortal(<dialog
-        ref={(el) => { if (el && !el.open) el.showModal(); }}
-        aria-label="근무자 찾기"
-        onClose={close}
-        onClick={(e) => { if (e.target === e.currentTarget) close(); }}
-        className="pop m-auto mt-[9vh] w-[min(620px,calc(100vw-32px))] rounded-panel bg-white p-0 text-left text-ink backdrop:bg-ink/40"
-      >
-        <Finder onClose={close} />
-      </dialog>, document.body)}
-    </>
-  );
+  return <FinderDialog label="근무자 찾기" className={className} button={children}>{(close) => <Finder onClose={close} />}</FinderDialog>;
 }
 
 function Finder({ onClose }: { onClose: () => void }) {
@@ -44,15 +26,8 @@ function Finder({ onClose }: { onClose: () => void }) {
   // 한 명만 남으면 누르지 않아도 펼친다.
   const openId = found.length === 1 ? found[0].id : picked;
   return (
-    <div className="flex h-[min(620px,78vh)] flex-col gap-3 p-5 sm:p-6">
-      <div className="flex items-center gap-2">
-        <label className="relative flex-1">
-          <span className="sr-only">근무자 이름</span>
-          <Search aria-hidden className="absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-sub" />
-          <input autoFocus type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="근무자 이름을 적어 주세요" className={`${inputLook} w-full pl-11`} />
-        </label>
-        <button type="button" aria-label="닫기" onClick={onClose} className="press flex size-11 shrink-0 items-center justify-center rounded-pill hover:bg-fill"><X aria-hidden className="size-5" /></button>
-      </div>
+    <>
+      <FinderInput label="근무자 이름" placeholder="근무자 이름을 적어 주세요" value={query} onChange={setQuery} onClose={onClose} />
       <p role="status" className="text-note text-sub">{!found.length ? "찾는 이름이 없습니다." : query.trim() ? `${found.length}명을 찾았습니다.` : `근무자 ${found.length}명입니다. 이름을 누르면 이번 주 근무가 나옵니다.`}</p>
       <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain -mx-3.5 px-3.5 [scrollbar-gutter:stable] [scrollbar-width:thin]">
         {found.map((p) => (
@@ -71,7 +46,7 @@ function Finder({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ul>
-    </div>
+    </>
   );
 }
 

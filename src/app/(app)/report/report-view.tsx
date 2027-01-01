@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, FileSpreadsheet, Pencil } from "lucide-react";
+import { Building2, Clock, Copy, FilePenLine, FileSpreadsheet, Pencil, Save, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Button } from "@/components/button";
@@ -12,6 +12,9 @@ import { saveReport } from "@/state/actions";
 import { downloadSheet } from "@/state/download";
 import { notify } from "@/state/notice";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
+import { changed } from "@/domain/changed";
+import { Slide } from "@/components/slide";
 
 export function ReportView() {
   const w = useWorkplace();
@@ -43,7 +46,8 @@ export function ReportView() {
       <section>
         <div role="group" aria-label="지원부터 합격까지" className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
           {funnel.map((f, i) => (
-            <button key={f.label} type="button" aria-pressed={pick === i} onClick={() => setPick(i)} className={`press flex flex-col gap-1 rounded-item px-4 py-3.5 text-left ${pick === i ? "bg-fill" : "hover:bg-hover"}`}>
+            <button key={f.label} type="button" aria-pressed={pick === i} onClick={() => setPick(i)} className={`press relative isolate flex flex-col gap-1 rounded-item px-4 py-3.5 text-left ${pick === i ? "" : "hover:bg-hover"}`}>
+              {pick === i && <Slide id="funnel" className="-z-10 rounded-item bg-fill" />}
               <span className="text-label text-sub">{f.label}</span>
               <span className="text-page font-bold"><Roll value={f.count} delay={i * 0.12} /><span className="text-title">명</span></span>
               <span aria-hidden className="mt-1 h-1.5 w-full overflow-hidden rounded-pill bg-line"><span className="grow-x block h-full rounded-pill bg-ink" style={{ width: `${(f.count / max) * 100}%`, animationDelay: `${0.2 + i * 0.12}s` }} /></span>
@@ -55,7 +59,7 @@ export function ReportView() {
         </AnimatePresence>
       </section>
       <section>
-        <h2 className="pb-3 text-section font-bold">시간대별 인원</h2>
+        <SectionTitle icon={Clock} className="pb-3">시간대별 인원</SectionTitle>
         <div role="region" aria-label="시간대별 인원 표" tabIndex={0} className="relative overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[560px]">
             <thead><tr className="border-b border-line text-left text-note text-sub">{["시간대", "정원", "지금", "시작 예정", "남는 빈자리"].map((h) => <th key={h} scope="col" className="pb-2.5 font-normal">{h}</th>)}</tr></thead>
@@ -71,7 +75,7 @@ export function ReportView() {
         </div>
       </section>
       <section>
-        <h2 className="pb-3 text-section font-bold">부서별 인원</h2>
+        <SectionTitle icon={Building2} className="pb-3">부서별 인원</SectionTitle>
         <div role="region" aria-label="부서별 인원 표" tabIndex={0} className="relative overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[520px]">
             <thead><tr className="border-b border-line text-left text-note text-sub">{["부서", "정원", "정해진 사람", "남는 빈자리"].map((h) => <th key={h} scope="col" className="pb-2.5 font-normal">{h}</th>)}</tr></thead>
@@ -87,16 +91,17 @@ export function ReportView() {
         </div>
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-section font-bold">이번 주에 바뀐 것</h2>
+        <SectionTitle icon={FilePenLine}>이번 주에 바뀐 것</SectionTitle>
         {text === null
           ? <p className="rounded-item bg-fill px-6 py-5 whitespace-pre-line">{shown}</p>
           : <textarea aria-label="보고 문장" value={text} rows={10} maxLength={3000} onChange={(e) => setText(e.target.value)} className="rounded-input border border-control p-5" />}
       </section>
       <div className="flex flex-wrap items-center gap-2">
-        <Button icon={Check} disabled={!shown.trim() || (text === null && Boolean(saved))} onClick={() => { updateWorkplace(saveReport({ id: draft.id, from: draft.from, to: draft.to, text: shown.trim(), savedAt: stampNow().at }), { kind: "입사", text: `${draft.label} 주간 보고를 저장함` }); setText(null); }}>확인하고 보고서로 저장</Button>
-        {text === null && <Button tone="secondary" icon={Pencil} onClick={() => setText(shown)}>문장 고치기</Button>}
-        {text === null && <Button tone="secondary" icon={Copy} onClick={copy}>복사하기</Button>}
-        <Button tone="secondary" icon={FileSpreadsheet} onClick={() => downloadSheet(`주간보고-${draft.from}`, ["시간대", "정원", "지금", "시작 예정", "남는 빈자리"], [...rows.map((r) => [r.name, r.need, r.now, people(r.coming), r.gap]), ...depts.map((d) => [`${d.name} 부서`, d.need, "", "", d.gap])])}>엑셀로 받기</Button>
+        {text !== null && <Button tone="secondary" icon={X} onClick={() => setText(null)}>취소</Button>}
+        <Button icon={Save} disabled={!shown.trim() || (Boolean(saved) && !changed(saved!.text, shown))} onClick={() => { updateWorkplace(saveReport({ id: draft.id, from: draft.from, to: draft.to, text: shown.trim(), savedAt: stampNow().at }), { kind: "입사", text: `${draft.label} 주간 보고를 저장함` }); setText(null); }}>저장</Button>
+        {text === null && <Button tone="secondary" icon={Pencil} onClick={() => setText(shown)}>수정</Button>}
+        {text === null && <Button tone="secondary" icon={Copy} onClick={copy}>복사</Button>}
+        <Button tone="secondary" icon={FileSpreadsheet} onClick={() => downloadSheet(`주간보고-${draft.from}`, ["시간대", "정원", "지금", "시작 예정", "남는 빈자리"], [...rows.map((r) => [r.name, r.need, r.now, people(r.coming), r.gap]), ...depts.map((d) => [`${d.name} 부서`, d.need, "", "", d.gap])])}>엑셀</Button>
         {failed && <span role="alert" className="px-2 text-label text-signal">복사하지 못했습니다. 글을 직접 골라 복사해 주세요.</span>}
       </div>
       <p className="text-note text-sub">모든 수는 이 체험판의 가상 기록에서 셌습니다.</p>

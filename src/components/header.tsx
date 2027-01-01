@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Compass, History, LogOut, Search, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { CalendarDays, ChartColumn, ChevronDown, Compass, History, IdCard, LayoutGrid, ListTodo, LogOut, Search, Settings, ShieldCheck, Sprout, UserRound, Users, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -8,20 +8,20 @@ import { useEffect, useRef, useState } from "react";
 import { formatDayFull } from "@/domain/dates";
 import { tasksOf } from "@/domain/today";
 import { nameOf, signOut, useDemo } from "@/state/store";
-import { FindStaff } from "./find-staff";
+import { FindPeople } from "./find-people";
 import { Avatar } from "./avatar";
 import { Logo } from "./logo";
 import { Roll } from "./roll";
 
 /** 메뉴와, 그 메뉴에 속하는 화면 주소 */
-const NAV: { href: string; label: string; also?: string[] }[] = [
-  { href: "/board", label: "배치판", also: ["/roster", "/postings"] },
-  { href: "/today", label: "오늘 할 일", also: ["/messages", "/call"] },
-  { href: "/calendar", label: "캘린더", also: ["/interview"] },
-  { href: "/people", label: "지원자", also: ["/match", "/review", "/compare", "/results"] },
-  { href: "/joining", label: "입사와 30일" },
-  { href: "/staff", label: "직원" },
-  { href: "/report", label: "주간 보고" },
+const NAV: { href: string; label: string; icon: LucideIcon; also?: string[] }[] = [
+  { href: "/board", label: "배치판", icon: LayoutGrid, also: ["/roster", "/postings"] },
+  { href: "/today", label: "오늘 할 일", icon: ListTodo, also: ["/messages", "/call"] },
+  { href: "/calendar", label: "캘린더", icon: CalendarDays, also: ["/interview"] },
+  { href: "/people", label: "지원자", icon: Users, also: ["/match", "/review", "/compare", "/results"] },
+  { href: "/joining", label: "입사와 30일", icon: Sprout },
+  { href: "/staff", label: "직원", icon: IdCard },
+  { href: "/report", label: "주간 보고", icon: ChartColumn },
 ];
 
 export function Header() {
@@ -39,16 +39,16 @@ export function Header() {
   return (
     <header className="border-b border-line">
       {/* 한 줄에 왼쪽은 갈 수 있는 화면, 오른쪽은 어디의 누구인지. 좁은 화면에서는 메뉴만 아랫줄로 내려간다. */}
-      <div className="flex flex-wrap items-center gap-x-3 px-4 sm:px-8 lg:min-h-[72px] lg:flex-nowrap xl:gap-x-7">
+      <div className="flex flex-wrap items-center gap-x-3 px-4 sm:px-8 lg:min-h-[72px] lg:flex-nowrap min-[1440px]:gap-x-7">
         <Link href={demo.accounts[demo.role].home} aria-label="Welcru 첫 화면" className="press flex min-h-14 shrink-0 items-center"><Logo /></Link>
         <nav ref={nav} aria-label="주 메뉴" className="no-bar relative order-last -mx-4 flex w-[calc(100%+32px)] min-w-0 gap-0.5 overflow-x-auto overscroll-x-contain px-2 pb-2 lg:order-none lg:mx-0 lg:w-auto lg:flex-1 lg:p-0">
-          {NAV.map(({ href, label, also }) => {
+          {NAV.map(({ href, label, icon: Icon, also }) => {
             const on = [href, ...(also ?? [])].some(inside);
             return (
-              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`press relative flex min-h-11 shrink-0 items-center rounded-pill px-3.5 text-body font-semibold whitespace-nowrap ${on ? "text-ink" : "text-sub hover:text-ink"}`}>
+              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`press relative flex min-h-11 shrink-0 items-center rounded-pill px-3.5 text-body font-semibold whitespace-nowrap lg:max-[1439px]:px-2.5 lg:max-xl:px-2 lg:max-xl:text-label ${on ? "text-ink" : "text-sub hover:text-ink"}`}>
                 {on && <motion.span layoutId="nav" className="absolute inset-0 rounded-pill bg-fill" />}
                 <span className="relative flex items-center gap-1.5">
-                  {label}
+                  <Icon aria-hidden className="size-[17px] shrink-0" strokeWidth={2.1} />{label}
                   {href === "/today" && todo > 0 && (
                     <span className="min-w-5 rounded-pill bg-signal px-1.5 text-center text-[12px] leading-5 font-semibold text-white"><Roll value={todo} /></span>
                   )}
@@ -58,10 +58,10 @@ export function Header() {
           })}
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-          <p className="hidden max-w-[190px] text-right text-note leading-[1.4] xl:block">
+          <p className="hidden max-w-[190px] text-right text-note leading-[1.4] min-[1360px]:block">
             <span className="block truncate font-semibold">{w.name}</span><span className="block text-sub">{formatDayFull(w.today)}</span>
           </p>
-          <FindStaff className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill"><Search aria-hidden className="size-5" /><span className="sr-only">근무자 찾기</span></FindStaff>
+          <FindPeople className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill"><Search aria-hidden className="size-5" /><span className="sr-only">직원과 지원자 찾기</span></FindPeople>
           <AccountMenu />
         </div>
       </div>
@@ -87,7 +87,7 @@ function AccountMenu() {
     <div ref={box} className="relative">
       <button type="button" aria-expanded={open} aria-label={`${nameOf(demo)} 계정 메뉴`} onClick={() => setOpen(!open)} className="press flex min-h-11 items-center gap-2 rounded-pill pr-2 pl-1 hover:bg-fill">
         <Avatar name={demo.accounts[demo.role].name} />
-        <span className="hidden text-note font-medium whitespace-nowrap sm:inline">{nameOf(demo)}</span>
+        <span className="hidden text-note font-medium whitespace-nowrap sm:inline lg:hidden xl:inline">{nameOf(demo)}</span>
         <ChevronDown aria-hidden className={`size-4 text-sub transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       <AnimatePresence>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, FileSpreadsheet, UserPlus } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileSpreadsheet, RotateCcw, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
@@ -14,8 +14,9 @@ import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import { listStaff, pageOf, STAFF_PAGE, STAFF_SORTS, STAFF_STATES, staffState, wishText, workingStaff, type StaffQuery, type StaffSort } from "@/domain/staff";
 import { downloadSheet } from "@/state/download";
 import { useWorkplace } from "@/state/store";
+import { Slide } from "@/components/slide";
 
-const EMPTY: StaffQuery = { state: "재직", text: "", dept: "", shift: "", sort: "이름순" };
+const EMPTY: StaffQuery = { state: "모두", text: "", dept: "", shift: "", sort: "이름순" };
 /** 직원 화면에 들어갔다 나와도 보던 자리로 돌아오도록 마지막 조건을 기억한다. */
 const last = { query: EMPTY, page: 1 };
 const remember = (patch: Partial<typeof last>) => { Object.assign(last, patch); };
@@ -32,7 +33,7 @@ export function StaffView() {
   const list = listStaff(w, query);
   const { items, page, pages } = pageOf(list, at);
   const count = (state: StaffQuery["state"]) => listStaff(w, { ...query, state }).length;
-  const tabs = new Map([...STAFF_STATES, "모두" as const].map((s) => [`${s} ${count(s)}`, s]));
+  const tabs = new Map(["모두" as const, ...STAFF_STATES].map((s) => [`${s} ${count(s)}`, s]));
   const working = workingStaff(w).length;
   const leaving = w.staff.filter((p) => staffState(p, w.today) === "퇴사 예정").length;
   const filtered = query.text.trim() || query.dept || query.shift;
@@ -45,9 +46,9 @@ export function StaffView() {
     <>
       <PageTitle
         title={`지금 ${working}명이 일하고 있습니다`}
-        actions={<><Button tone="secondary" icon={FileSpreadsheet} disabled={!list.length} onClick={download}>엑셀로 받기</Button><ButtonLink icon={UserPlus} href="/staff/new">직원 추가</ButtonLink></>}
+        actions={<><Button tone="secondary" icon={FileSpreadsheet} disabled={!list.length} onClick={download}>엑셀</Button><ButtonLink icon={UserPlus} href="/staff/new">직원 추가</ButtonLink></>}
       >
-        {leaving ? `이 중 ${leaving}명은 퇴사할 날이 정해져 있습니다. ` : ""}이름을 누르면 정보를 보고 고치거나 퇴사를 등록할 수 있습니다.<br />합격해서 발령된 지원자는 저절로 여기에 들어옵니다.
+        {leaving ? `재직 ${working - leaving}명과 퇴사 예정 ${leaving}명입니다. ` : ""}{working < w.staff.length && `퇴사한 ${w.staff.length - working}명의 기록도 함께 둡니다.`}<br />이름을 누르면 정보와 부서 이동, 퇴사를 관리합니다. 합격해서 발령된 지원자는 저절로 여기에 들어옵니다.
       </PageTitle>
       <div className="flex flex-col gap-3.5">
         <ChoiceGroup label="직원 나누어 보기" options={[...tabs.keys()]} value={[`${query.state} ${count(query.state)}`]} onPick={(l) => change({ state: tabs.get(l)! })} />
@@ -93,7 +94,7 @@ export function StaffView() {
         {!list.length && (
           <div className="flex flex-col items-start gap-3 py-8">
             <p className="text-sub">조건에 맞는 직원이 없습니다.</p>
-            {filtered && <Button tone="secondary" onClick={() => change({ text: "", dept: "", shift: "" })}>조건 지우기</Button>}
+            {filtered && <Button tone="secondary" icon={RotateCcw} onClick={() => change({ text: "", dept: "", shift: "" })}>초기화</Button>}
           </div>
         )}
       </section>
@@ -103,7 +104,7 @@ export function StaffView() {
           <nav aria-label="쪽 넘기기" className="flex flex-wrap items-center gap-1">
             <button type="button" aria-label="앞쪽" disabled={page === 1} onClick={() => go(page - 1)} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill disabled:opacity-30"><ChevronLeft aria-hidden className="size-5" /></button>
             {Array.from({ length: pages }, (_, i) => i + 1).filter((n) => pages <= 7 || n === 1 || n === pages || Math.abs(n - page) <= 1).map((n) => (
-              <button key={n} type="button" aria-label={`${n}쪽`} aria-current={n === page ? "page" : undefined} onClick={() => go(n)} className={`press size-11 rounded-pill text-label font-semibold ${n === page ? "bg-ink text-white" : "hover:bg-fill"}`}>{n}</button>
+              <button key={n} type="button" aria-label={`${n}쪽`} aria-current={n === page ? "page" : undefined} onClick={() => go(n)} className={`press relative size-11 rounded-pill text-label font-semibold ${n === page ? "z-10 text-white" : "hover:bg-fill"}`}>{n === page && <Slide id="staff-page" />}<span className="relative">{n}</span></button>
             ))}
             <button type="button" aria-label="다음 쪽" disabled={page === pages} onClick={() => go(page + 1)} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill disabled:opacity-30"><ChevronRight aria-hidden className="size-5" /></button>
           </nav>

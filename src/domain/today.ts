@@ -29,7 +29,7 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
   if (role === "소장") {
     return w.applicants.filter((a) => a.request?.status === "확인 요청").map((a) => ({
       id: `request-${a.id}`, group: "확인할 합격 의견", name: a.name, text: a.request!.reason,
-      tag: `${placeName(w, a.request!.dept, a.request!.shift)} 근무`, href: `/review/${a.id}`, action: "결정하기",
+      tag: `${placeName(w, a.request!.dept, a.request!.shift)} 근무`, href: `/review/${a.id}`, action: "결정",
     }));
   }
   const shiftsOf = (a: Workplace["applicants"][number]) => (a.answers ? `${shiftNames(w.shifts, a.answers.shifts)} 가능` : "");
@@ -40,19 +40,19 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
     if (c?.status === "동의" || c?.status === "상담 원함") {
       return [{ id: `swap-${a.id}`, group: "자리 조정", name: a.name, tag: shiftsOf(a), href: `/match/${a.id}`,
         text: c.status === "동의" ? `${staff} 님이 옮기는 데 동의했습니다` : `${staff} 님이 먼저 이야기하고 싶어 합니다`,
-        action: c.status === "동의" ? "승인하기" : "내용 보기" }];
+        action: c.status === "동의" ? "승인" : "내용 보기" }];
     }
     // 면접을 본 사람부터 자리를 맞춘다. 나머지는 배치판에서 하나씩 제안한다.
     if (!c && a.interview?.attended && matchApplicant(a, w).status === "자리 조정 필요") {
       return [{ id: `swap-${a.id}`, group: "자리 조정", name: a.name, tag: shiftsOf(a), href: `/match/${a.id}`,
-        text: "옮기고 싶어 하는 근무자가 있어 함께 배치할 수 있습니다", action: "결정하기" }];
+        text: "옮기고 싶어 하는 근무자가 있어 함께 배치할 수 있습니다", action: "결정" }];
     }
     return [];
   });
   const blocked = new Set(swaps.map((t) => t.id));
   const rechecks = w.applicants.filter((a) => a.request?.status === "다시 확인").map((a): Task => ({
     id: `recheck-${a.id}`, group: "소장이 다시 확인해 달라고 한 일", name: a.name, text: a.trail?.[0]?.text ?? "", tag: "다시 확인",
-    href: `/review/${a.id}`, action: "확인하기",
+    href: `/review/${a.id}`, action: "확인",
   }));
   const messages = waitingMessages(w).map((m): Task => ({
     id: m.id, group: "내 휴대폰으로 보낼 문자", name: m.name, text: MESSAGE_TEXT[m.kind], tag: messageLabel(m.kind), href: `/messages?open=${m.id}`, action: "문자 보내기",
@@ -63,7 +63,7 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
   }));
   const late = undecided(w).filter((a) => daysSinceInterview(a, w.today) >= LATE_DAYS && !blocked.has(`swap-${a.id}`)).map((a): Task => ({
     id: `late-${a.id}`, group: "결정이 늦어진 지원자", name: a.name, text: a.review ? "면접 메모는 있고 결정 기록이 없습니다" : "면접 메모와 결정 기록이 없습니다",
-    tag: `면접 후 ${daysSinceInterview(a, w.today)}일`, href: a.review ? `/review/${a.id}` : `/interview/${a.id}`, action: a.review ? "결정하기" : "메모 적기",
+    tag: `면접 후 ${daysSinceInterview(a, w.today)}일`, href: a.review ? `/review/${a.id}` : `/interview/${a.id}`, action: a.review ? "결정" : "메모",
   }));
   // 합격은 바로 알리고, 보류와 불합격은 면접이 모두 끝난 뒤 한 번에 알린다.
   const meeting = w.applicants.some((a) => a.interview && a.interview.attended === undefined && !a.outcome);
@@ -78,7 +78,7 @@ export function tasksOf(w: Workplace, role: "부소장" | "소장"): Task[] {
   }));
   const pay = payToApply(w);
   const pays: Task[] = [
-    ...(pay.length ? [{ id: "pay", group: "교육비", name: `${pay.length}명`, text: `${pay.map((h) => h.name).join(", ")} 님의 교육비를 급여와 함께 본사에 신청합니다`, tag: `${formatDay(pay.map((h) => dueOf(h, "교육비 신청")!).sort()[0])}까지`, href: `/joining?who=${pay[0].id}`, action: "신청하기" }] : []),
+    ...(pay.length ? [{ id: "pay", group: "교육비", name: `${pay.length}명`, text: `${pay.map((h) => h.name).join(", ")} 님의 교육비를 급여와 함께 본사에 신청합니다`, tag: `${formatDay(pay.map((h) => dueOf(h, "교육비 신청")!).sort()[0])}까지`, href: `/joining?who=${pay[0].id}`, action: "신청" }] : []),
     ...unpaidHires(w).map((h): Task => ({ id: `unpaid-${h.id}`, group: "교육비", name: h.name, text: "교육비를 못 받았다고 해 본사에 확인합니다", tag: `${formatDay(h.unpaid!.saidOn)}에 들음`, href: `/joining?who=${h.id}`, action: "열기" })),
   ];
   const fresh = w.applicants.filter((a) => isFresh(a, w));

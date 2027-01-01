@@ -1,6 +1,6 @@
 "use client";
 
-import { Phone } from "lucide-react";
+import { Phone, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ButtonLink } from "@/components/button";
 import { CallForm } from "@/components/call-form";
@@ -20,7 +20,7 @@ export function CallView({ id }: { id: string }) {
     return (
       <>
         <PageTitle back={back} title={`${a.name} 님에게 더 물어볼 것이 없습니다`}>필요한 답을 모두 확인했습니다.</PageTitle>
-        <div><ButtonLink href={`/people/${a.id}`}>지원자 정보 보기</ButtonLink></div>
+        <div><ButtonLink icon={UserRound} href={`/people/${a.id}`}>지원자 정보</ButtonLink></div>
       </>
     );
   }

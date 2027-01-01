@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Plus } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -24,7 +24,7 @@ export function Departments({ locked, onGo }: { locked: boolean; onGo: () => voi
     return (
       <div className="flex flex-col items-start gap-3 rounded-panel bg-fill p-7">
         <p>정원을 고치는 중입니다. 저장한 뒤에 부서를 바꿀 수 있습니다.</p>
-        <Button tone="inverse" onClick={onGo}>정원으로 돌아가기</Button>
+        <Button tone="inverse" icon={ArrowLeft} onClick={onGo}>정원으로</Button>
       </div>
     );
   }
@@ -42,7 +42,7 @@ export function Departments({ locked, onGo }: { locked: boolean; onGo: () => voi
                 <span className="flex items-center gap-1">
                   <button type="button" aria-label={`${d.name} 위로`} disabled={i === 0} onClick={() => updateWorkplace(moveDepartment(d.id, -1), note(`${d.name} 부서의 순서를 바꿈`))} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill disabled:opacity-30"><ArrowUp aria-hidden className="size-[18px]" /></button>
                   <button type="button" aria-label={`${d.name} 아래로`} disabled={i === w.departments.length - 1} onClick={() => updateWorkplace(moveDepartment(d.id, 1), note(`${d.name} 부서의 순서를 바꿈`))} className="press flex size-11 items-center justify-center rounded-pill hover:bg-fill disabled:opacity-30"><ArrowDown aria-hidden className="size-[18px]" /></button>
-                  {w.departments.length > 1 && <button type="button" aria-label={`${d.name} 지우기`} aria-expanded={removing === d.id} onClick={() => setRemoving(removing === d.id ? null : d.id)} className="min-h-11 px-3 text-label underline">지우기</button>}
+                  {w.departments.length > 1 && <button type="button" aria-label={`${d.name} 지우기`} aria-expanded={removing === d.id} onClick={() => setRemoving(removing === d.id ? null : d.id)} className="min-h-11 px-3 text-label underline">삭제</button>}
                 </span>
               </div>
               {removing === d.id && <Remove d={d} onClose={() => setRemoving(null)} />}
@@ -92,8 +92,8 @@ function Remove({ d, onClose }: { d: Department; onClose: () => void }) {
             {others.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         )}
-        <Button disabled={!target} onClick={() => { updateWorkplace(removeDepartment(d.id, to), note(uses.any ? `${d.name} 부서를 지우고 ${withRo(target!.name)} 옮김` : `${d.name} 부서를 지움`)); onClose(); }}>{uses.any && target ? `${withRo(target.name)} 옮기고 지우기` : "부서 지우기"}</Button>
-        <Button tone="inverse" onClick={onClose}>취소</Button>
+        <Button icon={Trash2} disabled={!target} onClick={() => { updateWorkplace(removeDepartment(d.id, to), note(uses.any ? `${d.name} 부서를 지우고 ${withRo(target!.name)} 옮김` : `${d.name} 부서를 지움`)); onClose(); }}>{uses.any ? "옮기고 삭제" : "삭제"}</Button>
+        <Button tone="inverse" icon={X} onClick={onClose}>취소</Button>
       </div>
     </div>
   );

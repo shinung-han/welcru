@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCheck, PenLine, Trash2 } from "lucide-react";
+import { CheckCheck, MessageSquare, PenLine, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ActDialog } from "@/components/act-dialog";
@@ -13,6 +13,8 @@ import { messageLabel, waitingMessages } from "@/domain/messages";
 import type { Message, Workplace } from "@/domain/types";
 import { dropMessage, editMessage, markSent, sendMessages } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
+import { Slide } from "@/components/slide";
 
 const TABS = ["보낼 문자", "보낸 문자"] as const;
 
@@ -45,7 +47,8 @@ export function MessagesView({ start }: { start?: string }) {
             <ul className="flex flex-col gap-1">
               {list.map((m) => (
                 <li key={m.id}>
-                  <button type="button" aria-pressed={m.id === open.id} onClick={() => setOpenId(m.id)} className={`w-full rounded-item px-4 py-3 text-left transition-colors ${m.id === open.id ? "bg-fill" : "hover:bg-hover"}`}>
+                  <button type="button" aria-pressed={m.id === open.id} onClick={() => setOpenId(m.id)} className={`relative isolate w-full rounded-item px-4 py-3 text-left transition-colors ${m.id === open.id ? "" : "hover:bg-hover"}`}>
+                    {m.id === open.id && <Slide id="message" className="-z-10 rounded-item bg-fill" />}
                     <span className="flex justify-between gap-3">
                       <strong className="font-semibold">{m.name}</strong>
                       <span className="text-note text-sub">{messageLabel(m.kind)}{m.sentAt && `, ${formatStamp(m.sentAt, w.today)}`}</span>
@@ -58,8 +61,8 @@ export function MessagesView({ start }: { start?: string }) {
             {tab === "보낼 문자" && waiting.length > 1 && (asking ? (
               <div className="flex flex-wrap items-center gap-2 px-4">
                 <span className="w-full text-label">{waiting.length}건을 이미 모두 보내셨나요?</span>
-                <Button icon={CheckCheck} onClick={() => { updateWorkplace(sendMessages(waiting.map((m) => m.id), stampNow()), { kind: "문자", text: `문자 ${waiting.length}건을 보냈다고 표시함` }); setAsking(false); }}>네, 모두 보냈습니다</Button>
-                <Button tone="secondary" onClick={() => setAsking(false)}>취소</Button>
+                <Button tone="secondary" icon={X} onClick={() => setAsking(false)}>취소</Button>
+                <Button icon={CheckCheck} onClick={() => { updateWorkplace(sendMessages(waiting.map((m) => m.id), stampNow()), { kind: "문자", text: `문자 ${waiting.length}건을 보냈다고 표시함` }); setAsking(false); }}>모두 보냈음</Button>
               </div>
             ) : <button type="button" onClick={() => setAsking(true)} className="min-h-11 self-start px-4 text-label text-sub underline">{waiting.length}건 모두 보냈음으로 표시</button>)}
           </section>
@@ -68,7 +71,7 @@ export function MessagesView({ start }: { start?: string }) {
               <SendBox key={open.id} name={open.name} phone={phone} text={open.text}
                 onText={(t) => updateWorkplace(editMessage(open.id, t))}
                 onSent={(t) => { updateWorkplace(markSent(open.id, t, stampNow()), { kind: "문자", text: `${open.name} 님에게 ${messageLabel(open.kind)} 문자를 보냈다고 표시함` }); next(); }}>
-                <Button tone="secondary" icon={Trash2} onClick={() => { updateWorkplace(dropMessage(open.id), { kind: "문자", text: `${open.name} 님에게 보낼 문자를 지움` }); next(); }}>보내지 않기</Button>
+                <Button tone="secondary" icon={Trash2} onClick={() => { updateWorkplace(dropMessage(open.id), { kind: "문자", text: `${open.name} 님에게 보낼 문자를 지움` }); next(); }}>삭제</Button>
               </SendBox>
             </section>
           )}
@@ -87,11 +90,11 @@ function Sent({ m, w }: { m: Message; w: Workplace }) {
   const canReply = talk && a.interview && a.interview.attended === undefined && a.interview.reply !== "보내기 전";
   return (
     <section className="flex flex-col gap-4">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3"><strong className="text-section font-bold">{m.name} 님에게 보낸 문자</strong><span className="text-label text-sub">{formatStamp(m.sentAt!, w.today)}</span></p>
+      <p className="flex flex-wrap items-center justify-between gap-x-3"><SectionTitle as="strong" icon={MessageSquare}>{m.name} 님에게 보낸 문자</SectionTitle><span className="text-label text-sub">{formatStamp(m.sentAt!, w.today)}</span></p>
       <p className="rounded-panel bg-fill px-6 py-5 whitespace-pre-line">{m.text}</p>
       <div className="flex flex-wrap items-center gap-3">
-        {interview && canReply && <Button icon={PenLine} onClick={() => setReplying(true)}>받은 답 적기</Button>}
-        {talk && !interview && m.kind !== "결과 안내" && <ButtonLink icon={PenLine} href={m.kind === "통화 부탁" ? `/call/${a.id}` : `/reply/${a.id}`}>받은 답 적기</ButtonLink>}
+        {interview && canReply && <Button icon={PenLine} onClick={() => setReplying(true)}>답 기록</Button>}
+        {talk && !interview && m.kind !== "결과 안내" && <ButtonLink icon={PenLine} href={m.kind === "통화 부탁" ? `/call/${a.id}` : `/reply/${a.id}`}>답 기록</ButtonLink>}
         {a && !a.erased && <Link href={`/people/${a.id}`} className="flex min-h-11 items-center underline">지원자 정보 보기</Link>}
       </div>
       {replying && a && <ActDialog ids={[a.id]} mode="답" onClose={() => setReplying(false)} />}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, DoorOpen } from "lucide-react";
+import { ArrowRight, CalendarX, Check, CircleAlert, DoorOpen, MessagesSquare, Save, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -15,6 +15,10 @@ import { shiftName, shiftsWithHours } from "@/domain/shift-name";
 import { ONBOARDING_STEPS, type Hire, type OnboardingStep, type Workplace } from "@/domain/types";
 import { forEach, giveUpJoining, leaveJob, saveTalk, setPapers, setStartDate, setStep, setTraining, setUnpaid, solveUnpaid } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
+import { FormActions } from "@/components/form-actions";
+import { ChoiceGroup } from "@/components/choice-group";
+import { Slide } from "@/components/slide";
 
 const LABEL: Partial<Record<OnboardingStep, string>> = { 서류: "등본, 사진, 통장사본 받기", "고객사 등록": "고객사에 외부 협력사원으로 등록", "교육비 신청": "본사에 급여와 함께 교육비 신청", "결격사유 확인": "큰 결격사유가 없는지 확인" };
 const label = (s: OnboardingStep) => LABEL[s] ?? (s.endsWith("째") ? `${s} 이야기 나누기` : s);
@@ -52,7 +56,8 @@ export function JoiningView({ start }: { start?: string }) {
               const next = nextOf(h, w.today);
               return (
                 <li key={h.id}>
-                  <button type="button" aria-pressed={h.id === cur.id} onClick={() => setWho(h.id)} className={`${columns} min-h-[64px] w-full rounded-item border-b border-line px-3 text-left transition-colors ${h.id === cur.id ? "bg-fill" : "hover:bg-hover"} ${h.left ? "text-sub" : ""}`}>
+                  <button type="button" aria-pressed={h.id === cur.id} onClick={() => setWho(h.id)} className={`${columns} min-h-[64px] w-full rounded-item border-b border-line px-3 text-left transition-colors relative isolate ${h.id === cur.id ? "" : "hover:bg-hover"} ${h.left ? "text-sub" : ""}`}>
+                    {h.id === cur.id && <Slide id="joining" className="-z-10 rounded-item bg-fill" />}
                     <strong className="font-semibold">{h.name}</strong>
                     <span className="text-label"><strong className="block text-body font-semibold">{shiftName(w.shifts, h.shift)}</strong><span className="text-sub">{deptName(w.departments, h.dept)}</span></span>
                     <span className="text-label">{nowText(h, w.today)}</span>
@@ -146,10 +151,10 @@ function Detail({ h, w }: { h: Hire; w: Workplace }) {
       {h.left ? (
         <section className="flex flex-col items-start gap-4 rounded-panel bg-ink p-7 text-white">
           <div><h2 className="text-title font-bold">{deptName(w.departments, h.dept)} {shiftsWithHours(w.shifts, [h.shift])}에 빈자리가 생겼습니다</h2><p className="text-on-ink-sub">본인이 말한 이유: {h.left.reason}</p></div>
-          <ButtonLink tone="inverse" icon={ArrowRight} href={`/joining/${h.id}/refill`}>그만둔 자리 다시 채우기</ButtonLink>
+          <ButtonLink tone="inverse" icon={ArrowRight} href={`/joining/${h.id}/refill`}>빈자리 채우기</ButtonLink>
         </section>
       ) : ending ? <Ending h={h} w={w} onClose={() => setEnding(false)} /> : (
-        <div><Button tone="secondary" icon={DoorOpen} onClick={() => setEnding(true)}>{h.staffId ? "그만두기로 했습니다" : "발령하지 않기로 했습니다"}</Button></div>
+        <div><Button tone="secondary" icon={DoorOpen} onClick={() => setEnding(true)}>{h.staffId ? "퇴사 등록" : "발령 취소"}</Button></div>
       )}
     </div>
   );
@@ -167,7 +172,7 @@ function PayNotice({ w }: { w: Workplace }) {
         <h2 className="font-semibold">{formatDay(due)}까지 본사에 교육비를 신청할 사람이 {list.length}명입니다</h2>
         <p className="text-label text-sub">{names} 님입니다. 직원 급여를 신청할 때 함께 올리면 {formatDay(trainingPayday(list[0], w.payday)!)} 급여일에 들어갑니다.</p>
       </div>
-      <Button icon={Check} onClick={() => updateWorkplace(forEach(list, (h) => setStep(h.id, "교육비 신청", true)), { kind: "입사", text: `${names} 님의 교육비를 신청함` })}>모두 신청했음</Button>
+      <Button icon={Check} onClick={() => updateWorkplace(forEach(list, (h) => setStep(h.id, "교육비 신청", true)), { kind: "입사", text: `${names} 님의 교육비를 신청함` })}>신청 완료</Button>
     </section>
   );
 }
@@ -185,7 +190,7 @@ function Pay({ h, w }: { h: Hire; w: Workplace }) {
       <div className={box}>
         <p className={h.unpaid.solvedOn ? "text-sub" : "text-signal"}>{formatDay(h.unpaid.saidOn)}에 교육비를 못 받았다고 했습니다.{h.unpaid.note && ` ${h.unpaid.note}`}{h.unpaid.solvedOn && ` ${formatDay(h.unpaid.solvedOn)}에 해결했습니다.`}</p>
         <div className="flex flex-wrap gap-2">
-          {!h.unpaid.solvedOn && <Button tone="secondary" className={small} onClick={() => updateWorkplace(solveUnpaid(h.id), log("교육비 문제를 해결함"))}>해결했음</Button>}
+          {!h.unpaid.solvedOn && <Button tone="secondary" icon={Check} className={small} onClick={() => updateWorkplace(solveUnpaid(h.id), log("교육비 문제를 해결함"))}>해결</Button>}
           <button type="button" onClick={() => updateWorkplace(setUnpaid(h.id, null), log("교육비 기록을 지움"))} className="min-h-11 px-2 underline">기록 지우기</button>
         </div>
       </div>
@@ -195,11 +200,11 @@ function Pay({ h, w }: { h: Hire; w: Workplace }) {
   return (
     <div className={box}>
       <p className="text-sub">{formatDay(day)} 급여일이 지났고, 못 받았다는 말은 없었습니다.</p>
-      {note === null ? <Button tone="secondary" className={small} onClick={() => setNote("")}>못 받았다고 함</Button> : (
+      {note === null ? <Button tone="secondary" icon={CircleAlert} className={small} onClick={() => setNote("")}>못 받음</Button> : (
         <div className="flex w-full flex-wrap gap-2">
           <input aria-label="들은 말" placeholder="들은 말 (비워도 됩니다)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} className={`${inputLook} flex-[1_1_200px]`} />
-          <Button className={small} onClick={() => { updateWorkplace(setUnpaid(h.id, note.trim()), log("교육비를 못 받았다고 함")); setNote(null); }}>기록하기</Button>
-          <Button tone="secondary" className={small} onClick={() => setNote(null)}>취소</Button>
+          <Button icon={Save} className={small} onClick={() => { updateWorkplace(setUnpaid(h.id, note.trim()), log("교육비를 못 받았다고 함")); setNote(null); }}>저장</Button>
+          <Button tone="secondary" icon={X} className={small} onClick={() => setNote(null)}>취소</Button>
         </div>
       )}
     </div>
@@ -215,11 +220,9 @@ function Talk({ h, w, step }: { h: Hire; w: Workplace; step: OnboardingStep }) {
   const ready = plan && (plan !== "옮기고 싶음" || wish || wishDept);
   return (
     <section className="flex flex-col gap-3 rounded-panel bg-fill p-6">
-      <h2 className="text-section font-bold">{step}에 물어볼 것</h2>
+      <SectionTitle icon={MessagesSquare}>{step}에 물어볼 것</SectionTitle>
       <ul className="list-disc pl-5 text-label text-sub"><li>지금 시간대로 계속 일할 수 있나요?</li><li>일하면서 가장 헷갈리는 장소나 업무가 있나요?</li><li>도움이 필요한 일이 있나요?</li></ul>
-      <div role="group" aria-label="앞으로의 생각" className="flex flex-wrap gap-2">
-        {PLANS.map((p) => <button key={p} type="button" aria-pressed={plan === p} onClick={() => setPlan(p)} className={`press min-h-11 rounded-pill px-4 text-label font-semibold ${plan === p ? "bg-ink text-white" : "bg-white"}`}>{p}</button>)}
-      </div>
+      <ChoiceGroup label="앞으로의 생각" options={PLANS} value={plan ? [plan] : []} onPick={setPlan} onFill />
       {plan === "옮기고 싶음" && (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <select aria-label="옮기고 싶은 부서" value={wishDept} onChange={(e) => setWishDept(e.target.value)} className={inputLook}>
@@ -233,7 +236,7 @@ function Talk({ h, w, step }: { h: Hire; w: Workplace; step: OnboardingStep }) {
         </div>
       )}
       <input aria-label="들은 말" placeholder="들은 말을 적어 주세요" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} className={inputLook} />
-      <div><Button disabled={!ready || !note.trim()} onClick={() => plan && updateWorkplace(saveTalk(h.id, { step, plan, note: note.trim() }, wish || wishDept ? { shift: wish || h.shift, ...(wishDept ? { dept: wishDept } : {}) } : undefined), { kind: "입사", text: `${h.name} 님과 ${step} 이야기를 나눔` })}>이야기 기록하기</Button></div>
+      <FormActions><Button icon={Save} disabled={!ready || !note.trim()} onClick={() => plan && updateWorkplace(saveTalk(h.id, { step, plan, note: note.trim() }, wish || wishDept ? { shift: wish || h.shift, ...(wishDept ? { dept: wishDept } : {}) } : undefined), { kind: "입사", text: `${h.name} 님과 ${step} 이야기를 나눔` })}>저장</Button></FormActions>
       <p className="text-note text-sub">부서나 시간대를 옮기고 싶다는 답은 배치판에 희망으로 기록됩니다.</p>
     </section>
   );
@@ -249,10 +252,10 @@ function Ending({ h, w, onClose }: { h: Hire; w: Workplace; onClose: () => void 
   };
   return (
     <section className="slide-in flex flex-col gap-3 rounded-panel border border-line p-6">
-      <h2 className="text-section font-bold">{h.staffId ? "그만두는 날과 이유" : "발령하지 않는 이유"}</h2>
+      <SectionTitle icon={CalendarX}>{h.staffId ? "그만두는 날과 이유" : "발령하지 않는 이유"}</SectionTitle>
       {h.staffId && <DateInput aria-label="마지막 근무일" value={day} onDate={(d) => d && setDay(d)} className={inputLook} />}
       <input aria-label="이유" placeholder={h.staffId ? "본인이 말한 이유만 적어 주세요" : "본인이 말했거나 확인한 이유를 적어 주세요"} value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} className={inputLook} />
-      <div className="flex gap-2"><Button disabled={!reason.trim()} onClick={save}>기록하기</Button><Button tone="secondary" onClick={onClose}>취소</Button></div>
+      <FormActions><Button tone="secondary" icon={X} onClick={onClose}>취소</Button><Button icon={Save} disabled={!reason.trim()} onClick={save}>저장</Button></FormActions>
     </section>
   );
 }

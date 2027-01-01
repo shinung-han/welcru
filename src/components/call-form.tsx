@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquare, Save } from "lucide-react";
+import { CircleHelp, MessageSquare, Save } from "lucide-react";
 import { useState } from "react";
 import { addDays, formatDay } from "@/domain/dates";
 import { unclearItems } from "@/domain/matching";
@@ -11,6 +11,8 @@ import { stampNow, updateWorkplace } from "@/state/store";
 import { Button } from "./button";
 import { ChoiceGroup } from "./choice-group";
 import { MemoField } from "./memo-field";
+import { SectionTitle } from "./section-title";
+import { FormActions } from "./form-actions";
 
 const AGAIN = "다시 전화";
 
@@ -42,7 +44,7 @@ export function CallForm({ a, w, onSaved }: { a: Applicant; w: Workplace; onSave
       {asks.map((x) => (
         <section key={x.item} className="flex flex-col gap-3">
           <div>
-            <h2 className="text-section font-bold">{x.q}</h2>
+            <SectionTitle icon={CircleHelp}>{x.q}</SectionTitle>
             <p className="text-label text-sub">{x.why}</p>
           </div>
           <ChoiceGroup label={x.q} options={[...x.options, AGAIN]} value={[picked[x.item] ?? ""]} onPick={(v) => setPicked({ ...picked, [x.item]: v })} />
@@ -50,10 +52,10 @@ export function CallForm({ a, w, onSaved }: { a: Applicant; w: Workplace; onSave
         </section>
       ))}
       <MemoField label="통화 메모" value={memo} onChange={setMemo} rows={3} placeholder="궁금해한 점이나 따로 알려 준 내용을 적어 주세요" />
-      <div className="flex flex-wrap gap-2">
-        <Button icon={Save} disabled={!ready} onClick={save}>통화 내용 기록하기</Button>
-        <Button tone="secondary" icon={MessageSquare} onClick={leaveText}>받지 않아 문자 준비하기</Button>
-      </div>
+      <FormActions>
+        <Button tone="secondary" icon={MessageSquare} onClick={leaveText}>부재중 문자</Button>
+        <Button icon={Save} disabled={!ready} onClick={save}>저장</Button>
+      </FormActions>
       <p className="text-note text-sub">통화는 녹음하지 않습니다. 고른 답과 적은 메모만 남깁니다.</p>
     </div>
   );

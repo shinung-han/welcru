@@ -17,7 +17,6 @@ export function NewStaffView() {
       </PageTitle>
       <StaffForm
         start={{ name: "", dept: w.departments[0].id, shift: w.shifts[0].id, weekend: "없음", joinedOn: w.today }}
-        saveLabel="직원 추가하기"
         onCancel={() => router.push("/staff")}
         onSave={(d) => { updateWorkplace(addStaff({ ...d, joinedOn: d.joinedOn ?? w.today }), { kind: "배치", text: `${d.name} 님을 직원에 추가함` }); router.push("/staff"); }}
       />

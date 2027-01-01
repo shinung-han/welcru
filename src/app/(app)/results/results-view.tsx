@@ -1,5 +1,6 @@
 "use client";
 
+import { ShieldCheck, Sprout } from "lucide-react";
 import { useState } from "react";
 import { ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
@@ -10,6 +11,7 @@ import { toNotify, writeMessage } from "@/domain/messages";
 import { PURGE_DAYS } from "@/domain/privacy";
 import { draftMessage, markSent } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
+import { Slide } from "@/components/slide";
 
 const RESULTS = ["합격", "보류", "불합격"] as const;
 
@@ -25,7 +27,7 @@ export function ResultsView() {
     return (
       <>
         <PageTitle back={back} title={told ? "모두에게 결과를 알렸습니다" : "아직 알릴 결과가 없습니다"}>{told ? `지금까지 ${told}명에게 알렸습니다.` : "면접을 본 지원자의 결과를 정하면 여기에 모입니다."}</PageTitle>
-        <div className="flex flex-wrap gap-2"><ButtonLink href="/settings/privacy">지원 서류 정리 보기</ButtonLink><ButtonLink tone="secondary" href="/joining">입사와 30일 보기</ButtonLink></div>
+        <div className="flex flex-wrap gap-2"><ButtonLink icon={ShieldCheck} href="/settings/privacy">지원 서류 정리</ButtonLink><ButtonLink tone="secondary" icon={Sprout} href="/joining">입사와 30일</ButtonLink></div>
       </>
     );
   }
@@ -53,7 +55,8 @@ export function ResultsView() {
             <div className={`${columns} border-b border-line px-3 pb-2.5 text-note text-sub`}><span>이름</span><span>다음에 연락해도 되는지</span><span>서류 파기 예정일</span></div>
             <ul key={result} className="rise">
               {list.map((a) => (
-                <li key={a.id} className={`${columns} relative min-h-[58px] rounded-item px-3 ${a.id === look.id ? "bg-fill" : "hover:bg-hover"}`}>
+                <li key={a.id} className={`${columns} relative min-h-[58px] rounded-item px-3 isolate ${a.id === look.id ? "" : "hover:bg-hover"}`}>
+                  {a.id === look.id && <Slide id="result" className="-z-10 rounded-item bg-fill" />}
                   <button type="button" aria-pressed={a.id === look.id} onClick={() => setLook(a.id)} className="min-h-11 text-left font-semibold before:absolute before:inset-0">{a.name}</button>
                   <span>{result === "합격" ? "입사 준비로 이어짐" : a.keepConsent ? "6개월 동안 괜찮음" : "원하지 않음"}</span>
                   <span className="text-sub">{result === "합격" ? "해당 없음" : drop}</span>

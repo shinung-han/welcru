@@ -1,7 +1,8 @@
 "use client";
 
-import { Mic, Square } from "lucide-react";
+import { Mic, NotebookPen, Square } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { SectionTitle } from "./section-title";
 
 type Recognition = {
   lang: string; continuous: boolean; interimResults: boolean;
@@ -48,7 +49,7 @@ export function MemoField({ label, value, onChange, rows = 6, placeholder }: Pro
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-section font-bold">{label}</h2>
+        <SectionTitle icon={NotebookPen}>{label}</SectionTitle>
         {can && (
           <button type="button" aria-pressed={on} onClick={toggle} className={`press flex min-h-11 items-center gap-1.5 rounded-pill px-4 text-label font-semibold ${on ? "bg-ink text-white" : "bg-fill hover:bg-line"}`}>
             {on ? <Square aria-hidden className="size-4 animate-pulse" /> : <Mic aria-hidden className="size-4" />}{on ? "그만 말하기" : "말로 남기기"}

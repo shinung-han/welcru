@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Building2, Plus, Save } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { RollText } from "@/components/roll";
@@ -21,6 +21,8 @@ import { updateWorkplace, useWorkplace } from "@/state/store";
 import { Departments } from "./departments";
 import { InterviewTimes } from "./interview-times";
 import { TABS, type Tab } from "./tabs";
+import { SectionTitle } from "@/components/section-title";
+import { changed } from "@/domain/changed";
 
 /** 저장하면 안 되는 이유. 없으면 null */
 function problemOf(name: string, shifts: Shift[]): string | null {
@@ -40,6 +42,7 @@ export function SettingsView({ start }: { start: Tab }) {
   const draft = { name: w.name, capacity: capacityOf(w).total, shifts: w.shifts, ...edits };
   const edit = (next: NonNullable<typeof edits>) => setEdits({ ...edits, ...next });
 
+  const edited = changed({ name: w.name, capacity: capacityOf(w).total, shifts: w.shifts }, draft);
   const next = { ...w, ...draft };
   const seats = countSeats(next);
   const total = totalGap(seats);
@@ -90,7 +93,7 @@ export function SettingsView({ start }: { start: Tab }) {
               <ShiftTable shifts={draft.shifts} departments={w.departments} used={[...w.staff.flatMap((p) => [p.shift, p.wish?.shift ?? "", ...(p.transfers ?? []).filter((t) => !t.done).map((t) => t.to.shift)]), ...w.hires.map((h) => h.shift)]} onChange={(shifts) => edit({ shifts })} />
               <QuotaTable shifts={draft.shifts} departments={w.departments} onChange={(shifts) => edit({ shifts })} />
             </>
-            : tab === "부서" ? <Departments locked={edits !== null} onGo={() => setTab("시간대와 정원")} />
+            : tab === "부서" ? <Departments locked={edited} onGo={() => setTab("시간대와 정원")} />
             : <InterviewTimes />}
         </section>
         <aside className="flex w-full flex-col gap-4 rounded-panel bg-ink p-7 text-white lg:max-w-[360px] lg:flex-[1_1_300px]">
@@ -115,10 +118,11 @@ export function SettingsView({ start }: { start: Tab }) {
           {problem && <p role="alert" className="text-label font-semibold">{problem}</p>}
           <Button
             tone="inverse"
-            disabled={!edits || problem !== null}
+            icon={Save}
+            disabled={!edited || problem !== null}
             onClick={save}
           >
-            저장하기
+            저장
           </Button>
         </aside>
       </div>
@@ -225,7 +229,7 @@ function QuotaTable({ shifts, departments, onChange }: { shifts: Shift[]; depart
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-section font-bold">부서별 정원</h2>
+        <SectionTitle icon={Building2}>부서별 정원</SectionTitle>
         <ChoiceGroup label="평일과 주말" options={["평일", "주말"] as const} value={[day]} onPick={setDay} />
       </div>
       <div className="relative overflow-x-auto overscroll-x-contain">

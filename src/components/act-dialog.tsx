@@ -1,7 +1,7 @@
 "use client";
 
 import { withRo } from "@/domain/josa";
-import { Clock, MessageSquare, X as Cross } from "lucide-react";
+import { Clock, MessageSquare, PenLine, X as Cross } from "lucide-react";
 import { useState } from "react";
 import { addDays, formatClock, formatDayFull } from "@/domain/dates";
 import { findUnfair } from "@/domain/memo";
@@ -18,6 +18,7 @@ import { PlanInterview, PlanMany, RecordReply, remakeInterviewText } from "./int
 import { Modal } from "./modal";
 import { SendBox } from "./send-box";
 import { inputLook } from "./text-field";
+import { FormActions } from "./form-actions";
 
 const REASONS = {
   보류: ["지금은 맞는 자리가 없음", "다른 지원자를 먼저 만나 볼 예정"],
@@ -53,7 +54,7 @@ export function ActDialog({ ids, mode: first, onClose, onDone }: { ids: string[]
     return (
       <Modal title={ready} onClose={finish}>
         <p className="text-sub">한 명씩 열어 내 휴대폰으로 보내고, 보냈다고 표시합니다. 나중에 보내도 오늘 할 일에 남아 있습니다.</p>
-        <div className="flex flex-wrap gap-2"><ButtonLink icon={MessageSquare} href="/messages">문자 보내러 가기</ButtonLink><Button tone="secondary" onClick={finish}>나중에 보내기</Button></div>
+        <FormActions><Button tone="secondary" icon={Clock} onClick={finish}>나중에</Button><ButtonLink icon={MessageSquare} href="/messages">문자 보내기</ButtonLink></FormActions>
       </Modal>
     );
   }
@@ -70,7 +71,7 @@ export function ActDialog({ ids, mode: first, onClose, onDone }: { ids: string[]
           {one.interview && text.kind.startsWith("면접") && (
             <p className="flex flex-wrap items-center justify-between gap-x-3 rounded-item bg-fill px-5 py-2">
               <span className="font-semibold">{formatDayFull(one.interview.on)} {formatClock(one.interview.at)}</span>
-              <button type="button" onClick={() => setMode("면접")} className="min-h-11 text-label underline">일정 바꾸기</button>
+              <button type="button" onClick={() => setMode("면접")} className="min-h-11 text-label underline">일정 변경</button>
             </p>
           )}
           <SendBox key={text.id + text.text} name={one.name} phone={one.phone} text={text.text}
@@ -80,15 +81,15 @@ export function ActDialog({ ids, mode: first, onClose, onDone }: { ids: string[]
         </>
       )}
       {mode === "답" && !text && one?.interview && (unsent
-        ? <div className="flex flex-wrap gap-2"><Button icon={MessageSquare} onClick={() => remakeInterviewText(one)}>면접 제안 문구 만들기</Button><Button tone="secondary" onClick={() => setHeard(true)}>전화로 이미 답을 들었어요</Button></div>
+        ? <FormActions><Button tone="secondary" icon={PenLine} onClick={() => setHeard(true)}>답 바로 기록</Button><Button icon={MessageSquare} onClick={() => remakeInterviewText(one)}>문자 준비</Button></FormActions>
         : <RecordReply a={one} w={w} onDone={finish} onMessage={() => setMode("문자")} />)}
       {mode === "질문" && (one ? <AskOne a={one} w={w} onDone={finish} /> : (
         <>
           <p>일할 수 있는 시간, 주말, 시작일 같은 조건 여섯 가지를 문자로 묻습니다. 문구는 이름만 다르게 준비합니다.</p>
-          <div><Button icon={MessageSquare} disabled={!list.length} onClick={() => {
+          <FormActions><Button icon={MessageSquare} disabled={!list.length} onClick={() => {
             updateWorkplace(forEach(list, (a) => draftMessage(a.id, "답 부탁")), { kind: "지원자", text: `${list.length}명에게 보낼 질문 문자를 준비함` });
             setReady(`${list.length}명에게 보낼 질문 문자를 준비했습니다`);
-          }}>{list.length}명의 문구 만들기</Button></div>
+          }}>{list.length}명 문자 준비</Button></FormActions>
         </>
       ))}
       {mode === "면접" && (one
@@ -116,7 +117,7 @@ function AskOne({ a, w, onDone }: { a: Applicant; w: Workplace; onDone: () => vo
         }, { kind: "문자", text: `${a.name} 님에게 질문 문자를 보냈다고 표시함` });
         onDone();
       }}>
-      <Button tone="secondary" icon={Clock} onClick={() => { updateWorkplace(withDraft(text), { kind: "문자", text: `${a.name} 님에게 보낼 질문 문자를 준비함` }); onDone(); }}>나중에 보내기</Button>
+      <Button tone="secondary" icon={Clock} onClick={() => { updateWorkplace(withDraft(text), { kind: "문자", text: `${a.name} 님에게 보낼 질문 문자를 준비함` }); onDone(); }}>나중에</Button>
     </SendBox>
   );
 }
@@ -129,10 +130,10 @@ function Decline({ list, result, today, onDone }: { list: Applicant[]; result: "
   const [again, setAgain] = useState("");
   const [tell, setTell] = useState(!hold);
   const unfair = findUnfair(reason).length > 0;
-  // 면접을 본 사람의 결과는 "결과 알리기"에서 빠짐없이 알린다.
+  // 면접을 본 사람의 결과는 "결과 안내"에서 빠짐없이 알린다.
   const early = list.filter((a) => !a.interview?.attended);
   const told = tell ? early.length : 0;
-  const who = list.length === 1 ? "" : `${list.length}명을 `;
+  const who = list.length === 1 ? "" : `${list.length}명 `;
   function save() {
     const stamp = stampNow();
     updateWorkplace((x) => {
@@ -161,8 +162,8 @@ function Decline({ list, result, today, onDone }: { list: Applicant[]; result: "
         </div>
       )}
       {early.length > 0 && <CheckBox checked={tell} onChange={setTell}>결과를 알리는 문자 문구도 만들기</CheckBox>}
-      {early.length < list.length && <p className="text-label text-sub">면접을 본 사람에게는 &ldquo;결과 알리기&rdquo;에서 따로 알립니다.</p>}
-      <div><Button icon={hold ? Clock : Cross} disabled={!list.length || !reason.trim() || unfair} onClick={save}>{who}{hold ? "보류하기" : "불합격으로 정하기"}</Button></div>
+      {early.length < list.length && <p className="text-label text-sub">면접을 본 사람에게는 &ldquo;결과 안내&rdquo;에서 따로 알립니다.</p>}
+      <FormActions><Button icon={hold ? Clock : Cross} disabled={!list.length || !reason.trim() || unfair} onClick={save}>{who}{result}</Button></FormActions>
       <p className="text-note text-sub">잘못 눌렀다면 아래 알림이나 변경 기록에서 되돌릴 수 있습니다.</p>
     </>
   );

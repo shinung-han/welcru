@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Eye, Undo2 } from "lucide-react";
+import { ArrowRight, Eye, ListTodo, Undo2, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -21,6 +21,7 @@ import { PEOPLE_STATUSES, statusOf, tasksOf } from "@/domain/today";
 import { plannedMove } from "@/domain/transfer";
 import { Roll } from "@/components/roll";
 import { useDemo } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
 
 /** 검정 면에 띄울 자리 조정 하나. 답이 온 것, 묻는 중, 새로 제안할 것 순서다. */
 function nextSwap(w: Workplace) {
@@ -81,7 +82,7 @@ export function BoardView() {
         title={title}
         actions={swap && (
           <Button tone="secondary" icon={showAfter ? Undo2 : Eye} onClick={() => { setAfter(!showAfter); if (dept !== swap.staff.dept || swap.toDept) setPicked(""); }}>
-            {showAfter ? "미리보기 끝내기" : `${swap.staff.name} 님을 옮기면? 미리보기`}
+            {showAfter ? "미리보기 끝" : `${swap.staff.name} 님 이동 미리보기`}
           </Button>
         )}
       >
@@ -186,14 +187,14 @@ export function BoardView() {
           </section>
         )}
         <section>
-          <h2 className="pb-2 text-section font-bold">지원자 {w.applicants.length}명</h2>
+          <SectionTitle icon={Users} className="pb-2">지원자 {w.applicants.length}명</SectionTitle>
           {PEOPLE_STATUSES.map((s) => {
             const count = matches.filter((m) => m === s).length;
             return count > 0 && <CountRow key={s} href={`/people?status=${encodeURIComponent(s)}`} label={s} count={count} />;
           })}
         </section>
         <section>
-          <h2 className="pb-2 text-section font-bold">오늘 할 일</h2>
+          <SectionTitle icon={ListTodo} className="pb-2">오늘 할 일</SectionTitle>
           {[...tasks].map(([group, list]) => <CountRow key={group} href={list.length === 1 ? list[0].href : "/today"} label={group} count={list.length} signal />)}
           {!tasks.size && <p className="text-sub">지금 챙길 일이 없습니다.</p>}
         </section>
@@ -211,7 +212,7 @@ function SwapCard({ swap, from, to }: { swap: NonNullable<ReturnType<typeof next
         ? [`${staff.name} 님이 먼저 이야기하고 싶어 합니다`, "통화한 뒤 다시 물어보거나 다른 방법을 고를 수 있습니다.", "내용 보기"]
         : status === "묻는 중"
           ? [`${staff.name} 님의 답을 기다리고 있습니다`, `동의하면 ${applicant.name} 님이 ${from}에 들어갈 수 있습니다.`, "진행 상황 보기"]
-          : [`${staff.name} 님이 ${to}로 옮기면 ${applicant.name} 님이 ${from}에 들어갈 수 있습니다`, `${staff.name} 님의 동의와 관리자 승인이 있어야 시작합니다.`, "내용 보고 결정하기"];
+          : [`${staff.name} 님이 ${to}로 옮기면 ${applicant.name} 님이 ${from}에 들어갈 수 있습니다`, `${staff.name} 님의 동의와 관리자 승인이 있어야 시작합니다.`, "내용 보기"];
   return (
     <section className="flex flex-col justify-between gap-4 rounded-panel bg-ink p-7 text-white">
       <div className="flex flex-col gap-2">

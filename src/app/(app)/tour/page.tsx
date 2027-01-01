@@ -1,4 +1,4 @@
-import { GitCompareArrows, IdCard, ImageUp, LayoutGrid, ClipboardPaste, ListChecks, MessageSquare, NotebookPen, Smartphone, Users, type LucideIcon } from "lucide-react";
+import { ClipboardPaste, FolderOpen, GitCompareArrows, IdCard, ImageUp, LayoutGrid, ListChecks, MessageSquare, NotebookPen, RotateCcw, Smartphone, Table2, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
@@ -6,6 +6,7 @@ import { QuickTour } from "@/components/quick-tour";
 import { ResetButton } from "@/components/reset-button";
 import { SceneButtons } from "@/components/scene-buttons";
 import { Shell } from "@/components/shell";
+import { SectionTitle } from "@/components/section-title";
 
 const STEPS: { href: string; icon: LucideIcon; title: string; text: string }[] = [
   { href: "/board", icon: LayoutGrid, title: "빈자리 확인하기", text: "어느 시간대에 몇 명이 부족한지 봅니다" },
@@ -52,17 +53,17 @@ export default function TourPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <section className="flex flex-col items-start gap-3.5 rounded-panel bg-fill p-7">
           <div>
-            <h2 className="text-section font-bold">예시 자료</h2>
+            <SectionTitle icon={FolderOpen}>예시 자료</SectionTitle>
             <p className="text-sub">준비된 파일로 바로 넣어 볼 수 있습니다.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <ButtonLink tone="inverse" href="/people/add">예시 캡처 보기</ButtonLink>
-            <ButtonLink tone="inverse" href="/roster?example=1">예시 근무표 넣기</ButtonLink>
+            <ButtonLink tone="inverse" icon={ImageUp} href="/people/add">예시 캡처</ButtonLink>
+            <ButtonLink tone="inverse" icon={Table2} href="/roster?example=1">예시 근무표</ButtonLink>
           </div>
         </section>
         <section className="flex flex-col items-start gap-3.5 rounded-panel bg-fill p-7">
           <div>
-            <h2 className="text-section font-bold">처음부터 다시</h2>
+            <SectionTitle icon={RotateCcw}>처음부터 다시</SectionTitle>
             <p className="text-sub">바꾼 내용을 모두 지우고 1월 14일 아침으로 돌아갑니다.</p>
           </div>
           <ResetButton tone="inverse" />

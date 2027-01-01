@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyRound, LogOut, Save } from "lucide-react";
+import { IdCard, KeyRound, LogOut, Monitor, Save, type LucideIcon } from "lucide-react";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
@@ -13,6 +13,8 @@ import { formatPhone } from "@/domain/import-applicants";
 import { checkPassword, hashPassword, LOGIN_IDS, MIN_PASSWORD } from "@/state/password";
 import { notify } from "@/state/notice";
 import { editAccount, setCalm, signOut, useDemo } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
+import { FormActions } from "@/components/form-actions";
 
 const HOMES = { 배치판: "/board", "오늘 할 일": "/today" } as const;
 
@@ -34,7 +36,7 @@ export function ProfileView() {
       </section>
       <NameForm key={demo.role} />
       <PasswordForm />
-      <Block title="화면">
+      <Block icon={Monitor} title="화면">
         <Line label="로그인하면 처음 여는 화면">
           <ChoiceGroup label="처음 여는 화면" options={["배치판", "오늘 할 일"] as const} value={[account.home === "/board" ? "배치판" : "오늘 할 일"]} onPick={(v) => editAccount(demo.role, { home: HOMES[v] })} />
         </Line>
@@ -44,7 +46,7 @@ export function ProfileView() {
           </button>
         </Line>
       </Block>
-      <Block title="로그아웃">
+      <Block icon={LogOut} title="로그아웃">
         <Line label="이 브라우저에서 로그아웃합니다" help="바꾼 기록은 지워지지 않고, 다시 로그인하면 이어서 볼 수 있습니다.">
           <Button tone="secondary" icon={LogOut} onClick={leave}>로그아웃</Button>
         </Line>
@@ -53,8 +55,8 @@ export function ProfileView() {
   );
 }
 
-function Block({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="flex flex-col gap-4 border-t border-line pt-7"><h2 className="text-section font-bold">{title}</h2>{children}</section>;
+function Block({ icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+  return <section className="flex flex-col gap-4 border-t border-line pt-7"><SectionTitle icon={icon}>{title}</SectionTitle>{children}</section>;
 }
 function Line({ label, help, children }: { label: string; help?: string; children: ReactNode }) {
   return (
@@ -77,14 +79,14 @@ function NameForm() {
     notify("이름과 연락처를 저장했습니다");
   };
   return (
-    <Block title="이름과 연락처">
+    <Block icon={IdCard} title="이름과 연락처">
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="이름" value={name} maxLength={10} required onChange={(e) => setName(e.target.value)} />
           <TextField label="연락처" value={phone} inputMode="tel" maxLength={13} onChange={(e) => setPhone(e.target.value)} />
         </div>
         <p className="text-note text-sub">이름은 앞으로 남는 결정 기록과 변경 기록에 쓰입니다. 실제 연락처는 넣지 마세요.</p>
-        <div><Button type="submit" icon={Save} disabled={same || !name.trim()}>저장하기</Button></div>
+        <FormActions><Button type="submit" icon={Save} disabled={same || !name.trim()}>저장</Button></FormActions>
       </form>
     </Block>
   );
@@ -109,7 +111,7 @@ function PasswordForm() {
     notify("비밀번호를 바꿨습니다");
   }
   return (
-    <Block title="비밀번호 변경">
+    <Block icon={KeyRound} title="비밀번호 변경">
       <form onSubmit={submit} className="flex flex-col gap-4">
         <TextField label="지금 비밀번호" type="password" autoComplete="current-password" value={v.now} onChange={edit("now")} className="sm:max-w-[calc(50%-8px)]" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -117,10 +119,8 @@ function PasswordForm() {
           <TextField label="새 비밀번호 한 번 더" type="password" autoComplete="new-password" value={v.again} onChange={edit("again")} />
         </div>
         <p className="text-note text-sub">체험용이라 이 브라우저에만 적용됩니다. 다른 곳에서 쓰는 비밀번호는 넣지 마세요.</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" icon={KeyRound} disabled={!v.now || !v.next || !v.again}>비밀번호 바꾸기</Button>
-          <span role="alert" className="text-label text-signal">{message}</span>
-        </div>
+        <p role="alert" className="text-label text-signal empty:hidden">{message}</p>
+        <FormActions><Button type="submit" icon={KeyRound} disabled={!v.now || !v.next || !v.again}>변경</Button></FormActions>
       </form>
     </Block>
   );

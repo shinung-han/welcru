@@ -1,5 +1,6 @@
 "use client";
 
+import { ClipboardCheck, Clock, X } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -110,11 +111,11 @@ export function CompareView({ start }: { start?: string }) {
             </dl>
           </motion.div>
           <div className="flex flex-col gap-2">
-            <ButtonLink href={`/review/${cur.id}`} className="w-full">{cur.request ? "의견 보기" : "결정하기"}</ButtonLink>
+            <ButtonLink icon={ClipboardCheck} href={`/review/${cur.id}`} className="w-full">{cur.request ? "의견 보기" : "결정"}</ButtonLink>
             {!cur.outcome && !cur.request && (
               <div className="grid grid-cols-2 gap-2">
-                <Button tone="secondary" onClick={() => setMode("보류")}>보류</Button>
-                <Button tone="secondary" onClick={() => setMode("불합격")}>불합격</Button>
+                <Button tone="secondary" icon={Clock} onClick={() => setMode("보류")}>보류</Button>
+                <Button tone="secondary" icon={X} onClick={() => setMode("불합격")}>불합격</Button>
               </div>
             )}
           </div>

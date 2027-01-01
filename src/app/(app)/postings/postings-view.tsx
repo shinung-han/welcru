@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Lock, LockOpen, Megaphone, Plus, Users } from "lucide-react";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
@@ -11,6 +11,7 @@ import { seatsText } from "@/domain/department";
 import type { Posting, Workplace } from "@/domain/types";
 import { setPostingClosed } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
 
 const TABS = ["전체", "모집 중", "마감"] as const;
 
@@ -41,7 +42,7 @@ export function PostingsView() {
       <PageTitle
         back={{ href: "/board", label: "배치판" }}
         title={open.length ? `지금 모집 중인 공고는 ${open.length}건입니다` : "지금 모집 중인 공고가 없습니다"}
-        actions={<ButtonLink icon={Plus} href="/postings/new">새 공고 쓰기</ButtonLink>}
+        actions={<ButtonLink icon={Plus} href="/postings/new">새 공고</ButtonLink>}
       >
         공고마다 지원자를 나눠서 봅니다.
       </PageTitle>
@@ -67,7 +68,7 @@ export function PostingsView() {
       {rows.length === 0 && <p className="text-sub">해당하는 공고가 없습니다.</p>}
       <section className="flex flex-col gap-3.5 rounded-panel bg-fill p-7">
         <div className="flex flex-wrap justify-between gap-x-6 gap-y-2">
-          <h2 className="text-section font-bold">{picked.name}</h2>
+          <SectionTitle icon={Megaphone}>{picked.name}</SectionTitle>
           <span className="text-sub">
             {picked.closedOn ? `${formatDay(picked.closedOn)}에 마감했습니다` : `${formatDay(picked.postedOn)}부터 모집하고 있습니다`}
           </span>
@@ -82,9 +83,9 @@ export function PostingsView() {
         </dl>
         {!picked.result && (
           <div className="flex flex-wrap gap-2">
-            <ButtonLink tone="inverse" href={`/people?posting=${picked.id}`}>이 공고의 지원자 보기</ButtonLink>
-            <Button tone="inverse" onClick={() => updateWorkplace(setPostingClosed(picked.id, !picked.closedOn), { kind: "지원자", text: `${picked.name} 공고를 ${picked.closedOn ? "다시 엶" : "마감함"}` })}>
-              {picked.closedOn ? "다시 열기" : "공고 마감하기"}
+            <ButtonLink tone="inverse" icon={Users} href={`/people?posting=${picked.id}`}>지원자 보기</ButtonLink>
+            <Button tone="inverse" icon={picked.closedOn ? LockOpen : Lock} onClick={() => updateWorkplace(setPostingClosed(picked.id, !picked.closedOn), { kind: "지원자", text: `${picked.name} 공고를 ${picked.closedOn ? "다시 엶" : "마감함"}` })}>
+              {picked.closedOn ? "다시 열기" : "마감"}
             </Button>
           </div>
         )}

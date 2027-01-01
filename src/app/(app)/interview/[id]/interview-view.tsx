@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Save, Sparkles, Trash2, UserX } from "lucide-react";
+import { ArrowRight, CalendarClock, Check, CircleCheck, CircleHelp, ClipboardPaste, Save, Sparkles, Star, Trash2, UserX } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -19,6 +19,9 @@ import { REVIEW_ITEMS, type Applicant, type ReviewItem, type Workplace } from "@
 import { saveReview, setAttended } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
 import { sortWithAi } from "./sort-with-ai";
+import { SectionTitle } from "@/components/section-title";
+import { changed } from "@/domain/changed";
+import { FormActions } from "@/components/form-actions";
 
 const SAMPLE = "비슷한 시설 일을 1년 했고 손님 안내도 해 봤다고 함. 길을 헷갈려 하는 손님을 직접 데려다줬다고 함. D 근무는 계속 가능. 젊어서 빨리 배울 것 같음.";
 
@@ -29,7 +32,7 @@ export function InterviewView({ id, sample }: { id: string; sample?: boolean }) 
     return (
       <>
         <PageTitle back={{ href: "/calendar", label: "캘린더" }} title={a && !a.erased ? `${a.name} 님은 면접 시간이 아직 없습니다` : "지원자를 찾을 수 없습니다"} />
-        {a && !a.erased && <div><ButtonLink href={`/people/${a.id}`}>면접 시간 정하기</ButtonLink></div>}
+        {a && !a.erased && <div><ButtonLink icon={CalendarClock} href={`/people/${a.id}`}>면접 시간 정하기</ButtonLink></div>}
       </>
     );
   }
@@ -78,7 +81,7 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
         back={{ href: "/calendar", label: "캘린더" }}
         title={i.attended ? `${a.name} 님과 ${formatDay(i.on)}에 만났습니다` : `${a.name} 님과 ${formatClock(i.at)}에 만납니다`}
         actions={i.attended === undefined && (
-          <Button tone="secondary" icon={UserX} onClick={() => { updateWorkplace(setAttended(a.id, false, stampNow()), { kind: "결정", text: `${a.name} 님이 면접에 오지 않음` }); router.push("/calendar"); }}>오지 않았습니다</Button>
+          <Button tone="secondary" icon={UserX} onClick={() => { updateWorkplace(setAttended(a.id, false, stampNow()), { kind: "결정", text: `${a.name} 님이 면접에 오지 않음` }); router.push("/calendar"); }}>불참</Button>
         )}
       >
         {a.answers && `${shiftsWithHours(w.shifts, a.answers.shifts)} 근무 지원. `}{!i.attended && `${formatDayFull(i.on)} 면접입니다. `}{early && "체험에서는 면접 날 전에도 미리 적어 볼 수 있습니다."}
@@ -86,7 +89,7 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
       <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <div className="flex flex-col gap-9">
           <section>
-            <h2 className="pb-2 text-section font-bold">이것만 더 물어보세요</h2>
+            <SectionTitle icon={CircleHelp} className="pb-2">이것만 더 물어보세요</SectionTitle>
             <ul>
               {questionsToAsk(a, w).map((x, n) => {
                 const on = asked.includes(n);
@@ -102,7 +105,7 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
             </ul>
           </section>
           <section>
-            <h2 className="pb-1 text-section font-bold">이미 확인한 것</h2>
+            <SectionTitle icon={CircleCheck} className="pb-1">이미 확인한 것</SectionTitle>
             <Facts items={answerFacts(a, w)} />
           </section>
         </div>
@@ -110,8 +113,8 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
           <div className="flex flex-col gap-3">
             <MemoField label="면접 메모" value={memo} onChange={changeMemo} placeholder="들은 말과 본 행동을 문장으로 적어 주세요" />
             <div className="flex flex-wrap gap-2">
-              <Button tone="secondary" icon={Sparkles} disabled={!memo.trim() || busy} onClick={sort}>{busy ? "나누는 중입니다" : "항목별로 나누기"}</Button>
-              {!memo && <Button tone="secondary" onClick={() => changeMemo(SAMPLE)}>예시 메모 넣기</Button>}
+              <Button tone="secondary" icon={Sparkles} disabled={!memo.trim() || busy} onClick={sort}>{busy ? "나누는 중" : "항목 나누기"}</Button>
+              {!memo && <Button tone="secondary" icon={ClipboardPaste} onClick={() => changeMemo(SAMPLE)}>예시 메모</Button>}
             </div>
             <p role="status" className="text-note text-sub">{note && sorted && note}</p>
           </div>
@@ -122,7 +125,7 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
                   <h3 className="font-semibold">일과 관계없는 내용은 평가 이유로 저장하지 않습니다</h3>
                   <p className="text-label text-sub">{unfair.map((s) => `"${s}"`).join(", ")}을 빼거나, 직접 보고 들은 답으로 바꿔 주세요.</p>
                 </div>
-                <Button tone="secondary" icon={Trash2} onClick={() => changeMemo(unfair.reduce(removeSentence, memo))}>그 문장 빼기</Button>
+                <Button tone="secondary" icon={Trash2} onClick={() => changeMemo(unfair.reduce(removeSentence, memo))}>문장 삭제</Button>
               </motion.section>
             )}
           </AnimatePresence>
@@ -141,7 +144,7 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
             </section>
           )}
           <section>
-            <h2 className="pb-1 text-section font-bold">항목별 점수와 이유</h2>
+            <SectionTitle icon={Star} className="pb-1">항목별 점수와 이유</SectionTitle>
             <p className="pb-2 text-label text-sub">1점은 부족함, 5점은 아주 좋음입니다. 묻지 못한 항목은 비워 두세요.</p>
             {REVIEW_ITEMS.map((k) => (
               <div key={k} className="flex flex-col gap-2.5 border-b border-line py-4">
@@ -153,7 +156,7 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
               </div>
             ))}
           </section>
-          <SaveBar memo={memo} scores={scores} onSave={save} />
+          <SaveBar memo={memo} scores={scores} onSave={save} next={a.review && !changed([a.review.memo, a.review.scores], [memo, scores]) ? `/review/${a.id}` : undefined} />
           <p className="text-note text-sub">AI는 메모에 있는 문장을 항목으로 옮기기만 합니다. 점수는 면접관이 직접 누르고, 합격을 권하는 데 쓰지 않습니다.</p>
         </div>
       </div>
@@ -162,14 +165,15 @@ function Form({ a, w, sample }: { a: Applicant; w: Workplace; sample?: boolean }
 }
 
 /** 점수를 준 항목에는 이유가 있어야 나중에 비교할 수 있다. */
-function SaveBar({ memo, scores, onSave }: { memo: string; scores: Record<ReviewItem, { score: number | null; why: string }>; onSave: () => void }) {
+/** next는 저장한 뒤로 고친 것이 없을 때 이어서 갈 결정 화면 */
+function SaveBar({ memo, scores, onSave, next }: { memo: string; scores: Record<ReviewItem, { score: number | null; why: string }>; onSave: () => void; next?: string }) {
   const noReason = REVIEW_ITEMS.filter((k) => scores[k].score !== null && !scores[k].why.trim());
   const bad = findUnfair(memo).length > 0 || REVIEW_ITEMS.some((k) => findUnfair(scores[k].why).length);
   const problem = !memo.trim() ? "메모를 적어 주세요." : bad ? "일과 관계없는 문장을 먼저 빼 주세요." : noReason.length ? `${noReason.join(", ")} 점수의 이유를 적어 주세요.` : "";
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button icon={problem ? Save : ArrowRight} disabled={Boolean(problem)} onClick={onSave}>저장하고 결정으로 가기</Button>
-      <span role="status" className="text-label text-sub">{problem}</span>
+    <div className="flex flex-col gap-3">
+      <p role="status" className="text-label text-sub empty:hidden">{problem}</p>
+      <FormActions>{next ? <ButtonLink icon={ArrowRight} href={next}>결정</ButtonLink> : <Button icon={Save} disabled={Boolean(problem)} onClick={onSave}>저장</Button>}</FormActions>
     </div>
   );
 }

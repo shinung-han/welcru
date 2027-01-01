@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquare, Megaphone } from "lucide-react";
+import { FileText, History, Megaphone, MessageSquare } from "lucide-react";
 import { Button, ButtonLink } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
 import { Facts } from "@/components/rows";
@@ -9,6 +9,7 @@ import { deptName } from "@/domain/department";
 import { shiftName, shiftNames, shiftsWithHours } from "@/domain/shift-name";
 import { askAgain } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
 
 export function RefillView({ id }: { id: string }) {
   const w = useWorkplace();
@@ -29,7 +30,7 @@ export function RefillView({ id }: { id: string }) {
       </PageTitle>
       <div className="grid grid-cols-1 items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <section>
-          <h2 className="text-section font-bold">먼저 연락해 볼 사람</h2>
+          <SectionTitle icon={History}>먼저 연락해 볼 사람</SectionTitle>
           <p className="pb-2 text-label text-sub">자리가 없어 보류했고, 다시 연락해도 된다고 답한 지원자입니다. 상황이 바뀌었을 수 있어 조건부터 다시 묻습니다.</p>
           <ul className="rise">
             {past.map((p) => {
@@ -46,13 +47,13 @@ export function RefillView({ id }: { id: string }) {
           </ul>
           {!past.length && <p className="py-4 text-sub">보관에 동의한 보류 지원자가 없습니다.</p>}
           <div className="flex flex-wrap items-center gap-3 pt-6">
-            {past.some((p) => asked(p.id)) && <ButtonLink icon={MessageSquare} href="/messages">문자 보내러 가기</ButtonLink>}
-            <ButtonLink tone="secondary" icon={Megaphone} href="/postings/new">공고 초안 만들기</ButtonLink>
+            {past.some((p) => asked(p.id)) && <ButtonLink icon={MessageSquare} href="/messages">문자 보내기</ButtonLink>}
+            <ButtonLink tone="secondary" icon={Megaphone} href="/postings/new">새 공고</ButtonLink>
             <span className="text-label text-sub">맞는 사람이 없을 때 새로 모집합니다.</span>
           </div>
         </section>
         <section className="rounded-panel bg-fill px-7 py-6">
-          <h2 className="pb-1 text-section font-bold">{h.name} 님의 기록</h2>
+          <SectionTitle icon={FileText} className="pb-1">{h.name} 님의 기록</SectionTitle>
           <Facts items={[
             { label: "시작", value: h.startsOn ? formatDay(h.startsOn) : "" },
             { label: "마지막 근무", value: formatDay(h.left.lastDay) },

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LogIn } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -109,7 +109,7 @@ function LoginForm({ demo }: { demo: Demo }) {
             </motion.div>
           )}
         </AnimatePresence>
-        <Button type="submit" tone="secondary" className="w-full">로그인</Button>
+        <Button type="submit" tone="secondary" icon={LogIn} className="w-full">로그인</Button>
       </div>
     </form>
   );

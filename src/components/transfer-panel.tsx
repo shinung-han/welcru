@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightLeft, Pencil, RotateCcw } from "lucide-react";
+import { ArrowRightLeft, Pencil, RotateCcw, Save, X } from "lucide-react";
 import { useState } from "react";
 import { formatDay } from "@/domain/dates";
 import { placeName } from "@/domain/department";
@@ -14,6 +14,9 @@ import { Button } from "./button";
 import { ChoiceGroup } from "./choice-group";
 import { DateInput } from "./date-input";
 import { inputLook } from "./text-field";
+import { SectionTitle } from "./section-title";
+import { FormActions } from "./form-actions";
+import { changed } from "@/domain/changed";
 
 const fullDay = (d: string) => `${d.slice(0, 4)}년 ${formatDay(d)}`;
 
@@ -25,7 +28,7 @@ export function TransferPanel({ p, canMove }: { p: Staff; canMove: boolean }) {
   if (!canMove && !next && !past.length) return null;
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-section font-bold">부서 이동</h2>
+      <SectionTitle icon={ArrowRightLeft}>부서 이동</SectionTitle>
       {editing ? <TransferForm p={p} start={next} onClose={() => setEditing(false)} /> : next ? (
         <div className="flex flex-col items-start gap-4 rounded-panel bg-fill p-6">
           <div>
@@ -34,11 +37,11 @@ export function TransferPanel({ p, canMove }: { p: Staff; canMove: boolean }) {
             {next.note && <p className="text-label text-sub">{next.note}</p>}
           </div>
           <div className="flex flex-wrap gap-2">
-            {canMove && <Button tone="inverse" icon={Pencil} onClick={() => setEditing(true)}>이동 고치기</Button>}
+            {canMove && <Button tone="inverse" icon={Pencil} onClick={() => setEditing(true)}>수정</Button>}
             <Button tone="inverse" icon={RotateCcw} onClick={() => updateWorkplace(cancelTransfer(p.id), { kind: "배치", text: `${p.name} 님의 부서 이동을 취소함` })}>이동 취소</Button>
           </div>
         </div>
-      ) : canMove && <div><Button tone="secondary" icon={ArrowRightLeft} onClick={() => setEditing(true)}>부서 이동 등록하기</Button></div>}
+      ) : canMove && <div><Button tone="secondary" icon={ArrowRightLeft} onClick={() => setEditing(true)}>이동 등록</Button></div>}
       {past.length > 0 && (
         <ul aria-label="이동 이력">
           {past.map((t) => (
@@ -71,6 +74,7 @@ function TransferForm({ p, start, onClose }: { p: Staff; start?: Transfer; onClo
   const [note, setNote] = useState(start?.note ?? "");
   const problem = moveDateProblem(p, on);
   const ready = why && on && dept && !problem;
+  const edited = !start || changed({ why: start.why, on: start.on, to: start.to, note: start.note }, { why, on, to: { dept, shift }, note });
   const save = ready ? setTransfer(p.id, { on, to: { dept, shift }, why, note: note.trim() }) : null;
   const label = "flex min-w-0 flex-col gap-1.5 text-label text-sub";
   return (
@@ -92,10 +96,10 @@ function TransferForm({ p, start, onClose }: { p: Staff; start?: Transfer; onClo
       <p className="text-note text-sub">민원 때문이라도 민원인이나 환자의 이름, 병명, 자세한 내용은 적지 마세요. 사유와 메모는 이 화면에만 보입니다.</p>
       {problem && <p role="alert" className="text-label text-signal">{problem}</p>}
       {save && <Effect before={w} after={save(w)} places={[{ dept: p.dept, shift: p.shift }, { dept, shift }]} future={on > w.today} />}
-      <div className="flex gap-2">
-        <Button disabled={!save} onClick={() => { if (!save) return; updateWorkplace(save, { kind: "배치", text: `${p.name} 님의 부서 이동을 등록함: ${formatDay(on)}부터 ${placeName(w, dept, shift)}` }); onClose(); }}>등록하기</Button>
-        <Button tone="secondary" onClick={onClose}>취소</Button>
-      </div>
+      <FormActions>
+        <Button tone="secondary" icon={X} onClick={onClose}>취소</Button>
+        <Button icon={Save} disabled={!save || !edited} onClick={() => { if (!save) return; updateWorkplace(save, { kind: "배치", text: `${p.name} 님의 부서 이동을 등록함: ${formatDay(on)}부터 ${placeName(w, dept, shift)}` }); onClose(); }}>저장</Button>
+      </FormActions>
     </div>
   );
 }

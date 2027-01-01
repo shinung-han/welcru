@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/button";
 import { PageTitle } from "@/components/page-title";
 import { tasksOf } from "@/domain/today";
 import { useDemo } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
 
 const ICONS: Record<string, LucideIcon> = {
   "소장이 다시 확인해 달라고 한 일": RotateCcw, "자리 조정": ArrowLeftRight, "새 지원자": Users, "면접 일정 다시 잡기": CalendarClock, "다시 볼 지원자": RotateCcw, "내 휴대폰으로 보낼 문자": MessageSquare, "전화할 사람": Phone,
@@ -21,7 +22,7 @@ export function TodayView() {
     <>
       <PageTitle
         title={tasks.length ? `오늘 할 일은 ${tasks.length}가지입니다` : "오늘 할 일을 모두 마쳤습니다"}
-        actions={tasks.length > 0 && <ButtonLink href={tasks[0].href} icon={ArrowRight}>첫 번째부터 처리하기</ButtonLink>}
+        actions={tasks.length > 0 && <ButtonLink href={tasks[0].href} icon={ArrowRight}>바로 시작</ButtonLink>}
       >
         {tasks.length ? "일을 끝내면 목록에서 저절로 사라집니다." : role === "소장" ? "부소장이 합격 의견을 올리면 여기에 나옵니다." : "새 답이나 일정이 생기면 여기에 나옵니다."}{" "}
         <Link href="/day-before" className="inline-block py-1 text-ink underline">다음 면접 확인</Link>
@@ -36,7 +37,7 @@ export function TodayView() {
           const Icon = ICONS[group] ?? Clock;
           return (
             <section key={group}>
-              <h2 className="flex items-center gap-2 pb-2 text-section font-bold"><Icon aria-hidden className="size-[19px]" />{group}</h2>
+              <SectionTitle icon={Icon} className="pb-2">{group}</SectionTitle>
               <ul>
                 <AnimatePresence initial={false}>
                   {list.map((t) => (

@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { CalendarCheck, CalendarX, Plus, Timer, Wallet, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/button";
 import { ChoiceGroup } from "@/components/choice-group";
@@ -10,6 +10,7 @@ import { formatDayFull } from "@/domain/dates";
 import { bookedOn, minutesPer } from "@/domain/interview";
 import { setDayOff, setInterviewTimes, setPayday } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
 
 const LENGTHS = ["20분", "30분", "40분", "60분"];
 const DAYS = ["월", "화", "수", "목", "금"];
@@ -23,12 +24,12 @@ export function InterviewTimes() {
     <>
       <div className="flex flex-wrap gap-x-12 gap-y-6 pb-4">
         <div className="flex flex-col gap-2">
-          <h3 className="text-section font-bold">면접 한 번에 걸리는 시간</h3>
-          <ChoiceGroup label="면접 시간" options={LENGTHS} value={[`${minutesPer(w)}분`]} onPick={(x) => updateWorkplace(setInterviewTimes({ ...t, minutes: Number.parseInt(x) }), { kind: "지원자", text: `면접 한 번을 ${x}으로 정함` })} />
+          <SectionTitle as="h3" icon={Timer}>면접 한 번에 걸리는 시간</SectionTitle>
+          <ChoiceGroup label="면접 시간" options={LENGTHS} value={[`${minutesPer(w)}분`]} onPick={(x) => Number.parseInt(x) !== minutesPer(w) && updateWorkplace(setInterviewTimes({ ...t, minutes: Number.parseInt(x) }), { kind: "지원자", text: `면접 한 번을 ${x}으로 정함` })} />
           <p className="text-note text-sub">안내 문자에 적히고, 이 시간 안에 다른 면접이 있으면 겹친다고 알립니다.</p>
         </div>
         <div className="flex flex-col gap-2">
-          <h3 className="text-section font-bold">급여일</h3>
+          <SectionTitle as="h3" icon={Wallet}>급여일</SectionTitle>
           <label className="flex items-center gap-2">매월
             <select aria-label="급여일" value={w.payday} onChange={(e) => updateWorkplace(setPayday(Number(e.target.value)), { kind: "입사", text: `급여일을 매월 ${e.target.value}일로 정함` })} className={inputLook}>
               {Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}일</option>)}
@@ -37,7 +38,7 @@ export function InterviewTimes() {
           <p className="text-note text-sub">월말에 신청한 교육비가 다음 달 이날 들어옵니다.</p>
         </div>
       </div>
-      <h3 className="text-section font-bold">면접할 수 있는 시간</h3>
+      <SectionTitle as="h3" icon={CalendarCheck}>면접할 수 있는 시간</SectionTitle>
       <p className="text-sub">면접을 잡을 때 켜 둔 시간이 빈 시간으로 나옵니다. 그때그때 다른 시각을 적을 수도 있습니다.</p>
       <div className="relative overflow-x-auto overscroll-x-contain">
         <table className="w-full min-w-[520px] table-fixed text-center">
@@ -75,12 +76,12 @@ function DaysOff() {
   const list = (w.interviewTimes.daysOff ?? []).filter((d) => d.on >= w.today);
   return (
     <section className="flex flex-col gap-3 pt-4">
-      <h3 className="text-section font-bold">면접을 볼 수 없는 날</h3>
+      <SectionTitle as="h3" icon={CalendarX}>면접을 볼 수 없는 날</SectionTitle>
       <p className="text-sub">휴가나 행사가 있는 날을 정하면 빈 시간에서 빠집니다. 공휴일은 달력에 표시만 하고, 필요하면 면접을 잡을 수 있습니다.</p>
       <div className="flex flex-wrap items-center gap-2">
         <DateInput aria-label="면접을 볼 수 없는 날짜" min={w.today} value={on} onDate={setOn} className={inputLook} />
         <input aria-label="이유" placeholder="이유 (적지 않아도 됩니다)" maxLength={30} value={why} onChange={(e) => setWhy(e.target.value)} className={`${inputLook} min-w-0 flex-[1_1_200px]`} />
-        <Button tone="secondary" disabled={!on} onClick={() => { updateWorkplace(setDayOff(on, why.trim()), { kind: "지원자", text: `${formatDayFull(on)}을 면접을 볼 수 없는 날로 정함` }); setOn(""); setWhy(""); }}>추가</Button>
+        <Button tone="secondary" icon={Plus} disabled={!on} onClick={() => { updateWorkplace(setDayOff(on, why.trim()), { kind: "지원자", text: `${formatDayFull(on)}을 면접을 볼 수 없는 날로 정함` }); setOn(""); setWhy(""); }}>추가</Button>
       </div>
       <ul>
         {list.map((d) => {

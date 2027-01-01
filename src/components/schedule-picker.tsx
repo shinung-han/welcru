@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import { formatClock, formatDayFull, isWeekend } from "@/domain/dates";
 import { holidayOf } from "@/domain/holidays";
@@ -10,6 +11,7 @@ import { setDayOff } from "@/state/actions";
 import { updateWorkplace } from "@/state/store";
 import { MonthGrid } from "./month-grid";
 import { TimeInput } from "./time-input";
+import { SectionTitle } from "./section-title";
 
 const STATE = { 참석: "온다고 함", 기다림: "답 기다림", "보내기 전": "문자 보내기 전" };
 
@@ -39,7 +41,7 @@ export function SchedulePicker({ w, a, from, value, onChange }: { w: Workplace; 
       <MonthGrid w={w} day={day} onDay={pickDay} />
       <section aria-live="polite" className="flex min-w-0 flex-col gap-3">
         <div>
-          <h3 className="text-section font-bold">{formatDayFull(day)}</h3>
+          <SectionTitle as="h3" icon={CalendarDays}>{formatDayFull(day)}</SectionTitle>
           <p className="text-label text-sub">
             {[holiday && `${holiday}입니다.`, !holiday && isWeekend(day) && "주말입니다.", booked.length ? `면접이 ${booked.length}명 잡혀 있습니다.` : "아직 잡힌 면접이 없습니다."].filter(Boolean).join(" ")}
           </p>

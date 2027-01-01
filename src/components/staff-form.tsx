@@ -1,5 +1,6 @@
 "use client";
 
+import { Save, X } from "lucide-react";
 import { useState } from "react";
 import { digits, formatPhone, isPhoneComplete } from "@/domain/import-applicants";
 import { shiftsWithHours } from "@/domain/shift-name";
@@ -9,6 +10,8 @@ import { useWorkplace } from "@/state/store";
 import { Button } from "./button";
 import { DateInput } from "./date-input";
 import { inputLook } from "./text-field";
+import { FormActions } from "./form-actions";
+import { changed } from "@/domain/changed";
 
 export type StaffDraft = Pick<Staff, "name" | "dept" | "shift" | "weekend" | "phone" | "joinedOn" | "wish">;
 
@@ -19,23 +22,28 @@ function withWish(d: StaffDraft, dept: string, shift: string, saidOn: string): S
 }
 
 /** 직원 정보를 적는 칸. 추가할 때와 고칠 때 같이 쓴다. joinedFixed면 입사일은 다른 화면에서 고친다. */
-export function StaffForm({ start, saveLabel, joinedFixed, gone, onSave, onCancel }: {
-  start: StaffDraft & Pick<Staff, "transfers">; saveLabel: string; joinedFixed?: boolean; gone?: boolean; onSave: (d: StaffDraft) => void; onCancel: () => void;
+export function StaffForm({ start, joinedFixed, gone, onSave, onCancel }: {
+  start: StaffDraft & Pick<Staff, "transfers">; joinedFixed?: boolean; gone?: boolean; onSave: (d: StaffDraft) => void; onCancel: () => void;
 }) {
   const w = useWorkplace();
   const [d, setD] = useState(start);
   const edit = (patch: Partial<StaffDraft>) => setD({ ...d, ...patch });
   const wished = { dept: d.wish?.dept ?? "", shift: d.wish && d.wish.shift !== d.shift ? d.wish.shift : "" };
   // 희망을 고치면 오늘 들은 것으로, 그대로 두면 전에 들은 날로 남긴다.
-  const setWish = (dept: string, shift: string, base = d) => setD(withWish(base, dept, shift, d.wish?.dept === (dept || undefined) && wished.shift === shift ? d.wish?.saidOn ?? w.today : w.today));
+  const setWish = (dept: string, shift: string, base = d) => {
+    const next = withWish(base, dept, shift, w.today);
+    setD(next.wish && next.wish.dept === start.wish?.dept && next.wish.shift === start.wish?.shift ? { ...next, wish: start.wish } : next);
+  };
   const fixed = Boolean(plannedMove({ id: "", ...start }));
   const phoneOk = !d.phone?.trim() || isPhoneComplete(d.phone);
   const problem = !d.name.trim() ? "이름을 적어 주세요." : !phoneOk ? "연락처를 끝까지 적어 주세요." : !joinedFixed && d.joinedOn && d.joinedOn > w.today ? "입사일은 오늘까지만 적을 수 있습니다. 앞으로 들어올 사람은 합격 뒤 입사와 30일에서 챙깁니다." : "";
+  const tidy = { ...d, name: d.name.trim(), phone: d.phone?.trim() ? formatPhone(d.phone) : undefined };
+  const edited = changed(start, tidy);
   const label = "flex min-w-0 flex-col gap-1.5 text-label text-sub";
   return (
     <form
       className="flex flex-col gap-5"
-      onSubmit={(e) => { e.preventDefault(); if (!problem) onSave({ ...d, name: d.name.trim(), phone: d.phone?.trim() ? formatPhone(d.phone) : undefined }); }}
+      onSubmit={(e) => { e.preventDefault(); if (!problem && edited) onSave(tidy); }}
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className={label}>이름<input value={d.name} maxLength={20} onChange={(e) => edit({ name: e.target.value })} className={inputLook} /></label>
@@ -69,7 +77,7 @@ export function StaffForm({ start, saveLabel, joinedFixed, gone, onSave, onCance
       </div>
       <p className="text-note text-sub">{fixed ? "부서 이동이 예정되어 있어 부서와 시간대는 이동을 취소한 뒤에 고칠 수 있습니다. " : gone || !start.name ? "" : "부서를 실제로 옮겼다면 여기서 고치지 말고 부서 이동으로 등록해 주세요. "}희망은 본인이 말한 경우에만 적습니다. 주민등록번호, 계좌, 급여는 적지 않습니다.</p>
       {problem && <p role="alert" className="text-label text-signal">{problem}</p>}
-      <div className="flex gap-2"><Button type="submit" disabled={Boolean(problem)}>{saveLabel}</Button><Button tone="secondary" onClick={onCancel}>취소</Button></div>
+      <FormActions><Button tone="secondary" icon={X} onClick={onCancel}>취소</Button><Button type="submit" icon={Save} disabled={Boolean(problem) || !edited}>저장</Button></FormActions>
     </form>
   );
 }

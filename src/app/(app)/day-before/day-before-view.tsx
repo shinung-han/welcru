@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarPlus } from "lucide-react";
+import { CalendarDays, CalendarPlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ActDialog } from "@/components/act-dialog";
@@ -90,7 +90,7 @@ export function DayBeforeView() {
         </section>
       )}
       {acting && <ActDialog ids={[acting]} mode="답" onClose={() => setActing("")} />}
-      <div><ButtonLink tone="secondary" href="/calendar">캘린더 보기</ButtonLink></div>
+      <div><ButtonLink tone="secondary" icon={CalendarDays} href="/calendar">캘린더</ButtonLink></div>
     </>
   );
 }

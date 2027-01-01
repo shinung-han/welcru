@@ -22,15 +22,15 @@ export const isDueAgain = (a: Applicant, w: Workplace) => a.outcome?.result === 
 
 /** 지원자 목록의 "다음 할 일" 한 줄과 바로 누를 버튼. signal은 관리자가 챙길 일이다. */
 export function nextStep(a: Applicant, w: Workplace): Step {
-  const review = { label: "결정하기", href: `/review/${a.id}` };
+  const review = { label: "결정", href: `/review/${a.id}` };
   const message = waitingFor(w, a.id);
   if (a.outcome) {
     if (message) return todo(`${a.outcome.result}, 문자 보내기`, { label: "문자 보내기", mode: "문자" });
     const told = ["합격", "보류", "불합격"].includes(a.outcome.result) && a.interview?.attended;
     if (isDueAgain(a, w)) return todo("보류, 다시 볼 날이 됨", { label: "다시 보기", href: `/people/${a.id}` });
-    return told && !a.outcome.notifiedOn ? todo(`${a.outcome.result}, 결과 알리기`, { label: "결과 알리기", href: "/results" }) : wait(`${a.outcome.result}${a.outcome.againOn ? `, ${formatDay(a.outcome.againOn)}에 다시 봄` : ""}`);
+    return told && !a.outcome.notifiedOn ? todo(`${a.outcome.result}, 결과 안내`, { label: "결과 안내", href: "/results" }) : wait(`${a.outcome.result}${a.outcome.againOn ? `, ${formatDay(a.outcome.againOn)}에 다시 봄` : ""}`);
   }
-  if (a.request) return a.request.status === "확인 요청" ? wait("소장 확인 기다리기", { ...review, label: "의견 보기" }) : todo("소장이 다시 확인 요청", { ...review, label: "확인하기" });
+  if (a.request) return a.request.status === "확인 요청" ? wait("소장 확인 기다리기", { ...review, label: "의견 보기" }) : todo("소장이 다시 확인 요청", { ...review, label: "확인" });
   if (a.waiting) return wait("자리가 날 때까지 대기");
   if (message) return todo(a.interview?.reply === "보내기 전" ? `${formatDay(a.interview.on)} 면접, 문자 보내기` : `${messageLabel(message.kind)} 문자 보내기`, { label: "문자 보내기", mode: "문자" });
 
@@ -39,13 +39,13 @@ export function nextStep(a: Applicant, w: Workplace): Step {
     return a.later.from <= w.today ? todo("면접 일정 다시 잡기", again) : wait(`일정 변경 요청: ${a.later.wish}`, again);
   }
   const unclear = unclearItems(a);
-  if (unclear.length) return todo(`통화로 확인: ${unclear.join(", ")}`, { label: "통화하기", href: `/call/${a.id}` });
+  if (unclear.length) return todo(`통화로 확인: ${unclear.join(", ")}`, { label: "통화", href: `/call/${a.id}` });
   const m = matchApplicant(a, w);
   const swap = activeSwapOf(a.id, w);
   const match = { label: "자리 맞추기", href: `/match/${a.id}` };
   if (swap && swap.status !== "승인") {
     const name = w.staff.find((p) => p.id === swap.staffId)?.name ?? "근무자";
-    if (swap.status === "동의") return todo(`${name} 님 이동 승인하기`, { ...match, label: "승인하기" });
+    if (swap.status === "동의") return todo(`${name} 님 이동 승인하기`, { ...match, label: "승인" });
     if (swap.status === "상담 원함") return todo(`${name} 님과 통화하기`, { ...match, label: "내용 보기" });
     return wait(`${name} 님 답 기다리기`, { ...match, label: "답 기록" });
   }

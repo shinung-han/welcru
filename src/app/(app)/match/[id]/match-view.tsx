@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, LayoutGrid, MessageCircle, PenLine, UserX } from "lucide-react";
+import { Check, Hourglass, LayoutGrid, MessageCircle, PenLine, RotateCcw, UserRound, UserX, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, ButtonLink } from "@/components/button";
@@ -30,7 +30,7 @@ export function MatchView({ id }: { id: string }) {
     return (
       <>
         <PageTitle back={back} title={`${a.name} 님을 대기 명단에 두었습니다`}>자리가 나면 지원자 목록의 상태가 바뀝니다.</PageTitle>
-        <div><Button tone="secondary" onClick={() => updateWorkplace(setWaiting(a.id, false), { kind: "지원자", text: `${a.name} 님을 대기 명단에서 뺌` })}>다시 결정하기</Button></div>
+        <div><Button tone="secondary" icon={RotateCcw} onClick={() => updateWorkplace(setWaiting(a.id, false), { kind: "지원자", text: `${a.name} 님을 대기 명단에서 뺌` })}>대기 해제</Button></div>
       </>
     );
   }
@@ -43,7 +43,7 @@ export function MatchView({ id }: { id: string }) {
           {m.status === "맞는 자리 없음" && explainNoSeat(m, w)}
           {m.status === "답을 기다리는 중" && "먼저 근무 조건을 확인해야 합니다."}
         </PageTitle>
-        <div><ButtonLink href={`/people/${a.id}`}>지원자 정보 보기</ButtonLink></div>
+        <div><ButtonLink icon={UserRound} href={`/people/${a.id}`}>지원자 정보</ButtonLink></div>
       </>
     );
   }
@@ -92,7 +92,7 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
       to: a.name,
       message: `${a.name} 님, 지원해 주셔서 감사합니다. 희망하신 ${from} 시간대에는 지금 빈자리가 없습니다. 자리가 나면 먼저 연락드려도 괜찮으실까요?`,
       phone: a.phone,
-      sentLabel: "보냈음, 대기 명단에 두기",
+      sentLabel: "보냈음, 대기",
       run: () => updateWorkplace(setWaiting(a.id, true), { kind: "지원자", text: `${a.name} 님을 대기 명단에 둠` }),
     },
   ];
@@ -124,10 +124,10 @@ function Choose({ a, swaps, w }: { a: Applicant; swaps: Swap[]; w: Workplace }) 
       </fieldset>
       <section className="max-w-[640px]" role="status">
         {sentTo ? (
-          <div className="flex flex-wrap items-center gap-2"><span className="pr-2">보냈다고 표시했습니다. 답장이 오면 적어 주세요.</span><ButtonLink icon={PenLine} href={`/reply/${a.id}`}>받은 답 적기</ButtonLink></div>
+          <div className="flex flex-wrap items-center gap-2"><span className="pr-2">보냈다고 표시했습니다. 답장이 오면 적어 주세요.</span><ButtonLink icon={PenLine} href={`/reply/${a.id}`}>답 기록</ButtonLink></div>
         ) : (
           <SendBox key={i} name={cur.to} phone={cur.phone} text={cur.message} sentLabel={cur.sentLabel} onSent={cur.run}>
-            {cur.sentLabel && <Button tone="secondary" onClick={() => cur.run("")}>문자 없이 대기 명단에 두기</Button>}
+            {cur.sentLabel && <Button tone="secondary" icon={Hourglass} onClick={() => cur.run("")}>문자 없이 대기</Button>}
           </SendBox>
         )}
       </section>
@@ -168,13 +168,13 @@ function Progress({ a, c, w }: { a: Applicant; c: SwapCase; w: Workplace }) {
         </section>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        {c.status === "동의" && <Button icon={Check} onClick={() => updateWorkplace(approveSwap(c.id), { kind: "배치", text: `${staff} 님이 ${to}로 옮기는 것을 승인함` })}>승인하기</Button>}
-        {(c.status === "묻는 중" || c.status === "상담 원함") && <Button icon={Check} onClick={() => answer("동의", "이 옮기는 데 동의함")}>동의함</Button>}
-        {c.status === "묻는 중" && <Button tone="secondary" icon={MessageCircle} onClick={() => answer("상담 원함", "이 먼저 이야기하고 싶다고 함")}>먼저 이야기하고 싶어 함</Button>}
-        {(c.status === "묻는 중" || c.status === "상담 원함") && <Button tone="secondary" icon={UserX} onClick={() => answer("거절", "이 지금 자리에 있겠다고 함")}>지금 자리에 있겠다고 함</Button>}
-        {c.status === "승인" && <ButtonLink href={`/people/${a.id}`}>{a.name} 님 이어서 보기</ButtonLink>}
-        {c.status === "승인" && <ButtonLink tone="secondary" icon={LayoutGrid} href="/board">배치판 보기</ButtonLink>}
-        <Button tone="secondary" onClick={() => updateWorkplace(cancelSwap(c.id), { kind: "배치", text: `${staff} 님의 자리 조정을 취소함` })}>{c.status === "승인" ? "승인 취소하기" : "묻기 취소하기"}</Button>
+        {c.status === "동의" && <Button icon={Check} onClick={() => updateWorkplace(approveSwap(c.id), { kind: "배치", text: `${staff} 님이 ${to}로 옮기는 것을 승인함` })}>승인</Button>}
+        {(c.status === "묻는 중" || c.status === "상담 원함") && <Button icon={Check} onClick={() => answer("동의", "이 옮기는 데 동의함")}>동의</Button>}
+        {c.status === "묻는 중" && <Button tone="secondary" icon={MessageCircle} onClick={() => answer("상담 원함", "이 먼저 이야기하고 싶다고 함")}>상담 원함</Button>}
+        {(c.status === "묻는 중" || c.status === "상담 원함") && <Button tone="secondary" icon={UserX} onClick={() => answer("거절", "이 지금 자리에 있겠다고 함")}>거절</Button>}
+        {c.status === "승인" && <ButtonLink icon={UserRound} href={`/people/${a.id}`}>{a.name} 님 정보</ButtonLink>}
+        {c.status === "승인" && <ButtonLink tone="secondary" icon={LayoutGrid} href="/board">배치판</ButtonLink>}
+        <Button tone="secondary" icon={X} onClick={() => updateWorkplace(cancelSwap(c.id), { kind: "배치", text: `${staff} 님의 자리 조정을 취소함` })}>{c.status === "승인" ? "승인 취소" : "취소"}</Button>
       </div>
     </>
   );

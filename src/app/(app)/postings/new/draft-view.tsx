@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil } from "lucide-react";
+import { CircleHelp, Copy, LayoutGrid, Pencil, Plus, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/button";
@@ -14,6 +14,7 @@ import { openPlaces } from "@/domain/seats";
 import { addPosting } from "@/state/actions";
 import { notify } from "@/state/notice";
 import { updateWorkplace, useWorkplace } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
 
 const WEEKENDS: WeekendRule[] = ["매주", "격주", "협의"];
 const QUESTIONS = [
@@ -58,8 +59,9 @@ export function DraftView() {
       <div className="grid grid-cols-1 items-start gap-x-[72px] gap-y-10 lg:grid-cols-2">
         <div className="flex flex-col gap-8">
           <section className="flex flex-col gap-3">
-            <h2 className="text-section font-bold">이번에 모집할 부서와 시간대</h2>
+            <SectionTitle icon={LayoutGrid}>이번에 모집할 부서와 시간대</SectionTitle>
             <ChoiceGroup
+              many
               label="모집할 부서와 시간대"
               options={[...labels.keys()]}
               value={[...labels].filter(([, id]) => picked.includes(id)).map(([l]) => l)}
@@ -71,7 +73,7 @@ export function DraftView() {
             {full.length > 0 && <p className="text-label text-sub">{full.join(", ")}: 빈자리가 없어 빠져 있습니다.</p>}
           </section>
           <section className="flex flex-col gap-3">
-            <h2 className="text-section font-bold">직접 정할 것</h2>
+            <SectionTitle icon={SlidersHorizontal}>직접 정할 것</SectionTitle>
             <TextField label="급여" value={pay} placeholder="비워 두면 초안에 표시됩니다" onChange={(e) => change(() => setPay(e.target.value))} />
             <span className="text-label text-sub">주말 근무</span>
             <ChoiceGroup label="주말 근무" options={WEEKENDS} value={[weekend]} onPick={(v) => change(() => setWeekend(v))} />
@@ -83,7 +85,7 @@ export function DraftView() {
             )}
           </section>
           <section className="flex flex-col gap-1">
-            <h2 className="text-section font-bold">지원자에게 이어서 물어볼 것</h2>
+            <SectionTitle icon={CircleHelp}>지원자에게 이어서 물어볼 것</SectionTitle>
             <Facts items={QUESTIONS} />
           </section>
         </div>
@@ -110,12 +112,13 @@ export function DraftView() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button
+              icon={Copy}
               disabled={total === 0 || bias.length > 0}
               onClick={() => navigator.clipboard.writeText(text).then(() => { setCopy("done"); notify("공고를 복사했습니다"); }, () => setCopy("failed"))}
             >
-              공고 복사하기
+              복사
             </Button>
-            {custom === null && <Button tone="secondary" icon={Pencil} onClick={() => setCustom(text)}>문장 고치기</Button>}
+            {custom === null && <Button tone="secondary" icon={Pencil} onClick={() => setCustom(text)}>수정</Button>}
           </div>
           {copy === "failed" && <p role="alert" className="text-label text-signal">복사하지 못했습니다. 글을 직접 선택해 복사해 주세요.</p>}
           {copy === "done" && (
@@ -127,12 +130,13 @@ export function DraftView() {
                   <p className="flex-1">채용 사이트에 올렸다면 목록에 추가해 지원자를 따로 모을 수 있습니다.</p>
                   <Button
                     tone="inverse"
+                    icon={Plus}
                     onClick={() => {
                       updateWorkplace(addPosting(seats.map((s) => ({ dept: s.id, shift: s.shift.id, count: s.count }))), { kind: "지원자", text: "새 공고를 목록에 올림" });
                       setListed(true);
                     }}
                   >
-                    공고 목록에 추가
+                    목록에 추가
                   </Button>
                 </>
               )}

@@ -15,6 +15,8 @@ import { DateInput } from "./date-input";
 import { MonthGrid } from "./month-grid";
 import { SchedulePicker } from "./schedule-picker";
 import { inputLook } from "./text-field";
+import { SectionTitle } from "./section-title";
+import { FormActions } from "./form-actions";
 
 const whenText = (s: Slot) => `${formatDayFull(s.on)} ${formatClock(s.at)}`;
 /** 지금 잡힌 면접이 어떤 상태인지 한 문장으로 */
@@ -43,7 +45,7 @@ export function PlanInterview({ a, w, asked = false, onDone }: { a: Applicant; w
       {now && <CheckBox checked={agreed} onChange={setAgreed}>지원자와 이 시간으로 이미 이야기했습니다</CheckBox>}
       <div className="sticky bottom-0 z-10 -mb-6 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-white pt-4 pb-6 sm:-mb-7 sm:pb-7">
         <p aria-live="polite" className={slot ? "font-semibold" : "text-sub"}>{slot ? whenText(slot) : "날짜와 시각을 골라 주세요."}</p>
-        <Button icon={MessageSquare} disabled={!slot || (now?.on === slot.on && now.at === slot.at)} onClick={save}>{clash ? "겹쳐도 이 시간으로 정하기" : now ? "일정 바꾸고 문구 만들기" : "이 시간으로 제안 문구 만들기"}</Button>
+        <Button icon={MessageSquare} disabled={!slot || (now?.on === slot.on && now.at === slot.at)} onClick={save}>{clash ? "겹쳐도 정하기" : now ? "일정 변경" : "면접 제안"}</Button>
       </div>
     </>
   );
@@ -60,17 +62,17 @@ export function PlanMany({ list, w, onDone }: { list: Applicant[]; w: Workplace;
       <div className="grid grid-cols-1 gap-x-9 gap-y-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <MonthGrid w={w} day={from} onDay={setFrom} />
         <section className="flex min-w-0 flex-col gap-3">
-          <h3 className="text-section font-bold">{formatDay(from)}부터 이렇게 잡습니다</h3>
+          <SectionTitle as="h3" icon={CalendarCheck}>{formatDay(from)}부터 이렇게 잡습니다</SectionTitle>
           <ul aria-live="polite" className="max-h-[360px] overflow-y-auto pr-1 [scrollbar-width:thin]">
             {going.map((a, i) => <li key={a.id} className="grid min-h-11 grid-cols-[72px_minmax(0,1fr)] items-center gap-3 border-b border-line text-label"><strong className="font-semibold">{a.name}</strong><span>{whenText(slots[i])}</span></li>)}
           </ul>
           {going.length < list.length && <p className="text-label text-signal">4주 안에 빈 시간이 {slots.length}개뿐이라 {list.length - going.length}명은 빠집니다. 설정에서 면접 시간을 더 열 수 있습니다.</p>}
         </section>
       </div>
-      <div className="sticky bottom-0 z-10 -mb-6 border-t border-line bg-white pt-4 pb-6 sm:-mb-7 sm:pb-7"><Button icon={MessageSquare} disabled={!going.length} onClick={() => {
+      <div className="sticky bottom-0 z-10 -mb-6 border-t border-line bg-white pt-4 pb-6 sm:-mb-7 sm:pb-7"><FormActions><Button icon={MessageSquare} disabled={!going.length} onClick={() => {
         updateWorkplace(forEach(going.map((a, i) => ({ a, slot: slots[i] })), ({ a, slot }) => proposeInterview(a.id, slot)), { kind: "지원자", text: `${going.length}명의 면접 시간을 잡고 문자를 준비함` });
         onDone(`${going.length}명에게 보낼 면접 문자를 준비했습니다`);
-      }}>{going.length}명의 시간 잡고 문구 만들기</Button></div>
+      }}>{going.length}명 면접 제안</Button></FormActions></div>
     </>
   );
 }
@@ -134,10 +136,10 @@ function Postpone({ a, w, onDone }: { a: Applicant; w: Workplace; onDone: () => 
         <DateInput min={w.today} value={from} onDate={setFrom} className={inputLook} />
       </label>
       <p className="text-label text-sub">지금 잡힌 {formatSlot(a.interview!)}는 비워 둡니다. 원래 일정은 기록에 남고, 다시 연락할 날이 되면 오늘 할 일에 나옵니다.</p>
-      <div><Button icon={CalendarClock} disabled={!wish.trim() || !from} onClick={() => {
+      <FormActions><Button icon={CalendarClock} disabled={!wish.trim() || !from} onClick={() => {
         updateWorkplace(postponeInterview(a.id, { from, wish: wish.trim() }, stampNow()), { kind: "지원자", text: `${a.name} 님의 면접을 미루고 ${formatDay(from)}에 다시 연락하기로 함` });
         onDone();
-      }}>미루고 다시 연락하기</Button></div>
+      }}>일정 미루기</Button></FormActions>
     </>
   );
 }

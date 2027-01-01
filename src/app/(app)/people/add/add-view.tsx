@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock, ImageUp, ListChecks, MessageSquare, Plus, Sparkles, UserPlus } from "lucide-react";
+import { CalendarClock, ClipboardPaste, FileSpreadsheet, FolderOpen, ImageUp, ListChecks, MessageSquare, Plus, Sparkles, UserPlus, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +20,8 @@ import type { Workplace } from "@/domain/types";
 import { addApplicants } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
 import { readWithAi } from "./read-with-ai";
+import { SectionTitle } from "@/components/section-title";
+import { FormActions } from "@/components/form-actions";
 
 const WAYS = ["캡처 올리기", "복사해서 붙여넣기", "엑셀 파일"] as const;
 const SAME = ["같은 사람", "다른 사람"] as const;
@@ -109,7 +111,7 @@ export function AddView() {
       </PageTitle>
       <div className="grid grid-cols-1 items-start gap-x-[72px] gap-y-10 lg:grid-cols-2">
         <section className="flex flex-col gap-4">
-          <h2 className="text-section font-bold">가져올 내용</h2>
+          <SectionTitle icon={FolderOpen}>가져올 내용</SectionTitle>
           <ChoiceGroup label="넣는 방법" options={WAYS} value={[way]} onPick={(v) => { setWay(v); setError(""); }} />
           {way === "캡처 올리기" && (
             <>
@@ -117,8 +119,8 @@ export function AddView() {
                 <Image src="/samples/applicants.png" alt="가상 지원자 여섯 명이 보이는 예시 캡처. 소이든 님의 연락처가 잘려 있습니다." width={760} height={780} loading="eager" className="h-auto w-full bg-fill" />
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button icon={ImageUp} onClick={() => run(readExample, "예시")} disabled={busy}>{busy ? "나누는 중입니다" : "이 캡처로 명단 만들기"}</Button>
-                <FileButton tone="secondary" label="내 캡처 고르기" accept="image/png,image/jpeg,image/webp" disabled={busy} onFile={(f) => run(() => readWithAi(f), "AI")} />
+                <Button icon={ImageUp} onClick={() => run(readExample, "예시")} disabled={busy}>{busy ? "나누는 중" : "명단 만들기"}</Button>
+                <FileButton tone="secondary" label="내 캡처" accept="image/png,image/jpeg,image/webp" disabled={busy} onFile={(f) => run(() => readWithAi(f), "AI")} />
               </div>
               <p className="text-note text-sub">
                 AI는 사진 속 글자를 이름, 연락처, 경력으로 나눠 적습니다. 잘린 번호는 지어내지 않고 사람에게 묻습니다. 이 예시는 미리 준비한 결과이고, 직접 고른 캡처는 AI가 읽도록 외부(Anthropic)로 전송되니, 실제 지원자의 정보는 넣지 마세요.
@@ -129,10 +131,10 @@ export function AddView() {
             <>
               <textarea aria-label="복사한 지원자 글" rows={12} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="지원자 화면에서 복사한 글을 그대로 붙여 넣으세요." className="w-full rounded-panel border border-control p-6 text-label" />
               <div className="flex flex-wrap gap-2">
-                <Button icon={ListChecks} disabled={busy || !paste.trim()} onClick={() => show(parsePastedApplicants(paste), "규칙")}>명단으로 나누기</Button>
-                <Button tone="secondary" disabled={busy} onClick={() => setPaste(EXAMPLE_PASTE)}>예시 글 넣기</Button>
+                <Button icon={ListChecks} disabled={busy || !paste.trim()} onClick={() => show(parsePastedApplicants(paste), "규칙")}>명단 만들기</Button>
+                <Button tone="secondary" icon={ClipboardPaste} disabled={busy} onClick={() => setPaste(EXAMPLE_PASTE)}>예시 글</Button>
                 {(source === "규칙" || error) && paste.trim() && (
-                  <Button tone="secondary" icon={Sparkles} disabled={busy} onClick={() => run(() => readWithAi(paste), "AI")}>AI로 다시 읽기</Button>
+                  <Button tone="secondary" icon={Sparkles} disabled={busy} onClick={() => run(() => readWithAi(paste), "AI")}>AI로 읽기</Button>
                 )}
               </div>
               <p className="text-note text-sub">먼저 AI 없이 이름과 연락처를 찾습니다. 잘못 나뉘었을 때만 AI로 다시 읽으면 됩니다. 이때 글이 외부(Anthropic)로 전송됩니다.</p>
@@ -142,12 +144,12 @@ export function AddView() {
             <div className="flex min-h-[260px] flex-col items-center justify-center gap-4 rounded-panel border-[1.5px] border-dashed border-control p-7 text-center">
               <p className="text-sub">칸 순서가 달라도 이름과 연락처를 찾아 맞춥니다.</p>
               <div className="flex flex-wrap justify-center gap-2">
-                <FileButton label="엑셀 파일 고르기" accept=".xlsx" disabled={busy} onFile={readExcel} />
-                <Button tone="secondary" disabled={busy} onClick={() => run(async () => {
+                <FileButton label="파일 선택" accept=".xlsx" disabled={busy} onFile={readExcel} />
+                <Button tone="secondary" icon={FileSpreadsheet} disabled={busy} onClick={() => run(async () => {
                   const res = await fetch("/samples/applicants.xlsx");
                   if (!res.ok) throw new Error("예시 파일을 불러오지 못했습니다.");
                   return parseApplicantRows(await readSheet(await res.blob()));
-                }, "엑셀")}>예시 파일 넣기</Button>
+                }, "엑셀")}>예시 파일</Button>
               </div>
             </div>
           )}
@@ -158,7 +160,7 @@ export function AddView() {
         </section>
 
         <section className="flex flex-col gap-5">
-          <h2 className="text-section font-bold">정리한 명단</h2>
+          <SectionTitle icon={Users}>정리한 명단</SectionTitle>
           {items.length === 0 ? <p className="text-sub">왼쪽에서 자료를 넣으면 여기에 나옵니다.</p> : (
             <>
               <ul className="rise flex flex-col gap-3">
@@ -180,11 +182,12 @@ export function AddView() {
                   </select>
                 </label>
               )}
-              <div>
+              {(left > 0 || !ready.length) && <p className="text-label text-sub">{left ? `${left}명을 먼저 확인하면 추가할 수 있습니다.` : "추가할 사람이 없습니다."}</p>}
+              <FormActions>
                 <Button icon={UserPlus} disabled={left > 0 || ready.length === 0} onClick={save}>
-                  {left ? `${left}명을 먼저 확인해 주세요` : ready.length ? `${ready.length}명을 지원자에 추가하기` : "추가할 사람이 없습니다"}
+                  {ready.length ? `${ready.length}명 추가` : "추가"}
                 </Button>
-              </div>
+              </FormActions>
               <p className="text-note text-sub">사진, 나이, 성별은 가져오지 않습니다.</p>
             </>
           )}
@@ -260,10 +263,10 @@ function Added({ people, onMore }: { people: { id: string; name: string }[]; onM
         {people.map((p) => p.name).join(", ")} 님입니다. 다음에 할 일을 고르세요. 지원자 목록에서 한 명씩 정해도 됩니다.
       </PageTitle>
       <div className="flex flex-wrap gap-2">
-        <Button icon={MessageSquare} onClick={() => setMode("질문")}>근무 조건 묻기</Button>
-        <Button tone="secondary" icon={CalendarClock} onClick={() => setMode("면접")}>바로 면접 제안하기</Button>
-        <ButtonLink tone="secondary" href="/people?status=새+지원자">지원자 목록에서 고르기</ButtonLink>
-        <Button tone="secondary" icon={Plus} onClick={onMore}>더 추가하기</Button>
+        <Button icon={MessageSquare} onClick={() => setMode("질문")}>질문 문자</Button>
+        <Button tone="secondary" icon={CalendarClock} onClick={() => setMode("면접")}>면접 제안</Button>
+        <ButtonLink tone="secondary" icon={Users} href="/people?status=새+지원자">지원자 목록</ButtonLink>
+        <Button tone="secondary" icon={Plus} onClick={onMore}>더 추가</Button>
       </div>
       <p className="text-label text-sub">지원서만으로 조건을 알기 어려우면 문자로 여섯 가지를 묻고, 바로 만나고 싶으면 면접 시간을 잡습니다.</p>
       {mode && <ActDialog ids={people.map((p) => p.id)} mode={mode} onClose={() => setMode(undefined)} onDone={() => router.push("/people")} />}

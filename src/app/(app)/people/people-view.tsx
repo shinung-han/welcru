@@ -1,6 +1,6 @@
 "use client";
 
-import { FileSpreadsheet, GitCompareArrows, UserPlus } from "lucide-react";
+import { CalendarClock, Clock, FileSpreadsheet, GitCompareArrows, UserPlus, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { ActButton } from "@/components/act-button";
@@ -21,6 +21,7 @@ import { isConfirmed } from "@/domain/report";
 import { downloadSheet } from "@/state/download";
 import { useWorkplace } from "@/state/store";
 import { FILTERS, type Filter } from "./filters";
+import { iconOf } from "@/components/label-icons";
 
 /** 지원 부서를 정하지 않은 사람만 보는 값 */
 const NO_DEPT = "none";
@@ -64,7 +65,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
     <>
       <PageTitle
         title={rows.length ? `지원자 ${rows.length}명 중 ${rows.length - waiting}명의 조건을 확인했습니다` : "아직 지원자가 없습니다"}
-        actions={<><ButtonLink tone="secondary" icon={GitCompareArrows} href="/compare">비교</ButtonLink><Button tone="secondary" icon={FileSpreadsheet} onClick={download}>엑셀로 받기</Button><ButtonLink icon={UserPlus} href="/people/add">지원자 추가</ButtonLink></>}
+        actions={<><ButtonLink tone="secondary" icon={GitCompareArrows} href="/compare">비교</ButtonLink><Button tone="secondary" icon={FileSpreadsheet} onClick={download}>엑셀</Button><ButtonLink icon={UserPlus} href="/people/add">지원자 추가</ButtonLink></>}
       >
         {rows.length > 0 && `${waiting ? `나머지 ${waiting}명은 아직 조건을 모릅니다. ` : ""}${count("다시 온 지원자")}명은 전에도 지원했습니다. 여러 명을 골라 한꺼번에 처리할 수 있습니다.`}
       </PageTitle>
@@ -121,9 +122,9 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
                 <span className={`col-start-2 text-label xl:col-start-auto ${next.signal ? "text-signal" : ""}`}>{next.text}</span>
                 <span className="col-start-2 flex flex-wrap gap-1.5 lg:col-start-3 lg:row-span-3 lg:row-start-1 lg:justify-end xl:col-start-auto xl:row-span-1 xl:row-start-auto">
                   {next.action && <ActButton action={next.action} tone={on ? "inverse" : "secondary"} onMode={act} className={small} />}
-                  {can && !a.interview && !a.later && !a.request && !proposing && <Button tone={on ? "inverse" : "secondary"} className={small} onClick={() => act("면접")}>면접 제안</Button>}
+                  {can && !a.interview && !a.later && !a.request && !proposing && <Button tone={on ? "inverse" : "secondary"} icon={CalendarClock} className={small} onClick={() => act("면접")}>면접 제안</Button>}
                   {can && !a.request && (["보류", "불합격"] as const).map((m) => (
-                    <button key={m} type="button" aria-label={`${a.name} 님 ${m}`} onClick={() => act(m)} className="press min-h-11 rounded-pill border border-line bg-white px-3.5 text-label font-medium hover:border-ink">{m}</button>
+                    <button key={m} type="button" aria-label={`${a.name} 님 ${m}`} onClick={() => act(m)} className="press flex min-h-11 items-center gap-1 rounded-pill border border-line bg-white px-3 text-label font-medium hover:border-ink">{m === "보류" ? <Clock aria-hidden className="size-4" /> : <X aria-hidden className="size-4" />}{m}</button>
                   ))}
                 </span>
               </li>
@@ -135,7 +136,7 @@ export function PeopleView({ start, startPosting }: { start: Filter; startPostin
         <div role="region" aria-label="고른 지원자 처리" className="slide-in sticky bottom-4 z-30 flex flex-wrap items-center gap-2 rounded-panel bg-ink px-5 py-4 text-white sm:px-6">
           <strong className="pr-2 font-semibold">{going.length}명 선택</strong>
           {([["질문", "질문 문자"], ["면접", "면접 제안"], ["보류", "보류"], ["불합격", "불합격"]] as const).map(([mode, label]) => (
-            <Button key={mode} tone="inverse" className="min-h-11 px-4 text-label" onClick={() => setActing({ ids: going, mode })}>{label}</Button>
+            <Button key={mode} tone="inverse" icon={iconOf(label)} className="min-h-11 px-4 text-label" onClick={() => setActing({ ids: going, mode })}>{label}</Button>
           ))}
           <button type="button" onClick={() => setPicked([])} className="min-h-11 px-3 text-label text-on-ink-sub underline">선택 취소</button>
         </div>

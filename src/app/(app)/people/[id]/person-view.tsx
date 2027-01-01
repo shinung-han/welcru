@@ -1,7 +1,7 @@
 "use client";
 
 import { withRo } from "@/domain/josa";
-import { CalendarClock, ClipboardCheck, Clock, GitCompareArrows, MessageSquare, NotebookPen, PenLine, RotateCcw, X } from "lucide-react";
+import { CalendarClock, ClipboardCheck, Clock, FileText, GitCompareArrows, History, Hourglass, ListChecks, MessageSquare, NotebookPen, PenLine, RotateCcw, X } from "lucide-react";
 import { useState } from "react";
 import { ActButton } from "@/components/act-button";
 import { ActDialog } from "@/components/act-dialog";
@@ -21,6 +21,7 @@ import { shiftsWithHours } from "@/domain/shift-name";
 import { REVIEW_ITEMS, type Applicant, type Workplace } from "@/domain/types";
 import { reopen, setApplicantDept, setWaiting } from "@/state/actions";
 import { stampNow, updateWorkplace, useWorkplace } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
 
 function titleOf(a: Applicant, m: Match, w: Workplace): string {
   if (a.outcome) return a.outcome.result === "합격" ? `${a.name} 님은 합격했습니다` : `${a.name} 님은 ${withRo(a.outcome.result)} 정리했습니다`;
@@ -67,19 +68,19 @@ export function PersonView({ id }: { id: string }) {
         {open && !met && <>
           {!a.interview && !a.later && !same("면접") && <Button tone="secondary" icon={CalendarClock} onClick={() => setMode("면접")}>면접 제안</Button>}
           {!a.answers && !asked && !same("질문") && <Button tone="secondary" icon={MessageSquare} onClick={() => setMode("질문")}>질문 문자</Button>}
-          {!goes(`/reply/${a.id}`) && <ButtonLink tone="secondary" icon={PenLine} href={`/reply/${a.id}`}>{a.answers ? "조건 고치기" : "근무 조건 적기"}</ButtonLink>}
+          {!goes(`/reply/${a.id}`) && <ButtonLink tone="secondary" icon={PenLine} href={`/reply/${a.id}`}>{a.answers ? "조건 수정" : "조건 기록"}</ButtonLink>}
         </>}
-        {met && (a.review || a.request || a.outcome) && !goes(`/review/${a.id}`) && <ButtonLink tone="secondary" icon={ClipboardCheck} href={`/review/${a.id}`}>{a.outcome ? "결정 기록 보기" : "결정하기"}</ButtonLink>}
-        {a.interview && a.interview.attended !== false && !a.outcome && !goes(`/interview/${a.id}`) && <ButtonLink tone="secondary" icon={NotebookPen} href={`/interview/${a.id}`}>{a.review ? "면접 메모 고치기" : "면접 메모 적기"}</ButtonLink>}
-        {met && a.review && <ButtonLink tone="secondary" icon={GitCompareArrows} href={`/compare?shift=${a.answers?.shifts[0] ?? ""}`}>다른 지원자와 비교</ButtonLink>}
+        {met && (a.review || a.request || a.outcome) && !goes(`/review/${a.id}`) && <ButtonLink tone="secondary" icon={ClipboardCheck} href={`/review/${a.id}`}>{a.outcome ? "결정 기록" : "결정"}</ButtonLink>}
+        {a.interview && a.interview.attended !== false && !a.outcome && !goes(`/interview/${a.id}`) && <ButtonLink tone="secondary" icon={NotebookPen} href={`/interview/${a.id}`}>{a.review ? "메모 수정" : "면접 메모"}</ButtonLink>}
+        {met && a.review && <ButtonLink tone="secondary" icon={GitCompareArrows} href={`/compare?shift=${a.answers?.shifts[0] ?? ""}`}>비교</ButtonLink>}
         {open && a.answers && (a.waiting || m.status === "맞는 자리 없음") && (
-          <Button tone="secondary" icon={Clock} onClick={() => updateWorkplace(setWaiting(a.id, !a.waiting), { kind: "지원자", text: `${a.name} 님을 대기 명단${a.waiting ? "에서 뺌" : "에 둠"}` })}>
-            {a.waiting ? "대기 명단에서 빼기" : "대기 명단에 두기"}
+          <Button tone="secondary" icon={Hourglass} onClick={() => updateWorkplace(setWaiting(a.id, !a.waiting), { kind: "지원자", text: `${a.name} 님을 대기 명단${a.waiting ? "에서 뺌" : "에 둠"}` })}>
+            {a.waiting ? "대기 해제" : "대기"}
           </Button>
         )}
         {open && !same("보류") && <Button tone="secondary" icon={Clock} onClick={() => setMode("보류")}>보류</Button>}
         {open && <Button tone="secondary" icon={X} onClick={() => setMode("불합격")}>불합격</Button>}
-        {a.outcome && !["합격", "입사 포기"].includes(a.outcome.result) && <Button tone="secondary" icon={RotateCcw} onClick={() => updateWorkplace(reopen(a.id, stampNow()), { kind: "결정", text: `${a.name} 님을 다시 검토하기로 함` })}>다시 검토하기</Button>}
+        {a.outcome && !["합격", "입사 포기"].includes(a.outcome.result) && <Button tone="secondary" icon={RotateCcw} onClick={() => updateWorkplace(reopen(a.id, stampNow()), { kind: "결정", text: `${a.name} 님을 다시 검토하기로 함` })}>다시 검토</Button>}
       </div>
       {mode && <ActDialog ids={[a.id]} mode={mode} onClose={() => setMode(undefined)} />}
       <div className="grid grid-cols-1 items-start gap-x-[72px] gap-y-10 lg:grid-cols-2">
@@ -92,8 +93,8 @@ export function PersonView({ id }: { id: string }) {
                 <p className="text-label">{interviewState(a)}{a.interview.movedFrom && <span className="block text-sub">원래 일정: {formatDay(a.interview.movedFrom.slice(0, 10))} {formatClock(a.interview.movedFrom.slice(11))}</span>}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {a.interview.reply !== "보내기 전" && !same("답") && <Button tone="inverse" className={small} onClick={() => setMode("답")}>답 기록</Button>}
-                <Button tone="inverse" className={small} onClick={() => setMode("면접")}>일정 바꾸기</Button>
+                {a.interview.reply !== "보내기 전" && !same("답") && <Button tone="inverse" icon={PenLine} className={small} onClick={() => setMode("답")}>답 기록</Button>}
+                <Button tone="inverse" icon={CalendarClock} className={small} onClick={() => setMode("면접")}>일정 변경</Button>
               </div>
             </section>
           )}
@@ -105,12 +106,12 @@ export function PersonView({ id }: { id: string }) {
             </section>
           )}
           <section className="flex flex-col gap-2">
-            <h2 className="text-section font-bold">근무 조건</h2>
+            <SectionTitle icon={ListChecks}>근무 조건</SectionTitle>
             {a.answers ? <Facts items={answerFacts(a, w)} /> : <p className="text-sub">아직 답이 없습니다.</p>}
           </section>
           {a.review && (
             <section className="flex flex-col gap-3">
-              <h2 className="text-section font-bold">면접 메모</h2>
+              <SectionTitle icon={NotebookPen}>면접 메모</SectionTitle>
               <p className="rounded-item bg-fill px-5 py-4 text-label">{a.review.memo}</p>
               <dl>
                 {REVIEW_ITEMS.map((k) => {
@@ -130,7 +131,7 @@ export function PersonView({ id }: { id: string }) {
         </div>
         <div className="flex flex-col gap-9">
           <section className="flex flex-col gap-2">
-            <h2 className="text-section font-bold">지원서</h2>
+            <SectionTitle icon={FileText}>지원서</SectionTitle>
             <Facts
               items={[
                 { label: "연락처", value: a.phone },
@@ -148,14 +149,14 @@ export function PersonView({ id }: { id: string }) {
           </section>
           {past && (
             <section className="flex flex-col gap-1 rounded-panel bg-fill px-7 py-6">
-              <h2 className="text-section font-bold">{past.appliedOn.slice(0, 4)}년 {Number(past.appliedOn.slice(5, 7))}월에도 지원했습니다</h2>
+              <SectionTitle icon={History}>{past.appliedOn.slice(0, 4)}년 {Number(past.appliedOn.slice(5, 7))}월에도 지원했습니다</SectionTitle>
               <Facts items={[{ label: "결과", value: past.result }, { label: "이유", value: past.reason }]} />
               <p className="text-note text-sub">본인이 동의해 {formatDay(past.keepUntil)}까지 보관하는 기록입니다.</p>
             </section>
           )}
           {a.trail && a.trail.length > 0 && (
             <section>
-              <h2 className="pb-2 text-section font-bold">지난 기록</h2>
+              <SectionTitle icon={History} className="pb-2">지난 기록</SectionTitle>
               <Trail a={a} today={w.today} />
             </section>
           )}

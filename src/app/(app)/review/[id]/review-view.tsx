@@ -1,7 +1,7 @@
 "use client";
 
 import { withRo } from "@/domain/josa";
-import { Check, MessageSquare, RotateCcw, Send, Sprout } from "lucide-react";
+import { Check, ClipboardCheck, FileText, History, MessageSquare, RotateCcw, Send, Sprout } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -22,6 +22,8 @@ import type { Applicant } from "@/domain/types";
 import { accept, askDirector, askRecheck, cancelRequest, decline, hasSeat, seatDept } from "@/state/actions";
 import { signIn, stampNow, updateWorkplace, useDemo } from "@/state/store";
 import { Trail } from "../../people/[id]/person-view";
+import { SectionTitle } from "@/components/section-title";
+import { FormActions } from "@/components/form-actions";
 
 export function ReviewView({ id }: { id: string }) {
   const { workplace: w, role, accounts } = useDemo();
@@ -54,7 +56,7 @@ export function ReviewView({ id }: { id: string }) {
       <div className="grid grid-cols-1 items-start gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-8">
           <section className="rounded-panel bg-fill px-7 py-6">
-            <h2 className="pb-1 text-section font-bold">정리한 내용</h2>
+            <SectionTitle icon={FileText} className="pb-1">정리한 내용</SectionTitle>
             <Facts items={[
               ...(r ? [{ label: "의견", value: `합격, ${placeName(w, r.dept ?? a.dept, r.shift)} 근무${r.trainOn ? `, ${formatDay(r.trainOn)} 교육 시작` : ""}${r.startsOn ? `, ${formatDay(r.startsOn)} 발령` : r.trainOn ? "" : ", 교육 날짜는 상의"}` }, { label: "이유", value: r.reason }] : []),
               { label: "지원 부서", value: deptName(w.departments, a.dept) },
@@ -71,7 +73,7 @@ export function ReviewView({ id }: { id: string }) {
                   : <Opinion key={`again-${a.id}`} a={a} again />}
         </div>
         <section>
-          <h2 className="pb-2 text-section font-bold">결정 기록</h2>
+          <SectionTitle icon={History} className="pb-2">결정 기록</SectionTitle>
           <Trail a={a} today={w.today} />
           {shift && !a.outcome && <SeatNote applicantId={a.id} shift={shift} dept={r?.dept ?? a.dept} />}
         </section>
@@ -125,7 +127,7 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
   return (
     <section className="flex flex-col gap-5">
       {again && <p className="rounded-item border border-signal px-5 py-4">{a.trail?.[0]?.text}. 확인한 뒤 다시 요청해 주세요.</p>}
-      <h2 className="text-section font-bold">{again ? "확인한 내용" : "내 의견"}</h2>
+      <SectionTitle icon={ClipboardCheck}>{again ? "확인한 내용" : "내 의견"}</SectionTitle>
       {!again && <ChoiceGroup label="결과" options={["합격", "보류", "불합격"] as const} value={result ? [result] : []} onPick={setResult} />}
       {result === "합격" && (
         <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col gap-3">
@@ -150,12 +152,13 @@ function Opinion({ a, again }: { a: Applicant; again?: boolean }) {
         </motion.div>
       )}
       <Reason value={reason} onChange={setReason} label={again ? "무엇을 확인했나요?" : undefined} />
-      <div className="flex flex-wrap gap-2">
+      {!result && <p className="text-label text-sub">결과를 고르고 이유를 적으면 정할 수 있습니다.</p>}
+      <FormActions>
+        {again && <Button tone="secondary" icon={RotateCcw} onClick={() => updateWorkplace(cancelRequest(a.id, stampNow()), { kind: "결정", text: `${a.name} 님의 확인 요청을 거둠` })}>요청 취소</Button>}
         <Button icon={result === "합격" && !boss ? Send : Check} disabled={!result || !usable(reason) || (result === "합격" && !shift)} onClick={submit}>
-          {!result ? "결과를 골라 주세요" : result !== "합격" ? `${withRo(result)} 정하기` : boss ? "합격으로 정하기" : again ? "다시 요청하기" : "소장에게 확인 요청하기"}
+          {!result ? "결정" : result === "합격" && !boss ? again ? "다시 요청" : "소장 확인 요청" : `${result} 결정`}
         </Button>
-        {again && <Button tone="secondary" onClick={() => updateWorkplace(cancelRequest(a.id, stampNow()), { kind: "결정", text: `${a.name} 님의 확인 요청을 거둠` })}>요청 거두기</Button>}
-      </div>
+      </FormActions>
     </section>
   );
 }
@@ -164,7 +167,7 @@ function Waiting({ a }: { a: Applicant }) {
   return (
     <section className="flex flex-col items-start gap-4">
       <p className="text-sub">소장의 답이 오면 오늘 할 일에 알려 드립니다. 위에서 소장으로 바꾸면 이어서 결정해 볼 수 있습니다.</p>
-      <Button tone="secondary" icon={RotateCcw} onClick={() => updateWorkplace(cancelRequest(a.id, stampNow()), { kind: "결정", text: `${a.name} 님의 확인 요청을 거둠` })}>요청 거두기</Button>
+      <Button tone="secondary" icon={RotateCcw} onClick={() => updateWorkplace(cancelRequest(a.id, stampNow()), { kind: "결정", text: `${a.name} 님의 확인 요청을 거둠` })}>요청 취소</Button>
     </section>
   );
 }
@@ -175,12 +178,12 @@ function Director({ a }: { a: Applicant }) {
   const r = a.request!;
   return (
     <section className="flex flex-col gap-5">
-      <h2 className="text-section font-bold">어떻게 할까요?</h2>
+      <SectionTitle icon={ClipboardCheck}>어떻게 할까요?</SectionTitle>
       <Reason label="남길 말" value={note} onChange={setNote} />
-      <div className="flex flex-wrap gap-2">
-        <Button icon={Check} disabled={!usable(note)} onClick={() => updateWorkplace(accept(a.id, { ...r, reason: note.trim() }, stampNow()), { kind: "결정", text: `${a.name} 님의 합격을 승인함` })}>승인하기</Button>
-        <Button tone="secondary" icon={RotateCcw} disabled={!usable(note)} onClick={() => updateWorkplace(askRecheck(a.id, note.trim(), stampNow()), { kind: "결정", text: `${a.name} 님을 다시 확인해 달라고 함` })}>다시 확인 요청하기</Button>
-      </div>
+      <FormActions>
+        <Button tone="secondary" icon={RotateCcw} disabled={!usable(note)} onClick={() => updateWorkplace(askRecheck(a.id, note.trim(), stampNow()), { kind: "결정", text: `${a.name} 님을 다시 확인해 달라고 함` })}>다시 확인 요청</Button>
+        <Button icon={Check} disabled={!usable(note)} onClick={() => updateWorkplace(accept(a.id, { ...r, reason: note.trim() }, stampNow()), { kind: "결정", text: `${a.name} 님의 합격을 승인함` })}>승인</Button>
+      </FormActions>
       <p className="text-note text-sub">남긴 말은 결정 기록에 그대로 저장됩니다. {!hasSeat(w, a.id, r.shift, r.dept ?? a.dept) && "빈자리가 없는 시간대이니 정원을 확인해 주세요."}</p>
     </section>
   );
@@ -198,8 +201,8 @@ function Decided({ a }: { a: Applicant }) {
       </div>
       <p>{o.result === "합격" && hire ? `${placeName(w, hire.dept, hire.shift)} 빈자리에 배치하고 교육과 발령을 준비합니다.` : o.notifiedOn ? `${formatDay(o.notifiedOn)}에 결과를 알렸습니다.` : "결과를 알린 뒤 7일 안에 지원 서류를 지웁니다."}</p>
       <div className="flex flex-wrap gap-2">
-        {hire && <ButtonLink tone="inverse" icon={Sprout} href={`/joining?who=${hire.id}`}>입사 준비 보기</ButtonLink>}
-        {!o.notifiedOn && a.interview?.attended && ["합격", "보류", "불합격"].includes(o.result) && <ButtonLink tone="inverse" icon={MessageSquare} href="/results">결과 알리기</ButtonLink>}
+        {hire && <ButtonLink tone="inverse" icon={Sprout} href={`/joining?who=${hire.id}`}>입사 준비</ButtonLink>}
+        {!o.notifiedOn && a.interview?.attended && ["합격", "보류", "불합격"].includes(o.result) && <ButtonLink tone="inverse" icon={MessageSquare} href="/results">결과 안내</ButtonLink>}
       </div>
     </motion.section>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Search, UserX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { readSheet } from "read-excel-file/browser";
 import { Button } from "@/components/button";
@@ -19,6 +19,7 @@ import { placeOn } from "@/domain/transfer";
 import { countDay, staffOn } from "@/domain/seats";
 import { applyRoster, setRosterCell } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
 
 const OFF = "쉼";
 
@@ -190,13 +191,13 @@ function ReadSummary({ read, departments, onApply, onCancel }: { read: ReadRoste
         </ul>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button tone="inverse" icon={Check} onClick={() => onApply(leave)}>배치판에 반영하기</Button>
-        <button type="button" onClick={onCancel} className="min-h-12 px-4 font-semibold focus-visible:outline-white">취소</button>
+        <Button tone="inverse" icon={Check} onClick={() => onApply(leave)}>반영</Button>
+        <button type="button" onClick={onCancel} className="flex min-h-12 items-center gap-2 px-4 font-semibold focus-visible:outline-white"><X aria-hidden className="size-[18px]" />취소</button>
       </div>
     </section>
     {read.missing.length > 0 && (
       <section className="rounded-panel border border-line px-7 py-6">
-        <h2 className="text-section font-bold">근무표에 없는 {read.missing.length}명</h2>
+        <SectionTitle icon={UserX}>근무표에 없는 {read.missing.length}명</SectionTitle>
         <p className="text-label text-sub">이름이 잘못 적혔다면 취소하고 파일을 고쳐 다시 올려 주세요. 퇴사로 고르면 마지막 근무일을 어제로 적으며, 직원 메뉴에서 고칠 수 있습니다.</p>
         <ul className="mt-3 max-h-[360px] overflow-y-auto overscroll-y-contain">
           {read.missing.map((p) => (
@@ -245,7 +246,7 @@ function DayPanel({ date, shiftId, find, dept }: { date: string; shiftId: string
                   const to = e.target.value;
                   updateWorkplace(setRosterCell(p.id, day, to === OFF ? { off: true } : { shift: to }), { kind: "배치", text: `${p.name} 님의 ${formatDay(date)} 근무를 ${w.shifts.find((s) => s.id === to)?.name ?? OFF}로 고침` });
                 }}
-                className="h-11 w-[110px] rounded-input border border-control bg-white px-3 text-body"
+                className="h-11 w-[118px] rounded-input border border-control bg-white px-3 text-body"
               >
                 {value === "" && "unread" in cell && <option value="">{cell.unread}</option>}
                 {w.shifts.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}

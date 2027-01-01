@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
+import { ShieldCheck, Trash2, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { Button } from "@/components/button";
@@ -11,6 +11,7 @@ import { formatDay } from "@/domain/dates";
 import { keepRows, type KeepRow } from "@/domain/privacy";
 import { eraseApplicant, erasePast } from "@/state/actions";
 import { updateWorkplace, useWorkplace } from "@/state/store";
+import { SectionTitle } from "@/components/section-title";
 
 const TABS = ["전체", "7일 안에 지울 기록", "동의한 기록"] as const;
 
@@ -40,8 +41,8 @@ export function PrivacyView() {
                 <strong className="font-semibold">{r.name}</strong><span>{r.what}</span><span className="text-sub">{r.why}</span>
                 <span className={r.soon ? "text-signal" : ""}>{formatDay(r.on)}</span>
                 {asking === r.id
-                  ? <span className="flex justify-end gap-1.5"><button type="button" onClick={() => erase(r)} className="press min-h-11 rounded-pill bg-ink px-4 text-label font-semibold text-white">지우기</button><button type="button" onClick={() => setAsking("")} className="press min-h-11 rounded-pill bg-fill px-4 text-label font-semibold">취소</button></span>
-                  : <span className="text-right"><Button tone="secondary" icon={Trash2} className="min-h-11 text-label" onClick={() => setAsking(r.id)}>지금 지우기</Button></span>}
+                  ? <span className="flex justify-end gap-1.5"><button type="button" onClick={() => erase(r)} className="press flex min-h-11 items-center gap-1.5 rounded-pill bg-ink px-4 text-label font-semibold text-white"><Trash2 aria-hidden className="size-4" />삭제</button><button type="button" onClick={() => setAsking("")} className="press flex min-h-11 items-center gap-1.5 rounded-pill bg-fill px-4 text-label font-semibold"><X aria-hidden className="size-4" />취소</button></span>
+                  : <span className="text-right"><Button tone="secondary" icon={Trash2} className="min-h-11 text-label" onClick={() => setAsking(r.id)}>삭제</Button></span>}
               </motion.li>
             ))}
           </AnimatePresence>
@@ -49,7 +50,7 @@ export function PrivacyView() {
         {!list.length && <p className="py-5 text-sub">해당하는 기록이 없습니다.</p>}
       </div>
       <section className="rounded-panel bg-fill px-7 py-6">
-        <h2 className="pb-1 text-section font-bold">무엇을 얼마나 두나요?</h2>
+        <SectionTitle icon={ShieldCheck} className="pb-1">무엇을 얼마나 두나요?</SectionTitle>
         <Facts items={[
           { label: "지원서와 서류", value: "결과를 알린 뒤 7일 안에 지웁니다." },
           { label: "면접 기록", value: "이름, 연락처와 함께 본인이 동의한 경우에만 6개월 동안 둡니다. 다시 지원하면 이 기록을 찾습니다." },

@@ -99,6 +99,21 @@ textarea:focus-visible {
   border-color: var(--color-sub);
 }
 
+/* 고르는 칸의 화살표. 브라우저 기본 화살표는 테두리에 붙어서, 끄고 안쪽으로 띄운 것을 그린다. */
+select {
+  appearance: none;
+  padding-right: 42px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f5f66' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 16px center;
+  background-size: 16px;
+  text-overflow: ellipsis;
+}
+select:disabled {
+  color: var(--color-sub);
+  opacity: 0.6;
+}
+
 /* 움직임. 자리를 밀지 않도록 위치(transform)와 투명도만 바꾼다. */
 /* 누를 수 있는 줄. 글자와 선은 제자리에 두고, 회색 바탕만 글자보다 넓게 깐다. */
 @utility row-hover {
